@@ -89,8 +89,8 @@ ROOM_LIGHT_FLOOR = {
 # Learned like ROOM_LIGHT_FLOOR (instrument_retest.py --sclera, docs/EVIDENCE.md): MST-E photos
 # retaken in simulated rooms, 95th percentile of the adjusted |change| on half the people.
 SCLERA_LIGHT_FLOOR = {
-    "tone_ita": 8.2,  # degrees
-    "glow": 3.3,  # index
+    "tone_ita": 20.69,  # degrees (instrument_retest.py --sclera, seed 7, 10 learn / 7 check people, Nov 29)
+    "glow": 8.51,  # index
 }
 SCLERA_MIN_OPEN = 0.22  # lid gap / eye width of the less open eye; below: no reading
 SCLERA_LID_MM = 0.5  # stay this far inside the eye outline (lashes, lid rim)
