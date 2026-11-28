@@ -1814,8 +1814,8 @@
       "checkins_adjusted": 9,
       "baselines_with_sclera": 11,
       "floors": {
-        "tone_ita": 8.2,
-        "glow": 3.3
+        "tone_ita": 20.69,
+        "glow": 8.51
       },
       "room_floors": {
         "tone_ita": 33.93,
@@ -1919,8 +1919,348 @@
       "baseline_photos": 5,
       "checkin_photos": 3,
       "tests_per_baseline": 2,
-      "minutes": 8.4,
-      "source": "MST-E (Monk Skin Tone Examples), Google and TONL: the same people, well-lit baseline photos and poorly-lit check-in photos taken the same day, front-facing, no masks"
+      "minutes": 44.8
+    },
+    "sclera_check": {
+      "seed": 7,
+      "learn_people": 10,
+      "check_people": 7,
+      "check_checkins": 46,
+      "checkins_adjusted": 25,
+      "baselines_with_sclera": 27,
+      "baselines": 57,
+      "floors": {
+        "tone_ita": 20.69,
+        "glow": 8.51
+      },
+      "learned_from_pairs": {
+        "tone_ita": 22,
+        "glow": 22
+      },
+      "median_abs_change": {
+        "tone_ita": {
+          "before": 6.99,
+          "after": 2.48
+        },
+        "glow": {
+          "before": 3.64,
+          "after": 1.8
+        }
+      },
+      "metrics": {
+        "blemishes": {
+          "pairs": 38,
+          "adjusted": 0,
+          "before": 2,
+          "after": 2,
+          "before_pct": 5.3,
+          "after_pct": 5.3
+        },
+        "dark_circles": {
+          "pairs": 40,
+          "adjusted": 0,
+          "before": 2,
+          "after": 2,
+          "before_pct": 5.0,
+          "after_pct": 5.0
+        },
+        "glow": {
+          "pairs": 40,
+          "adjusted": 25,
+          "before": 1,
+          "after": 1,
+          "before_pct": 2.5,
+          "after_pct": 2.5
+        },
+        "lines": {
+          "pairs": 40,
+          "adjusted": 0,
+          "before": 2,
+          "after": 2,
+          "before_pct": 5.0,
+          "after_pct": 5.0
+        },
+        "pigment_spots": {
+          "pairs": 38,
+          "adjusted": 0,
+          "before": 5,
+          "after": 5,
+          "before_pct": 13.2,
+          "after_pct": 13.2
+        },
+        "redness": {
+          "pairs": 40,
+          "adjusted": 0,
+          "before": 5,
+          "after": 5,
+          "before_pct": 12.5,
+          "after_pct": 12.5
+        },
+        "shine": {
+          "pairs": 40,
+          "adjusted": 0,
+          "before": 4,
+          "after": 4,
+          "before_pct": 10.0,
+          "after_pct": 10.0
+        },
+        "tone_evenness": {
+          "pairs": 40,
+          "adjusted": 0,
+          "before": 0,
+          "after": 0,
+          "before_pct": 0.0,
+          "after_pct": 0.0
+        },
+        "tone_ita": {
+          "pairs": 40,
+          "adjusted": 25,
+          "before": 3,
+          "after": 3,
+          "before_pct": 7.5,
+          "after_pct": 7.5
+        }
+      },
+      "by_mst": {
+        "mst_1_3": {
+          "blemishes": {
+            "pairs": 14,
+            "adjusted": 0,
+            "before": 0,
+            "after": 0,
+            "before_pct": 0.0,
+            "after_pct": 0.0
+          },
+          "dark_circles": {
+            "pairs": 15,
+            "adjusted": 0,
+            "before": 0,
+            "after": 0,
+            "before_pct": 0.0,
+            "after_pct": 0.0
+          },
+          "glow": {
+            "pairs": 15,
+            "adjusted": 8,
+            "before": 1,
+            "after": 1,
+            "before_pct": 6.7,
+            "after_pct": 6.7
+          },
+          "lines": {
+            "pairs": 15,
+            "adjusted": 0,
+            "before": 0,
+            "after": 0,
+            "before_pct": 0.0,
+            "after_pct": 0.0
+          },
+          "pigment_spots": {
+            "pairs": 14,
+            "adjusted": 0,
+            "before": 2,
+            "after": 2,
+            "before_pct": 14.3,
+            "after_pct": 14.3
+          },
+          "redness": {
+            "pairs": 15,
+            "adjusted": 0,
+            "before": 2,
+            "after": 2,
+            "before_pct": 13.3,
+            "after_pct": 13.3
+          },
+          "shine": {
+            "pairs": 15,
+            "adjusted": 0,
+            "before": 1,
+            "after": 1,
+            "before_pct": 6.7,
+            "after_pct": 6.7
+          },
+          "tone_evenness": {
+            "pairs": 15,
+            "adjusted": 0,
+            "before": 0,
+            "after": 0,
+            "before_pct": 0.0,
+            "after_pct": 0.0
+          },
+          "tone_ita": {
+            "pairs": 15,
+            "adjusted": 8,
+            "before": 1,
+            "after": 2,
+            "before_pct": 6.7,
+            "after_pct": 13.3
+          }
+        },
+        "mst_4_7": {
+          "blemishes": {
+            "pairs": 8,
+            "adjusted": 0,
+            "before": 0,
+            "after": 0,
+            "before_pct": 0.0,
+            "after_pct": 0.0
+          },
+          "dark_circles": {
+            "pairs": 9,
+            "adjusted": 0,
+            "before": 0,
+            "after": 0,
+            "before_pct": 0.0,
+            "after_pct": 0.0
+          },
+          "glow": {
+            "pairs": 9,
+            "adjusted": 7,
+            "before": 0,
+            "after": 0,
+            "before_pct": 0.0,
+            "after_pct": 0.0
+          },
+          "lines": {
+            "pairs": 9,
+            "adjusted": 0,
+            "before": 2,
+            "after": 2,
+            "before_pct": 22.2,
+            "after_pct": 22.2
+          },
+          "pigment_spots": {
+            "pairs": 8,
+            "adjusted": 0,
+            "before": 2,
+            "after": 2,
+            "before_pct": 25.0,
+            "after_pct": 25.0
+          },
+          "redness": {
+            "pairs": 9,
+            "adjusted": 0,
+            "before": 0,
+            "after": 0,
+            "before_pct": 0.0,
+            "after_pct": 0.0
+          },
+          "shine": {
+            "pairs": 9,
+            "adjusted": 0,
+            "before": 1,
+            "after": 1,
+            "before_pct": 11.1,
+            "after_pct": 11.1
+          },
+          "tone_evenness": {
+            "pairs": 9,
+            "adjusted": 0,
+            "before": 0,
+            "after": 0,
+            "before_pct": 0.0,
+            "after_pct": 0.0
+          },
+          "tone_ita": {
+            "pairs": 9,
+            "adjusted": 7,
+            "before": 0,
+            "after": 0,
+            "before_pct": 0.0,
+            "after_pct": 0.0
+          }
+        },
+        "mst_8_10": {
+          "blemishes": {
+            "pairs": 16,
+            "adjusted": 0,
+            "before": 2,
+            "after": 2,
+            "before_pct": 12.5,
+            "after_pct": 12.5
+          },
+          "dark_circles": {
+            "pairs": 16,
+            "adjusted": 0,
+            "before": 2,
+            "after": 2,
+            "before_pct": 12.5,
+            "after_pct": 12.5
+          },
+          "glow": {
+            "pairs": 16,
+            "adjusted": 10,
+            "before": 0,
+            "after": 0,
+            "before_pct": 0.0,
+            "after_pct": 0.0
+          },
+          "lines": {
+            "pairs": 16,
+            "adjusted": 0,
+            "before": 0,
+            "after": 0,
+            "before_pct": 0.0,
+            "after_pct": 0.0
+          },
+          "pigment_spots": {
+            "pairs": 16,
+            "adjusted": 0,
+            "before": 1,
+            "after": 1,
+            "before_pct": 6.2,
+            "after_pct": 6.2
+          },
+          "redness": {
+            "pairs": 16,
+            "adjusted": 0,
+            "before": 3,
+            "after": 3,
+            "before_pct": 18.8,
+            "after_pct": 18.8
+          },
+          "shine": {
+            "pairs": 16,
+            "adjusted": 0,
+            "before": 2,
+            "after": 2,
+            "before_pct": 12.5,
+            "after_pct": 12.5
+          },
+          "tone_evenness": {
+            "pairs": 16,
+            "adjusted": 0,
+            "before": 0,
+            "after": 0,
+            "before_pct": 0.0,
+            "after_pct": 0.0
+          },
+          "tone_ita": {
+            "pairs": 16,
+            "adjusted": 10,
+            "before": 2,
+            "after": 1,
+            "before_pct": 12.5,
+            "after_pct": 6.2
+          }
+        }
+      },
+      "all": {
+        "pairs": 356,
+        "before": 24,
+        "after": 24
+      },
+      "source_photos_checked": 148,
+      "source_photos_refused": 59,
+      "source_refused_by_reason": {
+        "pose_out_of_range": 54,
+        "overexposed": 4,
+        "occlusion_suspected": 1
+      },
+      "people_checked": 19,
+      "run_at": "2026-11-28",
+      "engine_version": "0.5.0",
+      "minutes": 11.2
     }
   },
   "scale": {
