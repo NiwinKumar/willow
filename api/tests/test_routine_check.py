@@ -29,6 +29,26 @@ def test_retinoid_and_acid_in_the_same_evening_is_a_caution():
     assert r["gaps"][0]["need"] == "Daily sunscreen in the morning"
 
 
+def test_a_rinse_off_cleansers_acid_is_not_paired_with_a_retinoid():
+    # Mei's Home (juror, Nov 29): "Alternate nights for Retinol and Gel Cleanser"
+    retinol = e("r1", "Retinol 0.3%", ["retinol"])
+    cleanser = e(
+        "r2",
+        "Low pH Good Morning Gel Cleanser",
+        inci=["water", "betaine salicylate"],
+        category="cleanser",
+    )
+    r = routine_check.findings_for([retinol, cleanser])
+    assert r["conflicts"] == []
+    assert any("rinse-off cleanser" in n for n in r["notes"])
+    # a leave-on acid still is, and the cohort's table is unchanged
+    serum = e("r3", "2% BHA", ["salicylic acid"], category="exfoliant")
+    assert [c["products"] for c in routine_check.findings_for([retinol, serum])["conflicts"]] == [
+        ["r1", "r3"]
+    ]
+    assert len(routine_check.rule_findings([retinol, cleanser])["conflicts"]) == 1
+
+
 def test_different_slots_do_not_clash_and_am_spf_closes_the_gap():
     r = routine_check.rule_findings(
         [

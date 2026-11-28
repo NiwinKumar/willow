@@ -81,6 +81,17 @@ def is_sunscreen(entry: Entry) -> bool:
     return entry.get("category") == "sunscreen" or "spf" in text
 
 
+def is_rinse_off(entry: Entry) -> bool:
+    """A cleanser (washed off within a minute), by its catalog category or its name."""
+    name = f"{entry.get('custom_name', '')}".lower()
+    return entry.get("category") == "cleanser" or bool(
+        re.search(r"\b(cleanser|face wash|cleansing (?:gel|foam|milk))\b", name)
+    )
+
+
+RETINOID_ACID_ISSUE = "A retinoid and an exfoliating acid in the same routine can irritate."
+
+
 def _shared_slot(a: Entry, b: Entry) -> bool:
     return bool(set(a.get("slots") or []) & set(b.get("slots") or []))
 
@@ -128,7 +139,7 @@ def rule_findings(entries: list[Entry]) -> dict[str, Any]:
     pair_rule(
         {"retinoid"},
         {"aha", "bha"},
-        "A retinoid and an exfoliating acid in the same routine can irritate.",
+        RETINOID_ACID_ISSUE,
         "Alternate nights: the retinoid one night, the acid the next.",
         "caution",
     )
@@ -226,6 +237,21 @@ def findings_for(entries: list[Entry], profile: dict[str, Any] | None = None) ->
     profile = profile or {}
     active = [e for e in entries if not e.get("ended_at")]
     cls = {e["id"]: classes_of(e) for e in active}
+    # A rinse-off cleanser's acid is on the skin for under a minute: the retinoid-and-acid pair
+    # rule is about leave-on acids, so it does not ask a person to alternate a retinoid with their
+    # cleanser (the juror, Nov 29: "Alternate nights for Retinol and Gel Cleanser"). The cohort's
+    # table (rule_findings) is left as it is.
+    by_id = {e["id"]: e for e in active}
+    rinsed = [
+        c
+        for c in result["conflicts"]
+        if c["issue"] == RETINOID_ACID_ISSUE and is_rinse_off(by_id[c["products"][1]])
+    ]
+    if rinsed:
+        result["conflicts"] = [c for c in result["conflicts"] if c not in rinsed]
+        result["notes"].append(
+            "An exfoliating acid in a rinse-off cleanser is not flagged with a retinoid."
+        )
     has_am_spf = any(is_sunscreen(e) and "am" in (e.get("slots") or []) for e in active)
     if not has_am_spf and not result["gaps"]:
         if any(cls[e["id"]] & SUN_SENSITISING for e in active):
@@ -316,9 +342,10 @@ The rule-based findings below are already final; do not repeat or contradict the
 Add only other well-known cosmetic interactions you are confident about (for example two
 strong actives that destabilise each other), or say nothing. Products on alternate days or on
 different weekdays are never used together; do not flag them as a pair. Never flag niacinamide with
-vitamin C. In "products" lists use the ids given; in any sentence name products by brand and
-name, never by id. No percentages or other numbers unless they appear in the input. Calm,
-plain, cosmetic language; no medical claims. British spelling (moisturiser, colour)."""
+vitamin C. Never flag a rinse-off cleanser's acid with a retinoid. In "products" lists use the
+ids given; in any sentence name products by brand and name, never by id. No percentages or
+other numbers unless they appear in the input. Calm, plain, cosmetic language; no medical
+claims. British spelling (moisturiser, colour)."""
 
 ENTRY_ID = re.compile(r"\br_[A-Za-z0-9_]+\b")
 
