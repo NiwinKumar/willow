@@ -150,7 +150,27 @@ def test_sample_explanations_never_read_the_persons_routine(fake, face_samples):
     base = {"session_id": "s_a", "sample_taken": datetime(2026, 8, 23, tzinfo=UTC), "metrics": {}}
     doc = {"sample_id": "mei_face_week8", "sample_taken": datetime(2026, 10, 11, tzinfo=UTC)}
     ctx = analysis.explain_context(fake.store, "u_test", doc, base, "s_b")
-    assert ctx["routine"] == [] and ctx["days_since_baseline"] == 49 and not ctx["is_baseline"]
+    assert ctx["routine"] == [] and not ctx["is_baseline"]
+    # the sample photos' own gap, never days since the person's start (juror, Nov 29)
+    assert ctx["days_between_sample_photos"] == 49 and ctx["days_since_baseline"] is None
+
+
+def test_a_sample_explanation_says_its_photos_are_days_apart():
+    from app import explain
+
+    data = {
+        "frames_used": 3,
+        "days_since_baseline": None,
+        "days_between_sample_photos": 49,
+        "routine": [],
+        "metrics": [],
+    }
+
+    def exp(headline):
+        return explain._Explanation(headline=headline, items=[], next_steps=[], disclaimer="x")
+
+    assert explain.problems(exp("Here is how your skin looks 49 days on from your start."), data)
+    assert not explain.problems(exp("The sample photos are 49 days apart."), data)
 
 
 def test_unknown_sample_is_404(client, samples):
