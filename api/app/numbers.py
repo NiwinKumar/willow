@@ -87,9 +87,16 @@ _RANGE = (
     r"range|vary|varies|variation|wobble|noise|spread|band|swing|limits?|margin|normally|"
     r"usually|typically"
 )
+_N = r"[-+−]?\d+(?:[.,]\d+)?"
+# A band word may carry its number: "within the typical variation of about 0.25%", "inside what
+# your photos usually vary by, roughly 0.25".
+_BAND_NUM = (
+    rf"(?:\s+(?:vary|varies))?\s*,?\s+(?:of|by)\s*,?\s+"
+    rf"(?:(?:about|around|roughly|approximately|some|only|just)\s+)?(?P<bandnum>{_N})"
+)
 COMPARE = re.compile(
     rf"\b(?P<kw>{_WITHIN}|{_BEYOND})\b\s+(?:(?:{_FILLER})\s+){{0,4}}"
-    rf"(?:(?P<num>[-+−]?\d+(?:[.,]\d+)?)|(?P<range>{_RANGE})\b)",
+    rf"(?:(?P<num>{_N})|(?P<range>{_RANGE})\b(?:{_BAND_NUM})?)",
     re.I,
 )
 _NEGATED = re.compile(r"\b(not|never|no longer|isn't|wasn't|aren't|weren't)\s+(\w+\s+)?$", re.I)
@@ -114,6 +121,20 @@ def compared(obj: Any) -> list[dict[str, Any]]:
     return out
 
 
+def _literal(text: str) -> set[str]:
+    out: set[str] = set()
+    for m in NUMBER.findall(text):
+        clean = m.replace("−", "-").replace(",", ".").lstrip("+-")
+        out.add(clean)
+        out.add(f"{float(clean):g}")
+    return out
+
+
+def _names(sentence: str, metric: dict[str, Any]) -> bool:
+    label = str(metric.get("label") or str(metric.get("id") or "").replace("_", " ")).lower()
+    return bool(label) and label in sentence.lower()
+
+
 def false_comparison(
     text: str, metrics: list[dict[str, Any]], subject: dict[str, Any] | None = None
 ) -> str | None:
@@ -130,20 +151,28 @@ def false_comparison(
     for sentence in _SENTENCE.split(text):
         for match in COMPARE.finditer(sentence):
             rest = sentence[: match.start()] + " " + sentence[match.end() :]
-            quoted = in_text(rest)
+            # The numbers as written ("0.3%" is 0.3), not their roundings: "0.25" must not tie
+            # every metric whose change rounds to 0.
+            quoted = _literal(rest)
             tied = [m for m in usable if collect(abs(float(m["delta"]))) & quoted]
             if not tied and subject in usable:
                 tied = [subject]
             if not tied:
                 continue
+            # Two metrics with the same shown change: the one the sentence names
+            named = [m for m in tied if _names(sentence, m)]
+            tied = named or tied
             within = bool(re.fullmatch(_WITHIN, match["kw"], re.I))
             if _NEGATED.search(sentence[: match.start()]):
                 within = not within
-            if match["num"]:
-                limit = _num(match["num"])
+            band = match["num"] or match["bandnum"]
+            if band:
+                limit = _num(band)
                 bands = {abs(float(m["mdc95"])) for m in usable}
                 if limit not in bands:
                     continue  # only the band is compared ("more than 2 weeks" is not a claim)
+                # the quoted band says which metric's range is meant
+                tied = [m for m in tied if abs(float(m["mdc95"])) == limit] or tied
                 limits = [limit] * len(tied)
             else:
                 limits = [abs(float(m["mdc95"])) for m in tied]
