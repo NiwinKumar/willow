@@ -6,9 +6,10 @@ import { photoSteps, WHY_FIVE } from '../../lib/baselineGuide'
 import { closeUpPlace, isCloseUp } from '../../lib/metrics'
 import { setVoice, unlockCues, voiceOn } from './cue'
 import { POSE_NAME, SITE_NAME, type Pose } from './model'
+import type { LightInfo } from './torch'
 import { useCamera } from './useCamera'
 
-type Shot = { file: File; url: string }
+type Shot = { file: File; url: string; light?: LightInfo }
 
 const DARK_BTN = 'grid flex-none place-items-center rounded-full bg-black/35 text-white backdrop-blur-[16px]'
 
@@ -16,7 +17,7 @@ const DARK_BTN = 'grid flex-none place-items-center rounded-full bg-black/35 tex
  * Step "camera" (CAP 06): ask for the camera, explain a blocked or missing one, then the live viewfinder
  * with the framing checks, auto-capture, the manual shutter and the 3 s timer. Dark, edge to edge.
  */
-export function CameraStep({ site, n, poses, first, shots, onShot, onRetakeLast, onReview, onBack, onFiles }: { site: Site; n: number; poses: Pose[]; first: boolean; shots: Shot[]; onShot: (file: File, url: string) => void; onRetakeLast: () => void; onReview: () => void; onBack: () => void; onFiles: () => void }) {
+export function CameraStep({ site, n, poses, first, shots, onShot, onRetakeLast, onReview, onBack, onFiles }: { site: Site; n: number; poses: Pose[]; first: boolean; shots: Shot[]; onShot: (file: File, url: string, light: LightInfo) => void; onRetakeLast: () => void; onReview: () => void; onBack: () => void; onFiles: () => void }) {
   // The pose of the next photo: front, or a cheek photo (head turned about 45°) at the end of a face check-in.
   const pose = poses[Math.min(shots.length, n - 1)] ?? 'front'
   const sides = poses.some((p) => p !== 'front')

@@ -557,7 +557,8 @@ export const api = {
     return (await res.json()) as RetailerInsights
   },
   health: () => fetch(`${API_URL}/v1/health`).then((r) => r.json() as Promise<Record<string, string>>),
-  createSession: (token: string, body: { site: Site; capture_mode: CaptureMode; n_frames: number; content_types: string[] }) =>
+  /** light/torch_gain: a lit close-up (features/checkin/torch.ts); left out for room light, as before. */
+  createSession: (token: string, body: { site: Site; capture_mode: CaptureMode; n_frames: number; content_types: string[]; light?: 'torch' | 'room'; torch_gain?: number | null }) =>
     request<CreateSessionResponse>(token, '/v1/sessions', { method: 'POST', ...json(body) }),
   reissueUploadUrls: (token: string, sessionId: string) => request<CreateSessionResponse>(token, `/v1/sessions/${sessionId}/upload-urls`, { method: 'POST' }),
   sessionObjects: (token: string, sessionId: string) =>

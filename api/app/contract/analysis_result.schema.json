@@ -87,7 +87,7 @@
     "warnings": {"type": "array", "items": {"type": "string"}}
   },
   "$defs": {
-    "reason": {"enum": ["card_not_found", "card_delta_e_high", "blurry", "overexposed", "underexposed", "pose_out_of_range", "face_not_found", "occlusion_suspected", "too_few_frames"]},
+    "reason": {"enum": ["card_not_found", "card_delta_e_high", "blurry", "overexposed", "underexposed", "pose_out_of_range", "face_not_found", "occlusion_suspected", "too_few_frames", "torch_weak"]},
     "quality_region": {"enum": ["forehead", "left_cheek", "right_cheek", "nose", "chin", "under_eyes", "whole"]},
     "metric_id": {"enum": ["tone_ita", "pigment_spots", "tone_evenness", "redness", "blemishes", "pores", "texture", "lines", "dark_circles", "shine", "glow"]},
     "metric": {

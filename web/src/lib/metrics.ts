@@ -191,6 +191,7 @@ export const QUALITY_COPY: Record<string, { text: string; action: string }> = {
   face_not_found: { text: 'No face found. Full face, hair back, phone at arm’s length.', action: 'Retake one frame' },
   occlusion_suspected: { text: 'Something is covering the skin (hair, glasses, hand).', action: 'Retake one frame' },
   too_few_frames: { text: 'No photo passed the quality check, so nothing could be measured.', action: 'Retake the session' },
+  torch_weak: { text: 'The phone’s light did not reach the skin clearly. Move out of direct sun and try again.', action: 'Retake the session' },
 }
 
 /** Close-ups fail differently: the face is mostly out of frame on purpose, and "covered" means too little skin. */

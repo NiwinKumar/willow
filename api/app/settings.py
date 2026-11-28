@@ -29,6 +29,9 @@ class Settings(BaseSettings):
     # Signed upload URLs are signed with IAM signBlob as this account (no key files).
     signing_service_account: str = "sa-api@willow-511508.iam.gserviceaccount.com"
     upload_url_ttl_seconds: int = 900
+    # Torch close-ups (app/light.py): sessions may say light="torch". Off: such a session is
+    # refused, so nothing records torch close-ups until the device test has passed.
+    torch_closeup: bool = False
     # "firebase": verify Firebase ID tokens. "dev": trust the X-Dev-Uid header (local only).
     auth_mode: Literal["firebase", "dev"] = "firebase"
     # Local end-to-end runs only (needs auth_mode=dev): upload links point at this api, which

@@ -38,7 +38,8 @@
       "type": "object", "additionalProperties": false,
       "properties": {
         "compute_overlays": {"type": "boolean", "default": true},
-        "max_candidates": {"type": "integer", "minimum": 0, "maximum": 200, "default": 40}
+        "max_candidates": {"type": "integer", "minimum": 0, "maximum": 200, "default": 40},
+        "light": {"enum": ["torch", "room"], "default": "room"}
       }
     }
   },
