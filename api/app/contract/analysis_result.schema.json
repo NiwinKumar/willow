@@ -84,7 +84,27 @@
       "properties": {"width": {"type": "integer"}, "height": {"type": "integer"}}
     },
     "timings_ms": {"type": "object", "additionalProperties": {"type": "number"}},
-    "warnings": {"type": "array", "items": {"type": "string"}}
+    "warnings": {"type": "array", "items": {"type": "string"}},
+    "light_reference": {
+      "type": "object", "additionalProperties": false,
+      "required": ["sclera_l_star", "sclera_frames", "frames", "adjusted", "reference_l_star"],
+      "properties": {
+        "sclera_l_star": {"type": ["number", "null"]},
+        "sclera_frames": {"type": "integer", "minimum": 0},
+        "frames": {"type": "integer", "minimum": 0},
+        "adjusted": {"type": "boolean"},
+        "reference_l_star": {"type": ["number", "null"]},
+        "brightness_ratio": {"type": ["number", "null"]},
+        "unadjusted": {
+          "type": "object", "additionalProperties": false,
+          "properties": {"tone_ita": {"type": "number"}, "glow": {"type": "number"}}
+        },
+        "bands": {
+          "type": "object", "additionalProperties": false,
+          "properties": {"tone_ita": {"type": "number"}, "glow": {"type": "number"}}
+        }
+      }
+    }
   },
   "$defs": {
     "reason": {"enum": ["card_not_found", "card_delta_e_high", "blurry", "overexposed", "underexposed", "pose_out_of_range", "face_not_found", "occlusion_suspected", "too_few_frames", "torch_weak"]},

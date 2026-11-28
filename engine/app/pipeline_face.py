@@ -8,12 +8,12 @@ import cv2
 import numpy as np
 from scipy import ndimage
 
-from app import config, facemap
-from app.aggregate import summarize
+from app import config, facemap, sclera
+from app.aggregate import mdc95, summarize
 from app.align import residual_px, similarity, transform
 from app.color import linear_srgb_to_lab
 from app.errors import EngineError
-from app.io import save_jpegs, save_png, save_preview
+from app.io import save_jpegs, save_png, save_preview, track_writes
 from app.landmarks import (
     LEFT_BROW,
     LEFT_EYE,
@@ -37,7 +37,7 @@ from app.metrics.glow import glow
 from app.metrics.lines import lines
 from app.metrics.pigment import find_spots, pigment_spots
 from app.metrics.redness import erythema_index
-from app.metrics.shine import shine
+from app.metrics.shine import shine, shine_by_zone, specular
 from app.metrics.tone import ita_band, ita_degrees
 from app.overlay import redness_rgba, to_preview
 from app.pipeline import _load, _mean_extras, capture_mode_for, finite_frame, map_frames
@@ -166,7 +166,9 @@ def _frame(path: str, overlays: bool = False) -> dict:
             for c in ("right_cheek", "left_cheek")
         ]
     )
-    shine_pct, shine_extras = shine(lab, lin, t_zone, u_zone, px_per_mm)
+    shine_skin = t_zone | u_zone
+    shine_hi = specular(lab, lin, shine_skin, px_per_mm)  # also read by zone below
+    shine_pct, shine_extras = shine(lab, lin, t_zone, u_zone, px_per_mm, hi=shine_hi)
     if face.view != "front":  # hair, background and shine crowd a turned cheek
         face_skin = skin_colour(lab, face_skin, cheek_skin, px_per_mm)
         # sideburns and temple hair beside the ear (beards: the lower-face stubble test in
@@ -308,6 +310,9 @@ def _frame(path: str, overlays: bool = False) -> dict:
     areas = _area_outlines(face, box, zone_label, polys)
     zone_label = _drawn_zones(zone_label, areas, box)
     zone_values = _zone_colour(lab, red, zone_label, px_per_mm)
+    zone_values["shine"] = (
+        shine_by_zone(shine_hi, shine_skin, zone_label, px_per_mm) if shine_pct is not None else {}
+    )
     zone_values["dark_circles"] = {
         f"{side}_under_eye": med(0, f"{side}_under_eye") - med(0, f"{side}_cheek")
         for side in ("right", "left")
@@ -394,6 +399,11 @@ def _frame(path: str, overlays: bool = False) -> dict:
         "facing": facemap.facing(face.points),
         "tri_map": tri_map,
         "mark_tris": _mark_tris(tri_map, [*blemishes, *spots]),
+        # the white of the eye's L* (front photos with open eyes): the brightness reference of
+        # skin tone and glow against the baseline (_light_reference)
+        "sclera_l": sclera.reading(linear, face.points, face.px_per_mm)
+        if face.view == "front"
+        else None,
     }
 
 
@@ -1249,6 +1259,56 @@ def _skin_tails(l_star: np.ndarray, mask: np.ndarray) -> np.ndarray:
     return (l_star >= lo) & (l_star <= hi)
 
 
+def _light_reference(good: list[dict], baseline: dict | None, reference: dict | None) -> dict:
+    """This session's sclera brightness, and k (app/sclera.py) when skin tone and glow are read
+    in the baseline's brightness: a front-on session compared with a baseline, both with a
+    readable sclera. Otherwise k is None and the room-light floor stays."""
+    front = [f for f in good if f["view"] == "front"]
+    own = sclera.session_reading([f["sclera_l"] for f in front])
+    ref_l = (reference or {}).get("sclera_l_star")
+    k = sclera.scale(ref_l, own) if baseline and own is not None and ref_l is not None else None
+    expressed_in = ref_l if k is not None else own
+    return {
+        "sclera_l_star": None if own is None else round(own, 2),
+        "sclera_frames": sum(f["sclera_l"] is not None for f in front),
+        "frames": len(front),
+        "adjusted": k is not None,
+        # the sclera brightness this session's skin tone and glow are expressed in: the
+        # baseline's when adjusted (a baseline made of this session keeps that reference)
+        "reference_l_star": None if expressed_in is None else round(expressed_in, 2),
+        "brightness_ratio": None if k is None else round(k**3, 3),
+        "unadjusted": {},
+        "bands": {},
+        "k": k,
+    }
+
+
+def _in_reference_light(f: dict, metric_id: str, k: float) -> dict:
+    """A frame with this metric's value (and extras) read in the reference brightness."""
+    values, extras = dict(f["values"]), dict(f["extras"])
+    if metric_id == "tone_ita":
+        e = extras["tone_ita"]
+        values["tone_ita"] = sclera.ita(e["l_star"], e["b_star"], k)
+        extras["tone_ita"] = {"l_star": sclera.l_star(e["l_star"], k), "b_star": k * e["b_star"]}
+    else:
+        values["glow"] = sclera.glow(values["glow"], k)
+        extras["glow"] = sclera.glow_extras(extras["glow"], k)
+    return {**f, "values": values, "extras": extras}
+
+
+def _sclera_band(base: dict | None, metric_id: str) -> dict | None:
+    """The baseline's band with the smaller sclera floor in place of the room-light floor:
+    from its own photos' spread (within_session_sd, n_frames) when the api sent them; a
+    baseline stored without them keeps its band."""
+    if not base or base.get("mdc95") is None or base.get("within_session_sd") is None:
+        return base
+    n = base.get("n_frames") or 0
+    if n < config.MIN_FRAMES_FOR_BAND:
+        return base
+    own = mdc95(base["within_session_sd"], n)
+    return {**base, "mdc95": max(own, config.SCLERA_LIGHT_FLOOR[metric_id])}
+
+
 def analyze_face(
     files: list[str],
     session_id: str = "s_local",
@@ -1257,14 +1317,20 @@ def analyze_face(
     output_prefix: str | None = None,
     max_candidates: int = 40,
     compute_overlays: bool = True,
+    baseline_reference: dict | None = None,
 ) -> dict:
     """Analyze 1-5 front-on face photos of one session (site face_full).
+
+    baseline_reference: the baseline session's sclera brightness (AnalyzeRequest
+    baseline_reference): with it, skin tone and glow are read in the baseline's brightness
+    (_light_reference).
 
     Blemish candidates (with crops when output_prefix is given) come from the first photo
     that passed the quality checks. With output_prefix and compute_overlays, the redness
     overlay of the reference photo is written to overlays/redness.png.
     """
     t0 = time.perf_counter()
+    writes = track_writes()  # crops, previews, overlays: timings_ms.uploads
     try:
         mode = capture_mode_for(files)
     except ValueError as exc:
@@ -1329,9 +1395,19 @@ def analyze_face(
 
     metrics = []
     _session_lines(good)
+    light = _light_reference(good, baseline, baseline_reference)
     for metric_id, (group, label, unit) in METRIC_INFO.items():
         base = (baseline or {}).get(metric_id)
         have = [f for f in good if f["values"][metric_id] is not None]
+        k = light["k"] if metric_id in config.SCLERA_LIGHT_FLOOR else None
+        if have and k is not None:
+            light["unadjusted"][metric_id] = round(
+                float(np.mean([f["values"][metric_id] for f in have])), 3
+            )
+            have = [_in_reference_light(f, metric_id, k) for f in have]
+            base = _sclera_band(base, metric_id)
+            if base and base.get("mdc95") is not None:  # the band this verdict is judged with
+                light["bands"][metric_id] = round(base["mdc95"], 3)
         if have:
             summary = summarize(
                 [f["values"][metric_id] for f in have],
@@ -1350,6 +1426,9 @@ def analyze_face(
                     extras[k] = have[0]["extras"]["lines"].get(k, [])
             if metric_id in ZONE_METRICS and (zones := _by_zone(metric_id, have)):
                 extras["by_zone"] = zones
+            if metric_id == "shine" and (zones := _by_zone("shine", have)):
+                # not by_zone yet: the api reads every by_zone as areas to compare
+                extras["highlight_by_zone"] = zones
             if metric_id in MARK_KIND:  # every counted mark, placed on its photo
                 extras["marks"] = marks.get(MARK_KIND[metric_id], [])
             if metric_id == "blemishes" and face_points:
@@ -1494,9 +1573,12 @@ def analyze_face(
             # where the time goes (engine logs): measuring every photo, then the session's own
             # work (confirming marks across photos, crops and uploads, preview, overlay)
             "frames": round(frames_ms, 1),
+            "uploads": round(sum(writes), 1),  # encoding + GCS upload, of the total above
             **({"overlay": round(overlay_ms, 1)} if draw else {}),
         },
         "warnings": warnings,
+        # dropped: k (internal), and "unadjusted" and "bands" when nothing was adjusted
+        "light_reference": {n: v for n, v in light.items() if n != "k" and v != {}},
     }
     if ref:
         result["image_size"] = {"width": int(ref["shape"][1]), "height": int(ref["shape"][0])}

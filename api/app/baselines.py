@@ -67,9 +67,30 @@ def for_request(baseline: dict[str, Any] | None) -> dict[str, Any] | None:
             "mdc95": m.get("mdc95"),
             "n_frames": m.get("n_frames", 0),
             "session_id": baseline["session_id"],
+            # the engine rebuilds the band from it when the sclera reference applies (0.5.0)
+            **(
+                {"within_session_sd": m["within_session_sd"]}
+                if m.get("within_session_sd") is not None
+                else {}
+            ),
         }
         for metric_id, m in baseline.get("metrics", {}).items()
     }
+
+
+def verdict_bands(baseline: dict[str, Any], result: dict[str, Any]) -> dict[str, Any]:
+    """The band each verdict was judged against: the baseline's stored mdc95, except skin tone
+    and glow read against the white of the eye (engine 0.5.0 light_reference.bands)."""
+    bands = {k: m.get("mdc95") for k, m in (baseline.get("metrics") or {}).items()}
+    return {**bands, **((result.get("light_reference") or {}).get("bands") or {})}
+
+
+def reference_for_request(baseline: dict[str, Any] | None) -> dict[str, Any] | None:
+    """The AnalyzeRequest `baseline_reference`: the baseline's sclera brightness (engine 0.5.0
+    reads a later face check-in's skin tone and glow in it), or None when it had none."""
+    if not baseline or baseline.get("sclera_l_star") is None:
+        return None
+    return {"sclera_l_star": baseline["sclera_l_star"], "session_id": baseline["session_id"]}
 
 
 def qualifies(result: dict[str, Any]) -> bool:
@@ -78,10 +99,17 @@ def qualifies(result: dict[str, Any]) -> bool:
 
 def build(session_id: str, session_doc: dict[str, Any], result: dict[str, Any]) -> dict[str, Any]:
     metrics = {
-        m["id"]: {"mean": m["value"], "mdc95": m.get("mdc95"), "n_frames": result["frames_used"]}
+        m["id"]: {
+            "mean": m["value"],
+            "mdc95": m.get("mdc95"),
+            "n_frames": result["frames_used"],
+            "within_session_sd": m.get("within_session_sd"),
+        }
         for m in result["metrics"]
         if m["value"] is not None and m["verdict"] != "low_quality"
     }
+    # face sessions: the white of the eye's brightness its skin tone and glow are expressed in
+    sclera = (result.get("light_reference") or {}).get("reference_l_star")
     return {
         "session_id": session_id,
         "site": session_doc["site"],
@@ -96,6 +124,7 @@ def build(session_id: str, session_doc: dict[str, Any], result: dict[str, Any]) 
         "session_created_at": session_doc.get("created_at"),
         "created_at": datetime.now(UTC),
         "metrics": metrics,
+        **({"sclera_l_star": sclera} if sclera is not None else {}),
     }
 
 

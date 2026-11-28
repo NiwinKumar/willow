@@ -1798,6 +1798,129 @@
         "before": 126,
         "after": 24
       }
+    },
+    "real_light": {
+      "people": 17,
+      "people_with_baseline": 15,
+      "photos": 165,
+      "photos_rejected": 45,
+      "rejected_by_reason": {
+        "pose_out_of_range": 40,
+        "blurry": 4,
+        "underexposed": 1
+      },
+      "checkins": 30,
+      "checkins_refused": 6,
+      "checkins_adjusted": 9,
+      "baselines_with_sclera": 11,
+      "floors": {
+        "tone_ita": 8.2,
+        "glow": 3.3
+      },
+      "room_floors": {
+        "tone_ita": 33.93,
+        "glow": 15.21
+      },
+      "median_abs_change": {
+        "tone_ita": {
+          "before": 60.93,
+          "after": 19.76
+        },
+        "glow": {
+          "before": 24.35,
+          "after": 22.72
+        }
+      },
+      "metrics": {
+        "blemishes": {
+          "pairs": 12,
+          "adjusted": 0,
+          "before": 1,
+          "after": 1,
+          "before_pct": 8.3,
+          "after_pct": 8.3
+        },
+        "dark_circles": {
+          "pairs": 23,
+          "adjusted": 0,
+          "before": 2,
+          "after": 2,
+          "before_pct": 8.7,
+          "after_pct": 8.7
+        },
+        "glow": {
+          "pairs": 23,
+          "adjusted": 9,
+          "before": 15,
+          "after": 15,
+          "before_pct": 65.2,
+          "after_pct": 65.2
+        },
+        "lines": {
+          "pairs": 23,
+          "adjusted": 0,
+          "before": 6,
+          "after": 6,
+          "before_pct": 26.1,
+          "after_pct": 26.1
+        },
+        "pigment_spots": {
+          "pairs": 12,
+          "adjusted": 0,
+          "before": 5,
+          "after": 5,
+          "before_pct": 41.7,
+          "after_pct": 41.7
+        },
+        "redness": {
+          "pairs": 23,
+          "adjusted": 0,
+          "before": 11,
+          "after": 11,
+          "before_pct": 47.8,
+          "after_pct": 47.8
+        },
+        "shine": {
+          "pairs": 23,
+          "adjusted": 0,
+          "before": 0,
+          "after": 0,
+          "before_pct": 0.0,
+          "after_pct": 0.0
+        },
+        "tone_evenness": {
+          "pairs": 23,
+          "adjusted": 0,
+          "before": 4,
+          "after": 4,
+          "before_pct": 17.4,
+          "after_pct": 17.4
+        },
+        "tone_ita": {
+          "pairs": 23,
+          "adjusted": 9,
+          "before": 14,
+          "after": 13,
+          "before_pct": 60.9,
+          "after_pct": 56.5
+        }
+      },
+      "all": {
+        "pairs": 185,
+        "before": 58,
+        "after": 57
+      },
+      "checkins_with_any_false_change": {
+        "before": 20,
+        "after": 19
+      },
+      "run_at": "2026-11-28",
+      "engine_version": "0.5.0",
+      "baseline_photos": 5,
+      "checkin_photos": 3,
+      "tests_per_baseline": 2,
+      "minutes": 8.4,
+      "source": "MST-E (Monk Skin Tone Examples), Google and TONL: the same people, well-lit baseline photos and poorly-lit check-in photos taken the same day, front-facing, no masks"
     }
   },
   "scale": {

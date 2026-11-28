@@ -55,8 +55,10 @@ export function usableLine(s: Session): string {
 export const usedFrames = (s: Session | null | undefined) => (s?.result?.quality.passed ? s.result.frames_used : 0)
 
 /** The baseline's normal range for a metric: the BASELINE session's mdc95 (a later session's own spread is not it). */
-export function bandOf(baseline: Session | null, id: MetricId): number | null {
-  return baseline?.result?.metrics.find((m) => m.id === id)?.mdc95 ?? null
+/** The band a verdict was judged with: the baseline's, or for skin tone and glow read against the white of the eye
+ * (engine 0.5.0) the band the engine used for this check-in (result.light_reference.bands). */
+export function bandOf(baseline: Session | null, id: MetricId, session?: Session | null): number | null {
+  return session?.result?.light_reference?.bands?.[id] ?? baseline?.result?.metrics.find((m) => m.id === id)?.mdc95 ?? null
 }
 
 export const metricOf = (s: Session | null | undefined, id: MetricId): Metric | null => s?.result?.metrics.find((m) => m.id === id) ?? null

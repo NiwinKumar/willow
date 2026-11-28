@@ -29,8 +29,16 @@
           "mean": {"type": "number"},
           "mdc95": {"type": ["number", "null"]},
           "n_frames": {"type": "integer"},
-          "session_id": {"type": "string"}
+          "session_id": {"type": "string"},
+          "within_session_sd": {"type": ["number", "null"]}
         }
+      }
+    },
+    "baseline_reference": {
+      "type": ["object", "null"], "additionalProperties": false, "required": ["sclera_l_star"],
+      "properties": {
+        "sclera_l_star": {"type": "number"},
+        "session_id": {"type": "string"}
       }
     },
     "output_prefix": {"type": ["string", "null"]},

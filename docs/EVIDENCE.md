@@ -137,6 +137,25 @@ figures from the whole run are labelled "before the fix" (engine 0.4.2); the hel
 comparison is the before/after. A run on engine 0.4.3 records each baseline's within-session band
 (`within_band`) so the "before" stays computable.
 
+**Real dim rooms and the sclera reference (`real_light`, `sclera_check`, Nov 29, engine 0.5.0).**
+MST-E also has `poorly_lit` photos of the same people, the same day (the front-facing, no-mask
+ones, fetched from the same zip by range requests as `mste_fetch.py` does: 112 photos; same terms). `--real-light` measures, per person, a baseline of their
+well-lit photos the app accepts (up to 5, one session) and their poorly-lit photos as check-ins of
+3 (the quality checks judge them as they would a dim room), and counts false "changed" calls per
+reading today (room floor) and with the sclera reference (`SCLERA_LIGHT_FLOOR` where both
+sessions show a readable white of the eye). `--sclera` repeats the simulated run above on engine
+0.5.0 and learns the sclera floors on half the people (seed 7), checked on the rest. Each writes
+only its own sub-key of `instrument_retest`.
+
+```bash
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 uv run python -m scripts.instrument_retest $D/img \
+  --meta $D/mst-e_image_details.csv --json $D/real_light.json --workers 2 \
+  --real-light $D/poorly_lit --evidence ../web/src/data/evidence.json
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 uv run python -m scripts.instrument_retest $D/img \
+  --meta $D/mst-e_image_details.csv --json $D/sclera.json --workers 3 --sclera \
+  --evidence ../web/src/data/evidence.json
+```
+
 The same seed (`--seed 7`, the default) gives the same retakes. `minutes` in the file is how long
 the run took (2 workers on a laptop). Keep the workers low on a shared machine: every worker is a
 full engine.
