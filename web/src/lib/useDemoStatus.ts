@@ -50,6 +50,8 @@ const WAKE_RETRY_MS = 12_000
 const WAKE_RETRIES = 4
 /** The api caches its live checks for 60 s, so every screen shares one answer for that long. */
 const STATUS_TTL_MS = 60_000
+/** Clock skew between the api and the browser that still reads as fresh. */
+const STALE_SLACK_MS = 30_000
 
 let shared: { promise: Promise<DemoStatus>; at: number } | null = null
 
@@ -84,7 +86,10 @@ export function useDemoStatus(): { status: DemoStatus | null; failed: boolean; w
         const s = await readStatus(retries === 0 ? STATUS_TTL_MS : WAKE_RETRY_MS / 2)
         if (!alive) return
         setStatus(s)
-        if (s.engine.status === 'waking' && retries < WAKE_RETRIES) {
+        // The api answers a stale check at once and re-checks in the background (a new engine version shows on the
+        // next read), so an answer older than its minute is asked for again once, after that check has had time.
+        const stale = retries === 0 && Date.now() - Date.parse(s.checked_at) > STATUS_TTL_MS + STALE_SLACK_MS
+        if (stale || (s.engine.status === 'waking' && retries < WAKE_RETRIES)) {
           retries++
           timer = window.setTimeout(() => void ask(), WAKE_RETRY_MS)
         } else setDone(true)

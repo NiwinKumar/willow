@@ -51,7 +51,7 @@ export function NoiseDemo() {
           <PhotoPicker label="Second" value={b} options={photoOptions} onChange={(p) => pick('b', p)} />
         </div>
         <p className="m-0 text-[12px] leading-[1.45] text-ink-2">
-          Mei is simulated: generated photos, real measurements by the engine (version {NOISE_SOURCE.engine}). Gemini never produces these numbers.
+          Mei is simulated: generated photos, real measurements by the engine (per-photo values from engine {NOISE_SOURCE.values}, unchanged since; normal ranges as of engine {NOISE_SOURCE.bands}). Gemini never produces these numbers.
         </p>
       </div>
 
