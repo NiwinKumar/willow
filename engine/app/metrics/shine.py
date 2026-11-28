@@ -40,11 +40,31 @@ def shine(
     t_zone: np.ndarray,
     u_zone: np.ndarray,
     px_per_mm: float,
+    hi: np.ndarray | None = None,
 ) -> tuple[float | None, dict]:
-    """Value = % of T-zone skin that is highlight; extras the U-zone (cheeks) share."""
+    """Value = % of T-zone skin that is highlight; extras the U-zone (cheeks) share.
+    hi: specular(lab, linear, t_zone | u_zone, px_per_mm) when the caller already has it."""
     if t_zone.sum() < config.SHINE_MIN_MM2 * px_per_mm**2:
         return None, {}
-    hi = specular(lab, linear, t_zone | u_zone, px_per_mm)
+    if hi is None:
+        hi = specular(lab, linear, t_zone | u_zone, px_per_mm)
     t = 100.0 * float(hi[t_zone].mean())
     u = 100.0 * float(hi[u_zone].mean()) if u_zone.any() else None
     return t, {"t_zone_pct": round(t, 2), "u_zone_pct": None if u is None else round(u, 2)}
+
+
+def shine_by_zone(
+    hi: np.ndarray, skin: np.ndarray, zone_label: np.ndarray | None, px_per_mm: float
+) -> dict[str, float]:
+    """% of each face-map zone's shine skin (`skin`, the T- and U-zone skin shine measures)
+    that is highlight, for zones with at least ZONE_MIN_MM2 of it (forehead, nose, cheeks,
+    chin on a front photo). Same highlights as the whole-face value, so as indicative."""
+    if zone_label is None:
+        return {}
+    least = config.ZONE_MIN_MM2 * px_per_mm**2
+    out = {}
+    for code, zone in enumerate(config.FACE_ZONES, start=1):  # zone_label's codes
+        here = skin & (zone_label == code)
+        if here.sum() >= least:
+            out[zone] = 100.0 * float(hi[here].mean())
+    return out

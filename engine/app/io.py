@@ -1,7 +1,11 @@
 """Fetch input frames (gs:// or, for local dev/tests, file paths) into a temp folder."""
 
 import os
+import time
+from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+from contextvars import ContextVar
 from functools import lru_cache
 from pathlib import Path
 
@@ -36,12 +40,40 @@ def gcs_client():
     return storage.Client()  # Application Default Credentials / Cloud Run SA
 
 
+# wall-clock ms spent writing outputs (crops, previews, overlays: encoding + GCS upload) in
+# this context, when track_writes() started a tally (timings_ms.uploads in the engine logs)
+_WRITES: ContextVar[list[float] | None] = ContextVar("writes_ms", default=None)
+
+
+def track_writes() -> list[float]:
+    """Start a tally of output-writing time for this request; returns it (sum() is the ms)."""
+    tally: list[float] = []
+    _WRITES.set(tally)
+    return tally
+
+
+@contextmanager
+def _timed() -> Iterator[None]:
+    tally = _WRITES.get()
+    if tally is None:  # no tally, or inside a timed write (save_jpegs -> save_jpeg): once
+        yield
+        return
+    _WRITES.set(None)
+    t = time.perf_counter()
+    try:
+        yield
+    finally:
+        tally.append((time.perf_counter() - t) * 1000)
+        _WRITES.set(tally)
+
+
 def save_jpegs(jobs: list[tuple[np.ndarray, str]]) -> list[str]:
     """Write many JPEGs at once (GCS uploads are network-bound): same results as save_jpeg."""
-    if len(jobs) <= 1:
-        return [save_jpeg(img, dest) for img, dest in jobs]
-    with ThreadPoolExecutor(max_workers=config.UPLOAD_WORKERS) as pool:
-        return list(pool.map(lambda j: save_jpeg(*j), jobs))
+    with _timed():
+        if len(jobs) <= 1:
+            return [save_jpeg(img, dest) for img, dest in jobs]
+        with ThreadPoolExecutor(max_workers=config.UPLOAD_WORKERS) as pool:
+            return list(pool.map(lambda j: save_jpeg(*j), jobs))
 
 
 def fetch_frames(uris: list[str], workdir: Path) -> list[str]:
@@ -106,23 +138,25 @@ def save_jpeg(srgb8, dest: str, quality: int = 90) -> str:
 
     from PIL import Image
 
-    buf = io.BytesIO()
-    Image.fromarray(srgb8).save(buf, format="JPEG", quality=quality)
-    return _write(buf.getvalue(), dest, "image/jpeg")
+    with _timed():
+        buf = io.BytesIO()
+        Image.fromarray(srgb8).save(buf, format="JPEG", quality=quality)
+        return _write(buf.getvalue(), dest, "image/jpeg")
 
 
 def save_png(rgba: np.ndarray, dest: str) -> str:
     """Write an 8-bit RGBA array as PNG (alpha kept) to a gs:// URI or a local path."""
     import cv2
 
-    ok, data = cv2.imencode(
-        ".png",
-        cv2.cvtColor(np.ascontiguousarray(rgba), cv2.COLOR_RGBA2BGRA),
-        [cv2.IMWRITE_PNG_COMPRESSION, config.OVERLAY_PNG_COMPRESSION],
-    )
-    if not ok:
-        raise EngineError("internal", f"{dest}: PNG encoding failed")
-    return _write(data.tobytes(), dest, "image/png")
+    with _timed():
+        ok, data = cv2.imencode(
+            ".png",
+            cv2.cvtColor(np.ascontiguousarray(rgba), cv2.COLOR_RGBA2BGRA),
+            [cv2.IMWRITE_PNG_COMPRESSION, config.OVERLAY_PNG_COMPRESSION],
+        )
+        if not ok:
+            raise EngineError("internal", f"{dest}: PNG encoding failed")
+        return _write(data.tobytes(), dest, "image/png")
 
 
 def _write(data: bytes, dest: str, content_type: str) -> str:

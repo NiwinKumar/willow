@@ -21,6 +21,7 @@ from skimage.morphology import skeletonize
 
 from app import config
 from app.landmarks import Face, polygon_mask
+from app.metrics.gauss import gaussian_filter
 
 ZONES = ("forehead", "glabella", "crows_feet", "nasolabial", "lips", "marionette")
 # zone -> (MediaPipe expression scores that crease it, config limit). Not used, they read high
@@ -128,9 +129,9 @@ def _valleys(
     theta = np.zeros(rel.shape, np.float32)
     for s_mm in sigmas_mm or config.LINES_SIGMAS_MM:
         s = s_mm * px
-        lxx = ndimage.gaussian_filter(rel, s, order=(0, 2))
-        lyy = ndimage.gaussian_filter(rel, s, order=(2, 0))
-        lxy = ndimage.gaussian_filter(rel, s, order=(1, 1))
+        lxx = gaussian_filter(rel, s, (0, 2))
+        lyy = gaussian_filter(rel, s, (2, 0))
+        lxy = gaussian_filter(rel, s, (1, 1))
         root = np.sqrt((lxx - lyy) ** 2 + 4 * lxy**2)
         big, small = (lxx + lyy + root) / 2, (lxx + lyy - root) / 2
         d = s * s * big
