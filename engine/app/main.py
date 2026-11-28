@@ -142,6 +142,7 @@ def _run(request: dict) -> dict:
                 output_prefix=request.get("output_prefix"),
                 max_candidates=opts.get("max_candidates", 40),
                 compute_overlays=opts.get("compute_overlays", True),
+                light=opts.get("light", "room"),
                 **ids,
             )
         elif request["site"] == "face_full":

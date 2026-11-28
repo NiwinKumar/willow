@@ -168,6 +168,7 @@ export const REASON_SHORT: Record<string, string> = {
   face_not_found: 'No face found',
   occlusion_suspected: 'Skin covered',
   too_few_frames: 'No photo passed',
+  torch_weak: 'Phone light too weak',
 }
 
 /** Photos (previews included) are deleted 30 days after upload (infra lifecycle on uploads/ and results/). */

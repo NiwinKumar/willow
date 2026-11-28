@@ -91,6 +91,15 @@ ROOM_LIGHT_FLOOR = {
 # 5 sources that gave a baseline). Replace with a close-up floor once a close-up retest exists.
 # Only the colour readings: pigment spots, blemishes, pores and texture have no face floor.
 CLOSEUP_LIGHT_FLOOR = {k: ROOM_LIGHT_FLOOR[k] for k in ("tone_ita", "redness")}
+# Torch close-ups (AnalyzeRequest options.light = "torch", behind the api's TORCH_CLOSEUP flag):
+# the phone's LED at 2-3 cm gives ~10^4 lux against 50-500 lux of room light, so a new room moves
+# their colours far less. INTERIM, not measured on a phone: a third of the close-up floor, from
+# research/finals/macro-capture.md Prototype A (15 real cheek close-ups, the room's exposure and
+# colour swing cut to the camera's own residual, +/-0.15 EV and +/-1.5% red/blue: redness p95
+# |change| 3.03 -> 1.20 a*, ITA 24.9 -> 8.0 deg, about a third) and Prototype B (synthetic true
+# macros, redness p95 0.87 a*). Replace with the torch floor learned from a close-up retest
+# (>= 8 people x 2 rooms x 2 days, torch on and off).
+CLOSEUP_TORCH_FLOOR = {k: round(v / 3, 2) for k, v in CLOSEUP_LIGHT_FLOOR.items()}
 ROI_MIN_SKIN_FRAC = 0.5  # a region keeps its hair-free skin only if at least this much is left
 ZONE_MIN_MM2 = 50.0  # a face-map zone needs this much skin in a photo for a by-zone reading
 UNDER_EYE_MIN_MM2 = 20.0  # less visible under-eye skin (hair, glasses): no dark-circles reading

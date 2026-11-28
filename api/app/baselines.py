@@ -15,18 +15,23 @@ import json
 from datetime import UTC, datetime
 from typing import Any
 
+from app.light import light_of
 from app.results import measured_result
 from app.store import Store
 
 NOISE_BAND_FRAMES = 3  # engine config.MIN_FRAMES_FOR_BAND: a band needs 3 usable photos
 
 
-def key(site: str, capture_mode: str) -> str:
-    return site if capture_mode == "calibrated_raw" else f"{site}__uncalibrated"
+def key(site: str, capture_mode: str, light: str = "room") -> str:
+    """Torch close-ups (app/light.py) keep their own baseline: `{key}__torch`."""
+    base = site if capture_mode == "calibrated_raw" else f"{site}__uncalibrated"
+    return f"{base}__torch" if light == "torch" else base
 
 
-def get(store: Store, uid: str, site: str, capture_mode: str) -> dict[str, Any] | None:
-    doc = store.baseline_get(uid, key(site, capture_mode))
+def get(
+    store: Store, uid: str, site: str, capture_mode: str, light: str = "room"
+) -> dict[str, Any] | None:
+    doc = store.baseline_get(uid, key(site, capture_mode, light))
     if not doc or "capture_mode" in doc:
         return doc
     # Written before Oct 13: trust it only if its session is a real measurement, and work out
@@ -81,6 +86,7 @@ def build(session_id: str, session_doc: dict[str, Any], result: dict[str, Any]) 
         "session_id": session_id,
         "site": session_doc["site"],
         "capture_mode": session_doc["capture_mode"],
+        **({"light": "torch"} if light_of(session_doc) == "torch" else {}),
         "frames": result["frames_used"],
         "has_noise_band": result["frames_used"] >= NOISE_BAND_FRAMES,
         # taken with cheek photos (result.views): its spot counts cover the cheeks from the side
@@ -95,7 +101,7 @@ def build(session_id: str, session_doc: dict[str, Any], result: dict[str, Any]) 
 
 def set_baseline(store: Store, uid: str, session_id: str, session_doc: dict) -> dict:
     result = json.loads(session_doc["result_json"])
-    k = key(session_doc["site"], session_doc["capture_mode"])
+    k = key(session_doc["site"], session_doc["capture_mode"], light_of(session_doc))
     previous = store.baseline_get(uid, k)
     doc = build(session_id, session_doc, result)
     store.baseline_set(uid, k, doc)

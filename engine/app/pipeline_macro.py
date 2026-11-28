@@ -446,10 +446,12 @@ def analyze_macro(
     output_prefix: str | None = None,
     max_candidates: int = 40,
     compute_overlays: bool = True,
+    light: str = "room",
 ) -> dict:
     """Analyze 1-5 close-ups of the same patch of skin (a site of REGIONS).
     With output_prefix and compute_overlays, a close-up's redness overlay is written
-    to overlays/redness.png (same photo and size as preview.jpg)."""
+    to overlays/redness.png (same photo and size as preview.jpg). light: "torch" when the
+    phone's LED lit the skin (options.light): its colour bands get the smaller torch floor."""
     if site not in MACRO_SITES:
         raise EngineError("bad_request", f"macro pipeline got site {site!r}")
     t0 = time.perf_counter()
@@ -495,6 +497,7 @@ def analyze_macro(
         )
     good = sorted((f for f in frames if f["quality"].passed), key=lambda f: -f["quality"].sharpness)
 
+    light_floor = config.CLOSEUP_TORCH_FLOOR if light == "torch" else config.CLOSEUP_LIGHT_FLOOR
     metrics = []
     for metric_id in SITE_METRICS[site]:
         group, label, unit = METRIC_INFO[metric_id]
@@ -506,7 +509,8 @@ def analyze_macro(
                 base,
                 config.MIN_SD.get(metric_id, 0.0),
                 # a new room's light moves colour readings more than five photos in one room
-                config.CLOSEUP_LIGHT_FLOOR.get(metric_id, 0.0),
+                # (less under the phone's torch)
+                light_floor.get(metric_id, 0.0),
             )
             extras = _mean_extras([f["extras"][metric_id] for f in have])
             if metric_id == "tone_ita":

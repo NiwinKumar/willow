@@ -350,3 +350,17 @@ def test_close_up_colour_bands_get_the_room_light_floor_and_values_do_not_move(
             assert plain[mid]["mdc95"] < config.ROOM_LIGHT_FLOOR[mid] == m["mdc95"]
         else:  # marks, pores and texture keep their own spread
             assert m["mdc95"] == plain[mid]["mdc95"]
+
+
+def test_torch_close_ups_get_the_smaller_torch_floor_and_values_do_not_move(tmp_path, monkeypatch):
+    # under the phone's torch the room is a small share of the light: a third of the room floor
+    _macro(tmp_path / "c.jpg")
+    photos = [str(tmp_path / "c.jpg")] * 3
+    room = {m["id"]: m for m in analyze_macro(photos, "cheek_macro")["metrics"]}
+    torch = {m["id"]: m for m in analyze_macro(photos, "cheek_macro", light="torch")["metrics"]}
+    for mid, m in torch.items():
+        assert m["value"] == room[mid]["value"]
+        if mid in ("tone_ita", "redness"):
+            assert m["mdc95"] == config.CLOSEUP_TORCH_FLOOR[mid] < room[mid]["mdc95"]
+        else:
+            assert m["mdc95"] == room[mid]["mdc95"]

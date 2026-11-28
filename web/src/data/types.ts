@@ -32,6 +32,7 @@ export type QualityReason =
   | 'face_not_found'
   | 'occlusion_suspected'
   | 'too_few_frames'
+  | 'torch_weak'
 /** Where on the face a per-photo quality reason applies (engine, optional). */
 export type QualityRegion = 'forehead' | 'left_cheek' | 'right_cheek' | 'nose' | 'chin' | 'under_eyes' | 'whole'
 
