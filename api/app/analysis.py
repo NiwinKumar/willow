@@ -13,6 +13,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from app import baselines, engine, engine_gate, explain, labeller, previews, storage, views
+from app.light import light_of, mark_torch_weak, torch_weak
 from app.store import Store
 
 log = logging.getLogger("willow.analysis")
@@ -47,7 +48,7 @@ SAMPLE_COUNTS_NOT_COMPARED = (
 
 
 def baseline_key(doc: dict[str, Any]) -> str:
-    k = baselines.key(doc["site"], doc["capture_mode"])
+    k = baselines.key(doc["site"], doc["capture_mode"], light_of(doc))
     return f"{k}{SAMPLE_SUFFIX}" if doc.get("sample_id") else k
 
 
@@ -60,7 +61,7 @@ def baseline_of(store: Store, uid: str, doc: dict[str, Any]) -> dict[str, Any] |
     """The baseline a session's kind is compared with: the person's own, or for a sample run the
     sample baseline of the same sample person (its session still there)."""
     if not doc.get("sample_id"):
-        return baselines.get(store, uid, doc["site"], doc["capture_mode"])
+        return baselines.get(store, uid, doc["site"], doc["capture_mode"], light_of(doc))
     base = store.baseline_get(uid, baseline_key(doc))
     if not base or sample_person(base.get("sample_id")) != sample_person(doc["sample_id"]):
         return None
@@ -224,6 +225,8 @@ def run(
         "output_prefix": f"gs://{bucket}/{views.results_prefix(uid, session_id)}",
         "options": {"compute_overlays": True, "max_candidates": 40},
     }
+    if light_of(doc) == "torch":  # the engine's torch floor on colour bands (app/light.py)
+        request["options"]["light"] = "torch"
     gate = engine_gate.current()
     try:
         if gate is None:
@@ -246,6 +249,8 @@ def run(
         raise
 
     measured = not engine.is_placeholder(result)
+    if measured and torch_weak(doc):
+        mark_torch_weak(result)
     counts_with = None
     if measured and baseline_map:
         baselines.guard_engine_version(result, current)
@@ -328,7 +333,9 @@ def run(
         if baselines.qualifies(result):
             baselines.set_baseline(store, uid, session_id, doc)
         else:
-            store.baseline_delete(uid, baselines.key(doc["site"], doc["capture_mode"]))
+            store.baseline_delete(
+                uid, baselines.key(doc["site"], doc["capture_mode"], light_of(doc))
+            )
             store.session_update(uid, session_id, {"is_baseline": False})
             current = None
         doc = store.session_get(uid, session_id) or doc
@@ -373,7 +380,13 @@ def explain_context(
         if is_baseline
         else {k: m.get("mdc95") for k, m in (baseline.get("metrics") or {}).items()},
         "baseline_has_noise_band": None if is_baseline else baseline.get("has_noise_band", True),
-        "days_since_baseline": days,
+        # a sample run's photos are the sample person's, not this person's start: Gemini is told
+        # how far apart the photos are instead ("the sample photos are 49 days apart")
+        **(
+            {"days_between_sample_photos": days, "days_since_baseline": None}
+            if sample
+            else {"days_since_baseline": days}
+        ),
         "routine": routine[:12],
     }
 
