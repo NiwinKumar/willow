@@ -58,8 +58,8 @@ The landing page also runs [sample photos through the real pipeline](https://mee
 **About Mei.** Mei is 26, lives in Singapore and has blemish-prone skin, with breakouts along her cheeks, jaw and chin around her cycle. Her photos are generated and show no real person, so there is no consent question and nobody's skin is on display. Every number in her story was measured from those photos by Willow's live engine and explained by Gemini, exactly as for anyone. Every surface that shows her says she is simulated.
 
 <p align="center">
-  <img src="docs/img/readme/journey.webp" alt="The last slide of Mei's journey, 'Eight weeks later': blemishes and tone evenness improved beyond her normal range; redness, dark spots and shine stayed within it. Her baseline and latest photos sit side by side; Mei is simulated and her photos are generated." width="88%" />
-  <br /><sub>Mei's journey, week 8: two readings clearly improved, three stayed within her normal range. Mei is simulated: her photos are generated and show no real person.</sub>
+  <img src="docs/img/readme/journey.webp" alt="The last slide of Mei's journey, 'Eight weeks later': blemishes improved beyond her normal range; tone evenness, redness, dark spots and shine stayed within it. Her baseline and latest photos sit side by side; Mei is simulated and her photos are generated." width="88%" />
+  <br /><sub>Mei's journey, week 8: one reading clearly improved (blemishes), four stayed within her normal range. Mei is simulated: her photos are generated and show no real person.</sub>
 </p>
 
 ---
@@ -101,7 +101,7 @@ The engine is also built to be fair across skin tones: dark-spot thresholds scal
 A calm web app that installs on a phone. Check in once a week; Willow tells you what clearly changed and what hasn't moved yet.
 
 <p align="center">
-  <img src="docs/img/readme/home.webp" alt="Willow Home in Mei's account: Good morning, tone evenness and blemishes improved beyond her normal range, latest check-in summary, goals, last photos and today's routine" width="100%" />
+  <img src="docs/img/readme/home.webp" alt="Willow Home in Mei's account: Good morning, blemishes improved beyond her normal range, latest check-in summary, goals, last photos and today's routine" width="100%" />
 </p>
 
 **Check-in.** One sheet covers every place you track (face, cheek close-up, and both forearms while a product test runs). The camera guides you with live checks for even light, framing and a steady hold, then each place uploads and is measured in the background. Close-ups use the back camera; RAW DNG files work too.
@@ -109,7 +109,7 @@ A calm web app that installs on a phone. Check in once a week; Willow tells you 
 **Results.** Each day has one page: the readings grouped by place, each with its verdict against your baseline, an AI-written summary of what the numbers mean, and the photo with spots, redness and regions drawn on it (hold to compare with your baseline).
 
 <p align="center">
-  <img src="docs/img/readme/result.webp" alt="The result page for Mei's 11 October check-in: 2 improved, 7 within normal range, with AI-written insights and reading tiles for dark spots, tone evenness, skin tone and redness" width="100%" />
+  <img src="docs/img/readme/result.webp" alt="The result page for Mei's 11 October check-in: 1 improved, 8 within normal range, with AI-written insights and reading tiles for dark spots, tone evenness, skin tone and redness" width="100%" />
 </p>
 
 **Progress.** *Your skin, over time*: one calendar of every check-in, and a chart per metric with your normal range shaded around the baseline and routine changes marked on the timeline, so you can see whether a change lines up with a product.
