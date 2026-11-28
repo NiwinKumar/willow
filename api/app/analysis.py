@@ -222,6 +222,7 @@ def run(
             for uri, ct in zip(doc["frame_uris"], doc["content_types"], strict=True)
         ],
         "baseline": baseline_map,
+        "baseline_reference": baselines.reference_for_request(current) if baseline_map else None,
         "output_prefix": f"gs://{bucket}/{views.results_prefix(uid, session_id)}",
         "options": {"compute_overlays": True, "max_candidates": 40},
     }
@@ -266,7 +267,7 @@ def run(
         # The explanation and the spot labels are independent Gemini calls: run them together,
         # and meanwhile the small WebP of the engine's preview the pages show. All within one
         # deadline; the pool is not waited for past it (late calls finish on their own).
-        context = explain_context(store, uid, doc, current, session_id)
+        context = explain_context(store, uid, doc, current, session_id, result)
         budget = gemini_budget(started)
         deadline = time.monotonic() + budget
         pool = ThreadPoolExecutor(max_workers=3)
@@ -352,7 +353,12 @@ def run(
 
 
 def explain_context(
-    store: Store, uid: str, doc: dict, baseline: dict | None, session_id: str
+    store: Store,
+    uid: str,
+    doc: dict,
+    baseline: dict | None,
+    session_id: str,
+    result: dict | None = None,
 ) -> dict[str, Any]:
     """What the explanation may refer to besides the metrics (all numbers here are quotable)."""
     is_baseline = baseline is None or baseline["session_id"] == session_id
@@ -376,9 +382,7 @@ def explain_context(
     return {
         "is_baseline": is_baseline,
         # the band each verdict was judged against (explain.with_bands; not sent to Gemini)
-        "bands": None
-        if is_baseline
-        else {k: m.get("mdc95") for k, m in (baseline.get("metrics") or {}).items()},
+        "bands": None if is_baseline else baselines.verdict_bands(baseline, result or {}),
         "baseline_has_noise_band": None if is_baseline else baseline.get("has_noise_band", True),
         # a sample run's photos are the sample person's, not this person's start: Gemini is told
         # how far apart the photos are instead ("the sample photos are 49 days apart")

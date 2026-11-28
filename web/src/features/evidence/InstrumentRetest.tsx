@@ -19,6 +19,39 @@ type FloorCheck = {
   by_mst: Record<string, Record<string, Rate>>
   all: { pairs: number; before: number; after: number }
 }
+/** Before and after the sclera reference, per reading (engine/scripts/instrument_retest.py _before_after). */
+type LightRate = Rate & { adjusted: number }
+/** The white of the eye as a brightness reference for skin tone and glow: floors learned on half the people, checked on the rest. */
+type ScleraCheck = {
+  run_at: string
+  engine_version: string
+  learn_people: number
+  check_people: number
+  check_checkins: number
+  checkins_adjusted: number
+  floors: Record<string, number>
+  metrics: Record<string, LightRate>
+  all: { pairs: number; before: number; after: number }
+}
+/** Real dim rooms: MST-E's poorly-lit photos of the same people, compared with a baseline of their well-lit ones. */
+type RealLight = {
+  run_at: string
+  engine_version: string
+  people: number
+  people_with_baseline: number
+  photos: number
+  photos_rejected: number
+  rejected_by_reason: Record<string, number>
+  checkins: number
+  checkins_refused: number
+  checkins_adjusted: number
+  floors: Record<string, number>
+  room_floors: Record<string, number>
+  median_abs_change: Record<string, { before: number | null; after: number | null }>
+  metrics: Record<string, LightRate>
+  all: { pairs: number; before: number; after: number }
+  checkins_with_any_false_change: { before: number; after: number }
+}
 /** The `instrument_retest` key of evidence.json, written by engine/scripts/instrument_retest.py (docs/EVIDENCE.md). */
 export type InstrumentRetestData = {
   run_at: string
@@ -50,6 +83,8 @@ export type InstrumentRetestData = {
   by_band: Record<string, Group>
   by_mst: Record<string, Group>
   floor_check?: FloorCheck
+  sclera_check?: ScleraCheck
+  real_light?: RealLight
   retake_ranges: { room: { exposure_ev: [number, number]; wb_gain: [number, number] } }
 }
 
@@ -215,6 +250,102 @@ function FloorFix({ f, order, room }: { f: FloorCheck; order: string[]; room: In
   )
 }
 
+const rateText = (x: LightRate | undefined, k: 'before' | 'after') => (x && x.pairs ? `${x[k]} of ${x.pairs} · ${pct(x[k], x.pairs)}` : '–')
+
+/**
+ * The room floor's evidence in real light (MST-E's poorly-lit photos of the same people), next to the simulated rooms,
+ * and what reading skin tone and glow against the white of the eye changes (engine 0.5.0, app/sclera.py). Before =
+ * today's rule (room floor), after = with the sclera reference where both check-ins show a readable eye white.
+ */
+function RealRooms({ f, s, r }: { f?: FloorCheck; s?: ScleraCheck; r?: RealLight }) {
+  if (!r && !s) return null
+  const ids = [...new Set([...Object.keys(r?.metrics ?? {}), ...Object.keys(s?.metrics ?? {})])]
+    .filter((id) => (r?.metrics[id]?.pairs ?? 0) + (s?.metrics[id]?.pairs ?? 0) > 0)
+    .sort((a, b) => (r?.metrics[b]?.before ?? 0) / (r?.metrics[b]?.pairs || 1) - (r?.metrics[a]?.before ?? 0) / (r?.metrics[a]?.pairs || 1))
+  const floors = s?.floors ?? r?.floors ?? {}
+  const room = r?.room_floors ?? {}
+  return (
+    <div className="flex flex-col gap-3 rounded-[22px] bg-white/80 px-3.5 py-3.5">
+      <h3 className="m-0 text-[17px] font-normal">In a real dim room, and what the white of the eye changes</h3>
+      <p className="m-0 max-w-[640px] text-[14px] leading-[1.5] text-[#2A2926]">
+        {f ? (
+          <>
+            The rooms above are simulated and gentle: there the floor took false alarms from <span className="tnum">{pct(f.all.before, f.all.pairs)}</span> to <span className="tnum">{pct(f.all.after, f.all.pairs)}</span>.{' '}
+          </>
+        ) : null}
+        {r ? (
+          <>
+            MST-E also has photos of the same people in deliberately poor light, taken the same day. Measured as a check-in against a baseline of their well-lit photos, <span className="tnum">{pct(r.all.before, r.all.pairs)}</span> of readings were called a change with today’s floors ({r.all.before} of {r.all.pairs}, {r.people_with_baseline} people). Real dim light moves colour and light readings further than the simulation did.
+          </>
+        ) : null}
+      </p>
+      {floors.tone_ita !== undefined ? (
+        <p className="m-0 max-w-[640px] text-[14px] leading-[1.5] text-[#2A2926]">
+          The white of the eye is a brightness reference people carry with them. When both check-ins show it clearly, skin tone and glow are read as if the light were as bright as at the baseline, and only then their floor shrinks: skin tone {floors.tone_ita}°{room.tone_ita ? ` instead of ${room.tone_ita}°` : ''}, glow {floors.glow}{room.glow ? ` instead of ${room.glow}` : ''}. Colour readings are left alone: in dim, warm light the eye’s white is too small and shaded to judge colour by, and redness got worse when we tried.
+          {r ? (
+            <>
+              {' '}
+              In the real dim room, false alarms went from <span className="tnum">{pct(r.all.before, r.all.pairs)}</span> to <span className="tnum">{pct(r.all.after, r.all.pairs)}</span>
+              {s ? (
+                <>
+                  ; in the simulated rooms, on people the floors were not learned from, from <span className="tnum">{pct(s.all.before, s.all.pairs)}</span> to <span className="tnum">{pct(s.all.after, s.all.pairs)}</span>
+                </>
+              ) : null}
+              .
+            </>
+          ) : null}
+        </p>
+      ) : null}
+      <div className="overflow-x-auto" tabIndex={0} role="group" aria-label="False alarms today and with the white of the eye, simulated and real dim rooms">
+        <table className="w-full min-w-[640px] border-collapse text-left text-[13.5px]">
+          <thead>
+            <tr className="text-[12px] text-ink-2">
+              <th scope="col" className="py-1.5 pr-2 font-normal">
+                Reading
+              </th>
+              {s ? (
+                <th scope="col" className="px-2 py-1.5 font-normal">
+                  Simulated rooms: today → with the eye’s white
+                </th>
+              ) : null}
+              {r ? (
+                <th scope="col" className="py-1.5 pl-2 font-normal">
+                  Real dim room: today → with the eye’s white
+                </th>
+              ) : null}
+            </tr>
+          </thead>
+          <tbody>
+            {ids.map((id) => (
+              <tr key={id} className="border-t border-ink/[.07]">
+                <th scope="row" className="py-1.5 pr-2 font-normal">
+                  {readingName(id)}
+                </th>
+                {s ? (
+                  <td className="px-2 py-1.5 tnum">
+                    {rateText(s.metrics[id], 'before')} → {s.metrics[id]?.pairs ? pct(s.metrics[id].after, s.metrics[id].pairs) : '–'}
+                  </td>
+                ) : null}
+                {r ? (
+                  <td className="py-1.5 pl-2 tnum">
+                    {rateText(r.metrics[id], 'before')} → {r.metrics[id]?.pairs ? pct(r.metrics[id].after, r.metrics[id].pairs) : '–'}
+                  </td>
+                ) : null}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="m-0 text-[13px] leading-[1.5] text-ink-2">
+        {r ? `The eye’s white was readable in both check-ins for ${r.checkins_adjusted} of ${r.checkins} real dim-room check-ins` : ''}
+        {r && s ? ' and ' : ''}
+        {s ? `${s.checkins_adjusted} of ${s.check_checkins} simulated ones` : ''}; the rest keep today’s floor. {r ? `${r.checkins_refused} of ${r.checkins} dim check-ins were refused outright by the quality checks, which is the app’s answer to such a room: take it again in better light. ` : ''}
+        MST-E’s poor light is deliberately bad, darker than most rooms, and {r ? `${r.people_with_baseline} people` : 'a few people'} is a small test.
+      </p>
+    </div>
+  )
+}
+
 /**
  * "Same photo, retaken": an instrument test, not a people test. Real face photos (MST-E, every Monk tone) are retaken
  * in simulation (another room's light, framing, blur, noise, a new JPEG), a 5-photo baseline is built as the app does,
@@ -281,6 +412,8 @@ export function InstrumentRetest() {
       ) : null}
 
       {data.floor_check ? <FloorFix f={data.floor_check} order={order(data.metrics)} room={room} /> : null}
+
+      <RealRooms f={data.floor_check} s={data.sclera_check} r={data.real_light} />
 
       <div className="overflow-x-auto rounded-[18px] bg-white/70" tabIndex={0} role="group" aria-label="False alarms by reading">
         <table className="w-full min-w-[520px] border-collapse text-left text-[13.5px]">

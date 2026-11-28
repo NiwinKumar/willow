@@ -82,6 +82,27 @@ ROOM_LIGHT_FLOOR = {
     "tone_evenness": 2.87,
     "dark_circles": 2.42,  # delta L*
 }
+# Sclera brightness reference (engine 0.5.0, app/sclera.py, docs/METRICS.md): a later face
+# check-in's skin tone (ITA) and glow are read in the baseline's brightness, by the ratio of the
+# two sessions' sclera (white of the eye) luminance. Only then their between-room floor shrinks
+# to SCLERA_LIGHT_FLOOR; without a readable sclera in both sessions ROOM_LIGHT_FLOOR stays.
+# Learned like ROOM_LIGHT_FLOOR (instrument_retest.py --sclera, docs/EVIDENCE.md): MST-E photos
+# retaken in simulated rooms, 95th percentile of the adjusted |change| on half the people.
+SCLERA_LIGHT_FLOOR = {
+    "tone_ita": 8.2,  # degrees
+    "glow": 3.3,  # index
+}
+SCLERA_MIN_OPEN = 0.22  # lid gap / eye width of the less open eye; below: no reading
+SCLERA_LID_MM = 0.5  # stay this far inside the eye outline (lashes, lid rim)
+SCLERA_IRIS_GROW = 1.2  # cut the iris disc grown by this factor (the limbus ring)
+SCLERA_CORNER_MM = 3.0  # cut this far around the inner corner (pink caruncle)
+SCLERA_CLIP = 0.97  # linear value treated as clipped (left out)
+SCLERA_DROP_DARK_PCT = 40  # drop the darkest 40% of the white (lash and lid shadow)
+SCLERA_DROP_SATURATED_PCT = 20  # and the most saturated 20% (vessels, iris edge)
+SCLERA_MIN_PX = 120  # clean sclera pixels needed, both eyes together
+SCLERA_MIN_MM2 = 6.0  # and at least this much of it
+SCLERA_MIN_SHARE = 0.5  # a session's reading needs this share of its front photos readable
+SCLERA_MAX_STOPS = 6.0  # a brightness gap beyond this is a misread eye, not a room: no adjustment
 # The same floor on a close-up's colour readings (Nov 29, engine 0.4.5): a close-up carries no
 # colour reference either, so its colours follow the room's light as a face's do. Interim values:
 # the face floors above, not learned on close-ups (research/finals/macro-capture.md, Prototype A).

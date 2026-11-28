@@ -1040,7 +1040,7 @@ def standard_explanation(store: Store, uid: str) -> dict[str, Any] | None:
         # quote the band each verdict was judged against (the baseline's), as analysis does
         base = baselines.get(store, uid, doc["site"], doc.get("capture_mode", ""))
         own = not base or base.get("session_id") == sid
-        bands = None if own else {k: m.get("mdc95") for k, m in (base.get("metrics") or {}).items()}
+        bands = None if own else baselines.verdict_bands(base, result)
         explanation = explain.template(explain.with_bands(result, bands), own)
     return {
         "session_id": sid,

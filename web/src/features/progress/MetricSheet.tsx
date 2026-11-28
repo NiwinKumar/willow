@@ -25,13 +25,15 @@ const atLeast = (v: string | undefined, min: number[]) => {
   return true
 }
 const ROOM_LINE = ' For colour and light, your range also allows for a change of room light between check-ins.'
+/** Skin tone and glow read in the baseline's brightness, from the white of the eye (engine 0.5.0 light_reference). */
+const EYE_LINE = ' This reading was matched to your baseline’s brightness using the white of your eyes, so less room light is allowed for.'
 
 /** Why this verdict, in one sentence, from the same numbers the stats show. */
 function why(m: Metric, s: Session, band: number | null, baseline: Session | null): string {
   const kind = verdictKind(m, s)
   const v = baseline?.result?.engine_version
   const floored = baseline?.site === 'face_full' ? ROOM_LIGHT.has(m.id) && atLeast(v, [0, 4, 3]) : !!baseline && isCloseUp(baseline.site) && CLOSE_UP_LIGHT.has(m.id) && atLeast(v, [0, 4, 5])
-  const room = floored ? ROOM_LINE : ''
+  const room = s.result?.light_reference?.bands?.[m.id] !== undefined ? EYE_LINE : floored ? ROOM_LINE : ''
   if (kind === 'changed' && band !== null) return `The change (${deltaText(m)}) is larger than your normal range of ${bandText(m, band)}.${room}`
   if (kind === 'normal' && band !== null) return `The change (${deltaText(m)}) is inside your normal range of ${bandText(m, band)}.${room}`
   if (kind === 'baseline') return 'This check-in is your baseline. Later check-ins are compared with it.'
@@ -53,7 +55,7 @@ export function MetricSheet({ metric, session, baseline, baselineLabel = 'Baseli
   if (!m) return <Sheet open={false} onClose={onClose} title="Metric detail" variant="bottom" size="lg">{null}</Sheet>
   const look = METRIC_LOOK[m.id]
   const kind = verdictKind(m, session)
-  const band = bandOf(baseline, m.id)
+  const band = bandOf(baseline, m.id, session)
   const bm = metricOf(baseline, m.id)
   const conf = confidenceOf(m, session)
   const series = metricSeries(sessions, session.capture_mode, m.id, baseline)

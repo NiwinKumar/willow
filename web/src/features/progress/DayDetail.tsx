@@ -479,7 +479,7 @@ export function DayDetail({ day, byDay, entries }: { day: string; byDay: Map<str
                       metric={m}
                       session={s}
                       onOpen={() => showMetric(s, m.id)}
-                      band={s.is_baseline || st === 'former' ? m.mdc95 : st === 'compared' ? bandOf(ref, m.id) : null}
+                      band={s.is_baseline || st === 'former' ? m.mdc95 : st === 'compared' ? bandOf(ref, m.id, s) : null}
                       delay={(g * 6 + i) * 60}
                     />
                   )

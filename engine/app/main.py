@@ -149,6 +149,7 @@ def _run(request: dict) -> dict:
             result = analyze_face(
                 paths,
                 baseline=request.get("baseline"),
+                baseline_reference=request.get("baseline_reference"),
                 output_prefix=request.get("output_prefix"),
                 max_candidates=opts.get("max_candidates", 40),
                 compute_overlays=opts.get("compute_overlays", True),
