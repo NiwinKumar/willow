@@ -1,9 +1,9 @@
 """tone_evenness (docs/METRICS.md A3). Lower = more even. Descriptive, not a score."""
 
 import numpy as np
-from scipy import ndimage
 
 from app import config
+from app.metrics.gauss import gaussian_filter
 
 EPS = 1e-6
 
@@ -28,7 +28,7 @@ def tone_evenness(
     for L, red, skin in regions.values():
         medians.append(float(np.median(L[skin])))
         if id(red) not in smoothed:
-            mi = ndimage.gaussian_filter(melanin_index(red), sigma=sigma)
+            mi = gaussian_filter(melanin_index(red), sigma)
             smoothed[id(red)] = (red, mi)  # (keeps `red` alive, so its id stays its own)
         within.append(float(np.std(smoothed[id(red)][1][skin])))
     between = float(np.std(medians, ddof=1)) if len(medians) > 1 else 0.0
