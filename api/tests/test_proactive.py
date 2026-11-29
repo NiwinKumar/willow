@@ -211,3 +211,30 @@ def test_watchlist_validator_and_fallback(monkeypatch):
     fallback = watchlist.rules(c)
     assert [a["kind"] for a in fallback] == ["result_matured", "proven_no_campaign"]
     assert fallback[0]["product"]["id"] == "p1"
+
+
+def test_first_build_counts_only_results_that_came_in_this_week():
+    old = {**camp("p1", 0.08, "ended"), "ends_at": "2026-11-09T00:00:00+00:00"}
+    new = {**camp("p2", 0.05, "ended"), "ends_at": "2026-11-26T00:00:00+00:00"}
+    sample = {**camp("p3", 0.05, "ended"), "ends_at": "2026-11-28T00:00:00+00:00", "sample": True}
+    c, _ = watchlist.candidates([], [("c1", old), ("c2", new), ("c3", sample)], {}, None, TODAY)
+    assert [x["ref"] for x in c if x["kind"] == "result_matured"] == ["c2"]
+
+
+def test_watchlist_answers_are_shared_and_warmed(monkeypatch):
+    from app import autopilot
+
+    watchlist.clear()
+    calls = []
+
+    def fake(prompt_id, contents, schema, **kw):
+        calls.append(prompt_id)
+        return watchlist.Picks(actions=[])
+
+    monkeypatch.setattr(gemini, "generate_json", fake)
+    monkeypatch.setattr(autopilot, "signals", lambda: {"products": [prod("p1", "proven")]})
+    assert watchlist.warm(TODAY) >= 1 and len(calls) == 1  # the retailer orgs share one prompt
+    # an account that joins later with the same candidates gets the kept answer at once
+    c, _ = watchlist.candidates([prod("p1", "proven")], [], {}, None, TODAY)
+    assert watchlist.ask_gemini(c) == [] and len(calls) == 1
+    watchlist.clear()

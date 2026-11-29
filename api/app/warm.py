@@ -123,6 +123,13 @@ def _demo_proactive() -> str:
     return "demo next best actions"
 
 
+def _watchlist() -> str:
+    """Proof's watchlist for the demo orgs (app/watchlist.py warm), so Needs you never waits."""
+    from app import watchlist
+
+    return f"watchlist answers={watchlist.warm()}"
+
+
 def run(budget_s: float = WARM_BUDGET_S) -> None:
     started = time.monotonic()
     pool = ThreadPoolExecutor(max_workers=8, thread_name_prefix="warm")
@@ -130,6 +137,7 @@ def run(budget_s: float = WARM_BUDGET_S) -> None:
     jobs = [rows, pool.submit(_status), pool.submit(_rule)]
     jobs += [pool.submit(_demo), pool.submit(_demo_check), pool.submit(_demo_proactive)]
     jobs += [pool.submit(lambda: (rows.exception(), _proof_lists())[1])]
+    jobs += [pool.submit(lambda: (rows.exception(), _watchlist())[1])]
     # Answers read the rows, so they start once the rows are in (or failed).
     jobs += [pool.submit(lambda q=q: (rows.exception(), _ask(q))[1]) for q in ASK_SUGGESTIONS]
     done, pending = wait(jobs, timeout=budget_s)

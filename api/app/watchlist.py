@@ -14,10 +14,13 @@ its fingerprint and expiry. Proof Home shows the items as decision cards in Need
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import logging
 import re
+import threading
+import time
 from datetime import date, datetime, timedelta
 from typing import Any, Literal
 
@@ -39,6 +42,7 @@ PER_KIND = 4  # candidates per kind given to Gemini (the most people first)
 NEW_FOR_DAYS = 7
 KEEP_H = 20
 RETRY_H = 1
+WARM_BRAND = "The Ordinary"  # the finals' demo brand (its org is one of the catalog's)
 TIER_WORD = {
     "proven": "Proven",
     "promising": "Promising",
@@ -95,10 +99,11 @@ def candidates(
 
     for cid, c in owned:
         inc = (c.get("stats") or {}).get("incrementality")
-        if not inc or inc.get("lift") is None:
+        # a sample campaign's result is simulated history for the demo pages, never news
+        if c.get("sample") or not inc or inc.get("lift") is None:
             continue
         seen = first_seen.setdefault(cid, today.isoformat())
-        if (today - date.fromisoformat(seen)).days < NEW_FOR_DAYS:
+        if (today - result_day(c, seen)).days < NEW_FOR_DAYS:
             name, _ = _name(c["product_id"])
             out.append(
                 {
@@ -160,6 +165,14 @@ def candidates(
         "results_first_seen": first_seen,
     }
     return out, snapshot
+
+
+def result_day(c: dict, first_seen: str) -> date:
+    """When a campaign's result came in: an ended campaign's is final on its end day (so a first
+    build never reports results that ended long ago as new); a running one's when first seen."""
+    seen = date.fromisoformat(first_seen)
+    end = _aware(c.get("ends_at")) if c.get("status") == "ended" else None
+    return min(end.date(), seen) if end else seen
 
 
 def rule_line(c: dict) -> str:
@@ -228,7 +241,33 @@ def rules(cands: list[dict]) -> list[dict]:
     return [_item(c, rule_line(c)) for c in ranked[:MAX_ITEMS]]
 
 
+# Answers by prompt, shared by every account in this instance: members of the same demo org get the
+# same candidates (warm() builds them at startup), so Proof Home never waits for Gemini for them.
+_answers: dict[str, tuple[float, list[dict]]] = {}
+_lock = threading.Lock()
+
+
+def clear() -> None:
+    with _lock:
+        _answers.clear()
+
+
 def ask_gemini(cands: list[dict]) -> list[dict] | None:
+    key = hashlib.sha256(prompt_of(cands).encode()).hexdigest()
+    with _lock:
+        hit = _answers.get(key)
+    if hit and time.time() - hit[0] < KEEP_H * 3600:
+        return copy.deepcopy(hit[1])
+    out = _ask(cands)
+    if out is not None:
+        with _lock:
+            if len(_answers) > 500:
+                _answers.clear()
+            _answers[key] = (time.time(), copy.deepcopy(out))
+    return out
+
+
+def _ask(cands: list[dict]) -> list[dict] | None:
     try:
         out = gemini.generate_json(
             PROMPT_ID,
@@ -308,3 +347,36 @@ def refresh_due(store: Store, now: datetime) -> int:
             except Exception:
                 log.exception("watchlist refresh failed")
     return done
+
+
+def warm(today: date | None = None) -> int:
+    """Startup (app/warm.py): each demo instance's retailer org and its named brand orgs (not the
+    one-per-catalog-brand orgs), as a member who just joined sees them (the org's sample campaigns
+    seeded into a scratch store), so their watchlist answer is cached before anyone opens Proof.
+    Returns the Gemini answers made."""
+    from app import dev_seed, proof_orgs
+    from app.store import MemoryStore
+
+    today = today or campaigns.now().date()
+    products = autopilot.signals()["products"]
+    made = 0
+    for inst in proof_orgs._seed()["instances"].values():
+        if not inst["demo"]:
+            continue
+        for org in inst["orgs"]:
+            derived = org["kind"] == "brand" and org["id"].startswith(f"{inst['id']}-")
+            if derived and org["brands"] != [WARM_BRAND]:
+                continue
+            scratch = MemoryStore()
+            try:
+                dev_seed.seed_demo_campaigns(scratch, "warm", org["id"])
+            except Exception:
+                log.warning("watchlist warm: no samples for %s", org["id"])
+            owned = [
+                (cid, campaigns.view(scratch, cid, d)) for cid, d in scratch.campaigns_of("warm")
+            ]
+            brand = org["brands"][0] if org["kind"] == "brand" else None
+            cands, _ = candidates(products, owned, {}, brand, today)
+            if cands and ask_gemini(cands) is not None:
+                made += 1
+    return made
