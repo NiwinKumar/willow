@@ -406,6 +406,28 @@ def _fame(i: int) -> float:
     return 0.7 + 0.3 * math.exp(-i / 700)
 
 
+def latent_effects(
+    products: list[dict[str, Any]], rng: random.Random, *, skin_effects: bool = True
+) -> tuple[dict[str, float], dict[tuple[str, str], float]]:
+    """The simulator's hidden truth: each product's effect size at full size (weekly drift in units
+    of the metric's MDC95, 0 for about 3 in 10) and its multiplier per skin type. `rng` is
+    generate()'s own stream right after it is seeded (these are its first draws), so a fresh
+    random.Random(SEED) gives the same values; app/discover.py scores findings against them."""
+    effect: dict[str, float] = {}
+    for p in products:  # weekly drift, in units of the metric's MDC95, at full size
+        drawn = 0.0 if rng.random() < 0.3 else rng.uniform(*EFFECT_RANGE)
+        effect[p["product_id"]] = drawn * CATEGORY_EFFECT.get(p["category"], 0.6)
+    # New draws come from their own streams (SEED + n), so every draw of generate() stays what
+    # it is without switching and skin effects: the same people, goals, routines, stops and noise.
+    skin_rng = random.Random(SEED + 1)
+    skin_mod = {
+        (p["product_id"], s): (k * skin_rng.uniform(*SKIN_SPREAD)) if skin_effects else 1.0
+        for p in products
+        for s, k in skin_effect(p).items()
+    }
+    return effect, skin_mod
+
+
 def generate(
     today: date | datetime | None = None,
     *,
@@ -455,20 +477,8 @@ def generate(
         return pools[key][bisect(cw, rng.random() * cw[-1])]
 
     noise = _noise()
-    effect: dict[str, float] = {}
-    for p in products:  # weekly drift, in units of the metric's MDC95, at full size
-        drawn = 0.0 if rng.random() < 0.3 else rng.uniform(*EFFECT_RANGE)
-        effect[p["product_id"]] = drawn * CATEGORY_EFFECT.get(p["category"], 0.6)
+    effect, skin_mod = latent_effects(products, rng, skin_effects=skin_effects)
     goals_pool = [g for g in GOALS if g in by_goal]
-    # New draws come from their own streams (SEED + n), so every draw above and in the loop below
-    # stays what it is without switching and skin effects: the same people, goals, routines,
-    # stops and noise.
-    skin_rng = random.Random(SEED + 1)
-    skin_mod = {
-        (p["product_id"], s): (k * skin_rng.uniform(*SKIN_SPREAD)) if skin_effects else 1.0
-        for p in products
-        for s, k in skin_effect(p).items()
-    }
     switch_rng = random.Random(SEED + 2)
     using: dict[str, int] = dict.fromkeys(effect, 0)  # people so far with it in their routine
     seen = 0

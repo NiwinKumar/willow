@@ -4,7 +4,16 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from app import brand_logos, campaigns, limits, proof_ai, retail_intel, retailer, retailer_ask
+from app import (
+    brand_logos,
+    campaigns,
+    discover,
+    limits,
+    proof_ai,
+    retail_intel,
+    retailer,
+    retailer_ask,
+)
 from app.auth import AuthUser, current_user
 from app.routes import reminders_routes
 from app.store import Store, get_store
@@ -215,6 +224,20 @@ def proof_brief(
 ) -> dict[str, Any]:
     """Deterministic insight cards plus a validated Gemini summary (null if unavailable)."""
     out = _proof(retail_intel.brief, cohort, range_, brand or None)
+    if out is None:
+        raise HTTPException(404, {"code": "unknown_brand", "message": "No such brand."})
+    return out
+
+
+@router.get("/discover")
+def proof_discover(
+    cohort: retailer.Cohort = Query("mixed", description="simulated | mixed | real"),
+    range_: retailer.Range = Query("all", alias="range", description="30d | 90d | all"),
+    brand: str | None = Query(None, max_length=80, description="a brand seat: its own products"),
+) -> dict[str, Any]:
+    """Segment findings Gemini proposed on half the customers and code confirmed on the other
+    half (app/discover.py); a brand sees its own products and categories only."""
+    out = _proof(discover.discover, cohort, range_, brand or None)
     if out is None:
         raise HTTPException(404, {"code": "unknown_brand", "message": "No such brand."})
     return out
