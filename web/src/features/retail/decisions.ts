@@ -1,4 +1,4 @@
-import type { AutopilotActivity, Campaign, ShelfProduct } from '../../lib/api'
+import type { AutopilotActivity, Campaign, ShelfProduct, WatchlistItem } from '../../lib/api'
 import type { DecisionItem, DecisionStatus } from './proofApi'
 import type { Insights, ProductRow, Segments } from './types'
 import { article, int, pct, pts } from './ui/format.ts'
@@ -19,7 +19,7 @@ import { topUnmet } from './ui/insight.ts'
  * need the brand's product pages, 10 the brand's switching, 6 and 7 the shelf check).
  */
 
-export type CardKind = 'proven_not_promoted' | 'nearly_proven' | 'claim_ready' | 'evidence_slipped' | 'expectation_gap' | 'over_shelved' | 'under_shelved' | 'unmet_group' | 'demand_shift' | 'losing_switchers' | 'routine_clash' | 'campaign_result' | 'auto_proposal' | 'range_call'
+export type CardKind = 'proven_not_promoted' | 'nearly_proven' | 'claim_ready' | 'evidence_slipped' | 'expectation_gap' | 'over_shelved' | 'under_shelved' | 'unmet_group' | 'demand_shift' | 'losing_switchers' | 'routine_clash' | 'campaign_result' | 'auto_proposal' | 'range_call' | 'watchlist'
 
 export type CardAction =
   | { kind: 'link'; label: string; to: string }
@@ -67,6 +67,7 @@ export const TYPE_LABEL: Record<CardKind, string> = {
   campaign_result: 'Campaign result in',
   auto_proposal: 'AutoCampaign proposal',
   range_call: 'Range call',
+  watchlist: 'Watchlist',
 }
 
 /** Without the shelf check's flags: shelf gaps of at least this many points (its own flags use 5). */
@@ -790,4 +791,42 @@ function retentionBrief(brand: string, dest: string, n: number, net: number, wee
     '',
     ...FOOT,
   ].join('\n')
+}
+
+const WATCH_TITLE: Record<WatchlistItem['kind'], string> = {
+  result_matured: 'Campaign result just came in',
+  tier_changed: 'Tier changed overnight',
+  proven_no_campaign: 'Proven, no campaign running',
+}
+
+/**
+ * The overnight watchlist (api watchlist.py) as decision cards: Gemini picked them from what code listed (a matured
+ * holdout result, a tier change, a Proven product without a campaign) and code checked each line. They lead Needs
+ * you; a composed "Proven, not promoted" card for the same product gives way to its watchlist card.
+ */
+export function watchlistCards(items: WatchlistItem[], carry: string, composed: DecisionCard[]): DecisionCard[] {
+  const watched = new Set(items.filter((w) => w.kind === 'proven_no_campaign').map((w) => w.product.id))
+  const cards = items.map<DecisionCard>((w) => ({
+    key: `watchlist--${w.key.replace(/[^a-zA-Z0-9_-]/g, '-')}`,
+    kind: 'watchlist',
+    type: TYPE_LABEL.watchlist,
+    title: WATCH_TITLE[w.kind],
+    trigger: w.line,
+    figure: int(w.people),
+    figureNote: w.kind === 'result_matured' ? 'people in the comparison' : 'people measured',
+    n: w.people,
+    interval: null,
+    people: w.people,
+    product: w.product,
+    primary:
+      w.kind === 'result_matured'
+        ? { kind: 'link', label: 'See the result', to: `/retail/campaigns/${encodeURIComponent(w.ref)}${carry}` }
+        : w.kind === 'proven_no_campaign'
+          ? { kind: 'link', label: 'Promote where it works', to: promoteTo(w.product.id, carry) }
+          : { kind: 'link', label: 'View proof', to: productTo(w.product.id, carry) },
+    secondary: w.kind === 'tier_changed' ? null : { kind: 'link', label: 'View proof', to: productTo(w.product.id, carry) },
+    waiting: 'The next overnight check',
+    lane: 'decide',
+  }))
+  return [...cards, ...composed.filter((c) => !(c.kind === 'proven_not_promoted' && c.product && watched.has(c.product.id)))]
 }

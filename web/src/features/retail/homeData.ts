@@ -1,11 +1,11 @@
 import { useMemo } from 'react'
 
-import { retailerBrand, retailerShelf } from '../../lib/api'
+import { api, retailerBrand, retailerShelf } from '../../lib/api'
 import { useQuery } from '../../lib/query'
 import { useAuth } from '../../lib/useAuth'
 import { openProposals } from './autopilot'
 import { useRetailData } from './context'
-import { composeCards, type ProductSignals } from './decisions'
+import { composeCards, watchlistCards, type ProductSignals } from './decisions'
 import { useOrg } from './org'
 import { useCompetitorNames, useDecisions, useRequests, useSavedClaims } from './orgData'
 import { useCampaigns, useCampaignsLoading } from './pipeline'
@@ -49,10 +49,12 @@ export function useHomeCards(d: Insights) {
   const signals = useMemo<ProductSignals[]>(() => details.flatMap((x) => (x.status === 'ready' ? [{ product_id: x.d.product.product_id, agree: x.d.feel?.agree ?? null, conflicts: x.d.conflicts ?? [] }] : [])), [details])
   const brandDetail = useView<BrandDetail>(mix === 'brand' && brand ? `brand|${brand}|${filters.cohort}|${filters.range}` : null, () => retailerBrand(brand!, filters))
   const brandOrgs = useMemo(() => new Set(orgs.filter((o) => o.kind === 'brand').flatMap((o) => o.brands)), [orgs])
+  // The overnight watchlist (api watchlist.py): its cards lead Needs you; on any failure there are none.
+  const watch = useQuery(['proof-watchlist', uid, brand], (t) => api.proofWatchlist(t, brand), { enabled: Boolean(uid), staleMs: 10 * 60_000 })
   const cards = useMemo(() => {
     if (!rows.length) return []
     const shelfProducts = shelf.data ? shelf.data.categories.flatMap((c) => c.products.map((p) => ({ ...p, category_label: c.label }))) : null
-    return composeCards({
+    const composed = composeCards({
       mix,
       brand,
       rows,
@@ -70,7 +72,8 @@ export function useHomeCards(d: Insights) {
       conflicts: { routines: d.routines_checked ?? null, rows: d.conflicts ?? [] },
       nameOf: names.name,
     })
-  }, [rows, mix, brand, campaigns, shelf.data, segments, d, claims.data, auto.data, brandOrgs, carry, signals, brandDetail, names])
+    return watchlistCards(watch.data?.items ?? [], carry, composed)
+  }, [rows, mix, brand, campaigns, shelf.data, segments, d, claims.data, auto.data, brandOrgs, carry, signals, brandDetail, names, watch.data])
   // Every input the cards and counts are composed from has answered (or failed): until then Home shows
   // skeletons, never a count that changes a second later ("Campaigns 0" then 2, "Needs you 7" then 8).
   const waiting = (q: { data: unknown; status: string }, on = true) => on && q.data === undefined && (q.status === 'loading' || q.status === 'idle')
@@ -82,6 +85,7 @@ export function useHomeCards(d: Insights) {
     waiting(claims, Boolean(org)) ||
     waiting(decisions, Boolean(org)) ||
     waiting(auto, Boolean(uid)) ||
+    waiting(watch, Boolean(uid)) ||
     details.some((x) => x.status === 'loading') ||
     (mix === 'brand' && Boolean(brand) && brandDetail.status === 'loading')
   return { mix, brand, rows, prodState, retryProducts, campaigns, shelf, decisions, requests, range, cards, segments, settling }

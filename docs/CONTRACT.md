@@ -323,6 +323,18 @@ Code: `api/app/routes/routine_ai_routes.py` (`app/routine_fix.py`, `app/note_tag
 
 Data model: a routine entry gains `note: {text, tags[], source, at} | null` (section 4). Older routes that exist in code and are described only in `docs/UX_SPEC.md` or the web code, not here (listed so they are not mistaken for new): `GET /v1/spots`, `GET /v1/patterns`, `PUT /v1/me/consent`, `GET /v1/markets`, `/v1/routine/log`, `/v1/retailer/autopilot*`, `/v1/retailer/shelf*`, `/v1/demo/*` (journey, judge-setup, guest-setup, samples, routine, advisor), `/v1/dev/*` (dev auth mode only).
 
+### 3d. Next best actions and Proof's watchlist (added Nov 29)
+Code: `api/app/routes/proactive_routes.py` (`app/proactive.py`, `app/watchlist.py`), included through the reminders router. GEMINI_SPEC.md 16.
+
+| Endpoint | Request | Response |
+|---|---|---|
+| `GET /v1/me/proactive?today=YYYY-MM-DD` | – | `{actions: [{key: "kind:ref", kind, ref, line ≤100, cta, to: path \| "checkin" \| "wisp", ask}], source: gemini\|rules, computed_at, read_only: false}`, at most 3, dismissed ones left out. `kind` ∈ retake_photo, fix_conflict, add_missing_step, trial_checkin_due, verdict_due, checkin_due, explain_change, celebrate, try_split_face |
+| `POST /v1/me/proactive/dismiss?today=` | `{key}` | 204; hidden for 14 days. 422 for an unknown kind |
+| `GET /v1/demo/proactive` | – (public) | the same shape for the demo journey, `read_only: true` |
+| `GET /v1/proof/watchlist?brand=` | – | `{items: [{key, kind: result_matured\|tier_changed\|proven_no_campaign, ref, line ≤100, people, product: {id, name, brand, image_url, category}}], source, computed_at}`, at most 3; 503 `unavailable` while Proof's data is not ready |
+
+Data model: `users/{uid}` gains `proactive {fingerprint, day, source, actions, computed_at, expires_at}`, `proactive_dismissed {key: until day}` and `watchlist {scope: {day, brand, tiers_base, tiers_now (JSON strings), results_first_seen, fingerprint, source, items, computed_at, expires_at}}`.
+
 ## 4. Firestore data model (Niwin owns)
 
 ```

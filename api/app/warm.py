@@ -114,12 +114,21 @@ def _demo_check() -> str:
     return "demo routine check"
 
 
+def _demo_proactive() -> str:
+    """Mei's next best actions (one Gemini run an hour shared by every judge), made here once."""
+    from app.routes import proactive_routes
+    from app.store import get_store
+
+    proactive_routes.demo_actions(store=get_store())
+    return "demo next best actions"
+
+
 def run(budget_s: float = WARM_BUDGET_S) -> None:
     started = time.monotonic()
     pool = ThreadPoolExecutor(max_workers=8, thread_name_prefix="warm")
     rows = pool.submit(_rows)
     jobs = [rows, pool.submit(_status), pool.submit(_rule)]
-    jobs += [pool.submit(_demo), pool.submit(_demo_check)]
+    jobs += [pool.submit(_demo), pool.submit(_demo_check), pool.submit(_demo_proactive)]
     jobs += [pool.submit(lambda: (rows.exception(), _proof_lists())[1])]
     # Answers read the rows, so they start once the rows are in (or failed).
     jobs += [pool.submit(lambda q=q: (rows.exception(), _ask(q))[1]) for q in ASK_SUGGESTIONS]
