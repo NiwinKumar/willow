@@ -156,7 +156,7 @@ def test_too_few_unused_and_not_measured_rows_carry_no_numbers():
     assert d["curve"]["users"] == [None] * 8 and d["evidence"] == []
     assert all(c["suppressed"] for c in d["segments"]["skin"])
     counts = retail_intel.products_view(f)["counts"]
-    assert counts["products"] == len(catalog.products())
+    assert counts["products"] == len(catalog.canonical_products())
     assert (
         counts["measured"] + counts["too_few"] + counts["unused"] + counts["not_measured"]
         == (counts["products"])
@@ -233,7 +233,7 @@ def test_brand_flows_fill_better_and_label_the_own_brand():
 
 def test_scoreboard_on_the_synthetic_cohort():
     d = retail_intel.products_view(_facts())
-    assert len(d["products"]) == len(catalog.products())
+    assert len(d["products"]) == len(catalog.canonical_products())
     tiers = Counter(r["tier"] for r in d["products"])
     assert tiers["proven"] and tiers["promising"] and tiers["unclear"]
     keys = {
@@ -592,7 +592,7 @@ def test_facts_are_built_once_per_filter_and_eligibility_for_campaigns(monkeypat
     retail_intel.products("simulated", "30d")
     assert len(built) == 2
     entries = retail_intel.eligibility_all()
-    assert len(entries) == len(catalog.products()) and len(built) == 2  # mixed/all reused
+    assert len(entries) == len(catalog.canonical_products()) and len(built) == 2  # mixed/all reused
     keys = {"product_id", "product", "brand", "tier", "eligible", "reasons", "goals",
             "skin_types", "evidence"}  # fmt: skip
     for e in entries:
@@ -617,7 +617,7 @@ def test_eligibility_and_autopilot_signals_are_built_once_per_data_version(monke
     assert retail_intel.eligibility_all() is retail_intel.eligibility_all()
     sig = retail_intel.autopilot_signals()
     assert retail_intel.autopilot_signals() is sig and sig["version"] == 1
-    assert len(built) == len(catalog.products())  # one pass, shared by both
+    assert len(built) == len(catalog.canonical_products())  # one pass, shared by both
     assert retail_intel.segments()["cells"] and len(sig["unmet"]) <= len(
         retail_intel.segments()["cells"]
     )

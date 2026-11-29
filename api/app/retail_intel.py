@@ -38,7 +38,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-from app import catalog, cohort, feel, gemini, numbers, retailer
+from app import catalog, cohort, feel, gemini, numbers, retailer, variants
 from app.explain import BANNED
 
 log = logging.getLogger("willow.retail_intel")
@@ -95,7 +95,7 @@ COMPARE_NOTE = (
 
 @cache
 def _catalog() -> tuple[dict[str, dict[str, Any]], dict[str, list[str]], dict[str, list[str]]]:
-    products = {p["product_id"]: p for p in catalog.products()}
+    products = {p["product_id"]: p for p in catalog.canonical_products()}
     targets = {pid: retailer.product_targets(p) for pid, p in products.items()}
     goals = {pid: cohort.product_goals(p) for pid, p in products.items()}
     return products, targets, goals
@@ -1013,6 +1013,11 @@ def product_view(f: Facts, pid: str) -> dict[str, Any] | None:
             "price": p["price"],
             "image_source": p.get("image_source"),
             "stores": len(p.get("stores") or []),
+            # the variants pooled into these numbers (app/variants.py, retailer.select)
+            "variants": [
+                {k: v.get(k) for k in ("product_id", "name", "size")}
+                for v in p.get("variants") or []
+            ],
         },
         "curve": {"weeks": list(range(1, 9)), "users": curve(el), "base": curve(base)},
         "segments": _segments(f, pid),
@@ -1992,7 +1997,7 @@ def products(cohort_: str = "mixed", range_: str = "all") -> dict[str, Any]:
 
 
 def product(product_id: str, cohort_: str = "mixed", range_: str = "all") -> dict[str, Any] | None:
-    return _cached("product", cohort_, range_, product_view, product_id)
+    return _cached("product", cohort_, range_, product_view, variants.canonical_id(product_id))
 
 
 def segments(cohort_: str = "mixed", range_: str = "all") -> dict[str, Any]:
@@ -2056,7 +2061,9 @@ def eligibility_all() -> list[dict[str, Any]]:
 
 
 def product_eligibility(product_id: str) -> dict[str, Any] | None:
-    """One product's entry from eligibility_all(), or None for an unknown product."""
+    """One product's entry from eligibility_all(), or None for an unknown product. A variant's id
+    answers with its canonical product's entry (their outcomes are pooled)."""
+    product_id = variants.canonical_id(product_id)
     if product_id not in _catalog()[0]:
         return None
     return next((e for e in eligibility_all() if e["product_id"] == product_id), None)
