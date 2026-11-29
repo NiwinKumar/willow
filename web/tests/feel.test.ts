@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import type { RoutineEntry } from '../src/data/types.ts'
-import { MAX_TAGS, TAGS, VERDICTS, feelNudge, feelVsReadings, nudgeQuestion, saidLine, snoozed, toggleTag, weekOf } from '../src/features/routine/feel.ts'
+import { MAX_TAGS, TAGS, VERDICTS, feelNudge, notedPairs, feelVsReadings, nudgeQuestion, saidLine, snoozed, toggleTag, weekOf } from '../src/features/routine/feel.ts'
 
 const TODAY = '2026-10-17'
 const entry = (id: string, started_at: string, extra: Partial<RoutineEntry> = {}): RoutineEntry => ({
@@ -119,4 +119,15 @@ test('felt vs readings: one line, never a cause, nothing to compare when unmeasu
       assert.doesNotMatch(line, /\d/, 'no numbers of its own')
       assert.doesNotMatch(line, /\b(caused|because of|thanks to|works)\b/i, `${v}/${k}: never claims cause`)
     }
+})
+
+test('a noted pair shows on both products, and only with a pair tag', () => {
+  const at = '2026-11-03T10:00:00Z'
+  const sun = { id: 's', note: { tags: ['pilling' as const], with_entry_id: 'm', at } }
+  const moist = { id: 'm', note: null }
+  const serum = { id: 'x', note: { tags: ['dryness' as const], with_entry_id: 'm', at } }
+  const all = [sun, moist, serum]
+  assert.deepEqual(notedPairs(sun, all).map((p) => [p.other.id, p.tag]), [['m', 'pilling']])
+  assert.deepEqual(notedPairs(moist, all).map((p) => [p.other.id, p.tag]), [['s', 'pilling']])
+  assert.deepEqual(notedPairs(serum, all), [])
 })

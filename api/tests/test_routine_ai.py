@@ -185,3 +185,33 @@ def test_reminder_falls_back_to_the_template(monkeypatch, body):
     )
     msg = reminder_text.checkin_message(store, "u1", user, ["cheek_macro"], TODAY)
     assert msg == reminders.payload("checkin", ["cheek_macro"])
+
+
+def test_note_names_the_product_it_pills_with_only_from_the_routine(client, fake, monkeypatch):
+    for x in ROUTINE[:2]:
+        fake.store.routine_set("u_test", x["id"], {k: v for k, v in x.items() if k != "id"})
+    me, other = ROUTINE[0]["id"], ROUTINE[1]["id"]
+    seen = {}
+
+    def gem(name, parts, model, **k):
+        seen["input"] = parts[0]
+        return note_tags.NoteRead.model_validate(
+            {"tags": [{"tag": "pilling", "confidence": "high"}], "with_id": seen["with"]}
+        )
+
+    monkeypatch.setattr(gemini, "generate_json", gem)
+    seen["with"] = other
+    r = client.put(f"/v1/routine/{me}/note", json={"text": "pills over my serum"}).json()
+    assert r["note"]["tags"] == ["pilling"] and r["note"]["with_entry_id"] == other
+    assert other in seen["input"] and f'"{me}"' not in seen["input"]  # never itself
+    # an id that is not in the person's routine is dropped
+    seen["with"] = "r_not_mine"
+    r = client.put(f"/v1/routine/{me}/note", json={"text": "pills over something"}).json()
+    assert r["note"]["tags"] == ["pilling"] and r["note"]["with_entry_id"] is None
+
+
+def test_a_companion_needs_a_pair_tag():
+    out = note_tags.NoteRead.model_validate(
+        {"tags": [{"tag": "dryness", "confidence": "high"}], "with_id": "r_2"}
+    )
+    assert note_tags.pair_of(out, note_tags.tags_of(out), [{"id": "r_2", "name": "x"}]) is None

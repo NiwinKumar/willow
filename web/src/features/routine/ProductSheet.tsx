@@ -23,6 +23,7 @@ import { useOutcomes } from '../../lib/useOutcomes'
 import { useProductTests, testDay } from './productTests'
 import { FinishCard } from './FinishCard'
 import { LastUsedLine } from './LastUsedLine'
+import { PairNotes } from './PairNotes'
 import { activeLabel, categoryOf, entryName, metaLine, OUTCOME_GLYPH, useOutcomeSessions } from './routineModel'
 import { addDays, scheduleWords, usedOn, weekdayOf, WEEKDAYS } from './schedule'
 import { RoutineSheet } from './RoutineSheet'
@@ -287,6 +288,7 @@ function Body({ target, onClose, onAdd, surface }: { target: ProductTarget; onCl
             <span className="text-[13px] text-ink-2">{scheduleWords(entry.schedule, night)}. On other days it shows as resting and isn't counted as missed.</span>
           ) : null}
           <LastUsedLine entry={entry} />
+          <PairNotes entry={entry} />
           {entry.recent_use ? (
             <span className="text-[13px] text-ink-2">
               Used on {entry.recent_use.days_used} of {plural(entry.recent_use.of_days, 'day', 'days')} lately (from your ticks).
