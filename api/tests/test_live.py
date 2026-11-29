@@ -125,6 +125,18 @@ def test_spoken_numbers_values():
     assert live.spoken_numbers("a thousand and twelve") == [1012]
 
 
+def test_guard_comparison_words_must_agree_with_the_tool_numbers():
+    g = live.Guard()
+    g.tool_result(
+        {"metrics": [{"id": "pigment_spots", "label": "Dark spots", "delta": -0.3, "mdc95": 0.25}]}
+    )
+    false = "Dark spots moved by 0.3, within the 0.25 your photos usually vary."
+    assert g.check(false, final=True) == "comparison"
+    assert g.check(false.replace("within", "beyond"), final=True) is None
+    # streaming: judged on the words already finished
+    assert g.check(false + " Then", final=False) == "comparison"
+
+
 def test_guard_wording_but_not_in_product_names():
     g = live.Guard()
     g.tool_result({"products": [{"brand": "Calm", "name": "Acne Gel"}]})

@@ -87,3 +87,56 @@ def test_a_torch_that_did_not_take_over_fails_as_torch_weak(client, fake, torch_
     assert "torch_weak" in view["result"]["quality"]["reasons"]
     assert {m["verdict"] for m in view["result"]["metrics"]} == {"low_quality"}
     assert fake.store.baseline_get("u_test", "cheek_macro__uncalibrated__torch") is None
+
+
+def _room_then_two_torch(client, fake, sent):
+    room = _create(client).json()
+    _analyze(client, fake, room)
+    torch = _create(client, light="torch", torch_gain=6.0).json()
+    _analyze(client, fake, torch)
+    later = _create(client, light="torch", torch_gain=4.0).json()
+    view = _analyze(client, fake, later)
+    return room, torch, later, view
+
+
+def test_timeline_and_session_view_label_the_light(client, fake, torch_on, sent):
+    room, torch, later, view = _room_then_two_torch(client, fake, sent)
+    assert view["session"]["light"] == "torch"
+    assert _analyze_view(client, room)["session"]["light"] == "room"
+    tl = client.get("/v1/timeline", params={"site": "cheek_macro"}).json()
+    assert tl["baseline_session_ids"]["uncalibrated"] == room["session_id"]
+    assert tl["torch_baseline_session_ids"] == {
+        "calibrated_raw": None,
+        "uncalibrated": torch["session_id"],
+    }
+    lights = {p["session_id"]: p["light"] for p in tl["metrics"]["redness"]}
+    assert lights == {
+        room["session_id"]: "room",
+        torch["session_id"]: "torch",
+        later["session_id"]: "torch",
+    }
+
+
+def _analyze_view(client, created):
+    return client.get(f"/v1/sessions/{created['session_id']}").json()
+
+
+def test_wisp_keeps_torch_readings_and_bands_apart_from_room_ones(
+    client, fake, torch_on, sent, monkeypatch
+):
+    from app import advisor, baselines
+
+    room, _, later, _ = _room_then_two_torch(client, fake, sent)
+    latest = advisor.context(fake.store, "u_test")["latest_sessions"]
+    assert latest["cheek_macro (uncalibrated)"]["session_id"] == room["session_id"]
+    torch_entry = latest["cheek_macro (uncalibrated, torch)"]
+    assert torch_entry["session_id"] == later["session_id"] and torch_entry["light"] == "torch"
+
+    # the standard explanation of a torch session quotes the torch baseline's bands
+    for doc in fake.docs.values():
+        doc.pop("explanation_source", None)
+    asked = []
+    real = baselines.get
+    monkeypatch.setattr(baselines, "get", lambda *a, **k: asked.append(a[-1]) or real(*a, **k))
+    assert advisor.standard_explanation(fake.store, "u_test")["session_id"] == later["session_id"]
+    assert asked == ["torch"]
