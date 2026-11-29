@@ -21,6 +21,10 @@ import { useChecks, useEvidenceClock } from '../../lib/safety'
 import { withRoutinePairings } from '../../lib/pairing'
 import { useOutcomes } from '../../lib/useOutcomes'
 import { useProductTests, testDay } from './productTests'
+import { FinishCard } from './FinishCard'
+import { HowMuch } from './HowMuchCard'
+import { LastUsedLine } from './LastUsedLine'
+import { PairNotes } from './PairNotes'
 import { activeLabel, categoryOf, entryName, metaLine, OUTCOME_GLYPH, useOutcomeSessions } from './routineModel'
 import { addDays, scheduleWords, usedOn, weekdayOf, WEEKDAYS } from './schedule'
 import { RoutineSheet } from './RoutineSheet'
@@ -284,6 +288,9 @@ function Body({ target, onClose, onAdd, surface }: { target: ProductTarget; onCl
           ) : entry.schedule?.kind === 'days' ? (
             <span className="text-[13px] text-ink-2">{scheduleWords(entry.schedule, night)}. On other days it shows as resting and isn't counted as missed.</span>
           ) : null}
+          <LastUsedLine entry={entry} />
+          <PairNotes entry={entry} />
+          <HowMuch entry={entry} />
           {entry.recent_use ? (
             <span className="text-[13px] text-ink-2">
               Used on {entry.recent_use.days_used} of {plural(entry.recent_use.of_days, 'day', 'days')} lately (from your ticks).
@@ -393,6 +400,7 @@ function Body({ target, onClose, onAdd, surface }: { target: ProductTarget; onCl
 
       {/* the person's own view, current or stopped; the felt-vs-readings line only beside visible readings */}
       {entry ? <FeelCard ref={feelRef} entry={entry} outcome={inUse ? outcome : null} /> : null}
+      {entry ? <FinishCard entry={entry} /> : null}
 
       {inUse && outcome ? (
         <div className="card flex flex-col gap-1.5 bg-sunken px-5 py-4">

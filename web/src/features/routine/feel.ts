@@ -37,6 +37,10 @@ export const NOTE_TAG_LABEL: Record<NoteTag, string> = {
   redness_flare: 'Redness flare-up',
   pleasant_texture: 'Pleasant texture',
   scent_issue: 'Scent bothers me',
+  pilling: 'Pills',
+  visible_cast: 'Visible cast',
+  transfers: 'Transfers to clothes',
+  under_makeup: 'Works under makeup',
 }
 export const NOTE_MAX = 140
 
@@ -117,3 +121,20 @@ export function nudgeQuestion(n: Pick<FeelNudge, 'weeks' | 'stopped'>, name: str
 
 /** "Not now" holds while today is before the stored day (YYYY-MM-DD). */
 export const snoozed = (until: string | null, today: string) => Boolean(until && /^\d{4}-\d{2}-\d{2}$/.test(until) && daysBetween(today, until) > 0)
+
+/**
+ * A pair the person noted (research, Nov 29: a sunscreen that pills over one moisturiser and not another): this
+ * product's own note naming another, and other products' notes naming this one. Personal notes, never a rule.
+ */
+export function notedPairs<E extends { id: string; note?: { tags: NoteTag[]; with_entry_id?: string | null; at: string } | null }>(entry: E, entries: E[]): { other: E; tag: 'pilling' | 'under_makeup'; at: string }[] {
+  const tagOf = (e: E) => (e.note?.tags.includes('pilling') ? 'pilling' : e.note?.tags.includes('under_makeup') ? 'under_makeup' : null)
+  const out: { other: E; tag: 'pilling' | 'under_makeup'; at: string }[] = []
+  const mine = entry.note?.with_entry_id ? entries.find((e) => e.id === entry.note?.with_entry_id) : undefined
+  const myTag = tagOf(entry)
+  if (mine && myTag && entry.note) out.push({ other: mine, tag: myTag, at: entry.note.at })
+  for (const e of entries) {
+    const t = tagOf(e)
+    if (e.id !== entry.id && e.note?.with_entry_id === entry.id && t && e.id !== mine?.id) out.push({ other: e, tag: t, at: e.note.at })
+  }
+  return out
+}

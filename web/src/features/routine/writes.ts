@@ -2,7 +2,7 @@ import { useCallback } from 'react'
 import { toast } from 'sonner'
 
 import { refreshRoutine, useOwner, useRoutine, useRoutineLog, useRoutineReader } from '../../data/hooks'
-import type { FeelTag, FeelVerdict, RoutineEntry, RoutineFix, RoutineSchedule } from '../../data/types'
+import type { FeelTag, FeelVerdict, FinishAnswer, RoutineEntry, RoutineFix, RoutineSchedule } from '../../data/types'
 import { ApiError, api, localDay, type NewRoutineEntry } from '../../lib/api'
 import { fmtDate } from '../../lib/format'
 import { getQueryData, setQueryData } from '../../lib/query'
@@ -49,6 +49,11 @@ const demoWrites = {
   applyFix: async (fix: RoutineFix, entries: RoutineEntry[]) => {
     for (const p of fixPatches(fix, entries)) patchDemo(p.entry.id, p.apply)
     toast(`Applied${inTab}: ${fix.reason}`)
+  },
+  setFinish: async (e: RoutineEntry, answers: Omit<FinishAnswer, 'answered_at'>) => {
+    const finish = { ...answers, answered_at: new Date().toISOString() }
+    patchDemo(e.id, { finish })
+    return { ...e, finish }
   },
   // Mei's account never changes: the note is kept in this tab, untagged (tags are read on your own account)
   setNote: async (e: RoutineEntry, text: string) => {
@@ -184,6 +189,16 @@ export function useRoutineWrites() {
     [uid, getIdToken, refresh],
   )
 
+  /** Finishing answers (private). The api's entry replaces the cached one. */
+  const setFinish = useCallback(
+    async (e: RoutineEntry, answers: Omit<FinishAnswer, 'answered_at'>) => {
+      const saved = await api.putFinish(await getIdToken(), e.id, answers)
+      setQueryData<RoutineEntry[]>(['routine', uid], (list) => (list ?? []).map((x) => (x.id === e.id ? { ...x, finish: saved.finish ?? null } : x)))
+      return saved
+    },
+    [uid, getIdToken],
+  )
+
   /** A routine check fix (fixes.ts): each product's PATCH in turn; on a failure the ones already made are put back. */
   const applyFix = useCallback(
     async (fix: RoutineFix, entries: RoutineEntry[]) => {
@@ -214,7 +229,7 @@ export function useRoutineWrites() {
     [uid, getIdToken],
   )
 
-  return demo ? demoWrites : { add, stop, remove, setSlots, setSchedule, alternate, setFeel, applyFix, setNote }
+  return demo ? demoWrites : { add, stop, remove, setSlots, setSchedule, alternate, setFeel, setFinish, applyFix, setNote }
 }
 
 /** Honest words for a failed write or read. */

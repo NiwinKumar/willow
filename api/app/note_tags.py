@@ -28,8 +28,15 @@ TAGS = (
     "redness_flare",
     "pleasant_texture",
     "scent_issue",
+    # wear (research, Nov 29: the same sunscreen behaves differently over another product)
+    "pilling",
+    "visible_cast",
+    "transfers",
+    "under_makeup",
     "none",
 )
+# tags that can name another product of the routine ("pilled over my moisturiser")
+PAIR_TAGS = ("pilling", "under_makeup")
 Tag = Literal[
     "stinging",
     "dryness",
@@ -39,6 +46,10 @@ Tag = Literal[
     "redness_flare",
     "pleasant_texture",
     "scent_issue",
+    "pilling",
+    "visible_cast",
+    "transfers",
+    "under_makeup",
     "none",
 ]
 MAX_TAGS = 4
@@ -51,6 +62,8 @@ class TagRead(BaseModel):
 
 class NoteRead(BaseModel):
     tags: list[TagRead] = Field(default_factory=list, max_length=8)
+    # the id of the OTHER product the note names, from ROUTINE only; null when none is named
+    with_id: str | None = None
 
 
 INSTRUCTIONS = f"""The person wrote a short note about how one skincare product feels to use.
@@ -59,7 +72,12 @@ Return every tag from this list that the note clearly says, with your confidence
 stinging = stings, tingles, burns; dryness = dry, flaky; tightness = feels tight; breakouts =
 new spots or bumps; oiliness = greasy, oily, shiny; redness_flare = goes red, flushed;
 pleasant_texture = nice texture, absorbs well, feels lovely; scent_issue = smell or fragrance
-bothers them. "none" only when the note says nothing about how it feels. Never guess."""
+bothers them; pilling = pills, balls up, rolls off; visible_cast = white or grey cast, ashy,
+looks orange; transfers = rubs off on clothes, collars, pillow, stains; under_makeup = works
+or sits well under makeup. "none" only when the note says nothing about how it feels. Never
+guess. with_id: when the note says this product pills over, or works with, another product of
+the person's ROUTINE (by name, brand or kind, e.g. "my moisturiser"), that product's id from
+ROUTINE; otherwise null. Never an id that is not in ROUTINE."""
 
 
 def tags_of(out: NoteRead) -> list[str]:
@@ -69,19 +87,29 @@ def tags_of(out: NoteRead) -> list[str]:
     return [t for t in TAGS if t in kept][:MAX_TAGS]
 
 
-def read(store: Store, uid: str, text: str) -> tuple[list[str], str]:
-    """(tags, source): source "gemini", or "none" when no reading was made."""
+def pair_of(out: NoteRead, tags: list[str], routine: list[dict[str, str]]) -> str | None:
+    """The companion product's routine entry id: only a pair tag with an id from the routine."""
+    ids = {r["id"] for r in routine}
+    return out.with_id if out.with_id in ids and set(tags) & set(PAIR_TAGS) else None
+
+
+def read(
+    store: Store, uid: str, text: str, routine: list[dict[str, str]] | None = None
+) -> tuple[list[str], str, str | None]:
+    """(tags, source, with_entry_id): source "gemini", or "none" when no reading was made.
+    `routine`: the person's other products in use ({id, name}) a note may name."""
+    routine = routine or []
     text = text.strip()[:NOTE_MAX]
     if not text:
-        return [], "none"
+        return [], "none", None
     try:
         limits.take(store, uid, "note_tags")
     except HTTPException:
-        return [], "none"
+        return [], "none", None
     try:
         out = gemini.generate_json(
             "note_tags",
-            [json.dumps({"NOTE": text})],
+            [json.dumps({"NOTE": text, "ROUTINE": routine})],
             NoteRead,
             instructions=INSTRUCTIONS,
             temperature=0.0,
@@ -89,11 +117,14 @@ def read(store: Store, uid: str, text: str) -> tuple[list[str], str]:
         )
     except gemini.GeminiError:
         limits.refund(store, uid, "note_tags")
-        return [], "none"
-    return tags_of(out), "gemini"
+        return [], "none", None
+    tags = tags_of(out)
+    return tags, "gemini", pair_of(out, tags, routine)
 
 
-def record(doc: dict[str, Any], text: str, tags: list[str], source: str) -> None:
+def record(
+    doc: dict[str, Any], text: str, tags: list[str], source: str, with_id: str | None = None
+) -> None:
     """Keep the note on the entry; an empty note clears it."""
     text = text.strip()[:NOTE_MAX]
     if not text:
@@ -103,5 +134,6 @@ def record(doc: dict[str, Any], text: str, tags: list[str], source: str) -> None
         "text": text,
         "tags": tags,
         "source": source,
+        "with_entry_id": with_id,
         "at": datetime.now(UTC).isoformat(),
     }

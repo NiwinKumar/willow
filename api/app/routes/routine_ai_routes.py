@@ -78,8 +78,18 @@ def routine_note(
     doc = store.routine_get(user.uid, entry_id)
     if doc is None:
         raise HTTPException(404, {"code": "not_found", "message": "routine entry not found"})
-    tags, source = note_tags.read(store, user.uid, body.text)
-    note_tags.record(doc, body.text, tags, source)
+    today = datetime.now(UTC).date().isoformat()
+    others = [
+        {
+            "id": eid,
+            "name": " ".join(str(e.get(k) or "") for k in ("brand", "custom_name")).strip(),
+            "kind": str(e.get("category") or ""),
+        }
+        for eid, e in store.routine_list(user.uid)
+        if eid != entry_id and not (e.get("ended_at") and str(e["ended_at"])[:10] <= today)
+    ]
+    tags, source, with_id = note_tags.read(store, user.uid, body.text, others)
+    note_tags.record(doc, body.text, tags, source, with_id)
     doc["updated_at"] = datetime.now(UTC)
     store.routine_set(user.uid, entry_id, doc)
     return _entry_view(entry_id, doc)
