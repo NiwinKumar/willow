@@ -1,245 +1,256 @@
 {
- "run_at": "2026-11-29T09:22:25+00:00",
+ "run_at": "2026-11-29T09:29:30+00:00",
  "today": "2026-11-29",
  "people": 23874,
- "subjects": 60,
- "build_seconds": 15.4,
+ "subjects": 84,
+ "build_seconds": 12.5,
  "summary": {
   "splits": 3,
   "gemini": {
    "proposed": 10,
-   "confirmed": 0,
-   "true": 0,
+   "confirmed": 4.667,
+   "true": 14,
    "false": 0,
    "unscored": 0,
-   "precision": null,
-   "recall": 0.0,
-   "planted": 14,
+   "precision": 1.0,
+   "recall": 0.08,
+   "planted": 33.333,
    "false_tone_region": 0,
-   "proposals_true": 5,
-   "proposals_scored": 16,
-   "proposal_precision": 0.312
+   "false_tone": 0,
+   "false_region": 0,
+   "proposals_true": 27,
+   "proposals_scored": 30,
+   "proposal_precision": 0.9
   },
   "rule": {
    "proposed": 10,
-   "confirmed": 0,
-   "true": 0,
-   "false": 0,
-   "unscored": 0,
-   "precision": null,
-   "recall": 0.0,
-   "planted": 14,
-   "false_tone_region": 0,
-   "proposals_true": 3,
-   "proposals_scored": 16,
-   "proposal_precision": 0.188
+   "confirmed": 2.667,
+   "true": 3,
+   "false": 3,
+   "unscored": 2,
+   "precision": 0.611,
+   "recall": 0.03,
+   "planted": 33.333,
+   "false_tone_region": 1,
+   "false_tone": 0,
+   "false_region": 1,
+   "proposals_true": 12,
+   "proposals_scored": 26,
+   "proposal_precision": 0.462
   },
   "exhaustive": {
-   "proposed": 1681,
-   "confirmed": 0,
-   "true": 0,
-   "false": 0,
-   "unscored": 0,
-   "precision": null,
-   "recall": 0.0,
-   "planted": 14,
-   "false_tone_region": 0,
-   "proposals_true": 234,
-   "proposals_scored": 3318,
-   "proposal_precision": 0.071
+   "proposed": 2142.667,
+   "confirmed": 15.333,
+   "true": 29,
+   "false": 6,
+   "unscored": 11,
+   "precision": 0.826,
+   "recall": 0.13,
+   "planted": 33.333,
+   "false_tone_region": 2,
+   "false_tone": 0,
+   "false_region": 2,
+   "proposals_true": 410,
+   "proposals_scored": 4206,
+   "proposal_precision": 0.097
   }
  },
  "splits": [
   {
    "salt": "willow-discover-eval-0",
-   "menu_cells": 1695,
-   "gemini_seconds": 5.2,
-   "gemini_problems": [],
+   "menu_cells": 2130,
+   "gemini_reused": true,
    "rule": {
     "proposed": 10,
-    "confirmed": 0,
-    "true": 0,
-    "false": 0,
-    "unscored": 0,
-    "precision": null,
-    "recall": 0.0,
-    "planted": 14,
-    "found_planted": 0,
-    "false_tone_region": 0,
-    "proposals_true": 0,
-    "proposals_scored": 5,
-    "proposal_precision": 0.0,
+    "confirmed": 4,
+    "true": 1,
+    "false": 2,
+    "unscored": 1,
+    "precision": 0.333,
+    "recall": 0.03,
+    "planted": 33,
+    "found_planted": 1,
+    "false_tone_region": 1,
+    "false_tone": 0,
+    "false_region": 1,
+    "proposals_true": 3,
+    "proposals_scored": 8,
+    "proposal_precision": 0.375,
     "picks": [
      {
-      "cell": "P20/tone=very_light",
-      "direction": "worse",
-      "confirmed": false,
-      "p_adj": 0.8172,
-      "truth": false
-     },
-     {
-      "cell": "C23/tone=dark",
-      "direction": "worse",
-      "confirmed": false,
-      "p_adj": 0.8172,
-      "truth": false
-     },
-     {
-      "cell": "C19/goal=even_tone",
+      "cell": "T1/region=GCC",
       "direction": "better",
       "confirmed": false,
-      "p_adj": 0.8172,
-      "truth": null
-     },
-     {
-      "cell": "P29/goal=redness",
-      "direction": "worse",
-      "confirmed": false,
-      "p_adj": 0.8172,
-      "truth": null
-     },
-     {
-      "cell": "P22/tone=tan",
-      "direction": "worse",
-      "confirmed": false,
-      "p_adj": 0.8172,
+      "p_adj": 0.8839,
       "truth": false
      },
      {
-      "cell": "C24/tone=intermediate",
-      "direction": "worse",
+      "cell": "T5/skin_type=sensitive",
+      "direction": "better",
       "confirmed": false,
-      "p_adj": 0.9313,
+      "p_adj": 0.3799,
+      "truth": true
+     },
+     {
+      "cell": "C14/skin_type=dry",
+      "direction": "better",
+      "confirmed": true,
+      "p_adj": 0.0067,
       "truth": false
      },
      {
-      "cell": "P6/routine=large",
+      "cell": "P1/tone=very_light",
       "direction": "worse",
       "confirmed": false,
-      "p_adj": 1.0,
-      "truth": null
+      "p_adj": 0.8839,
+      "truth": false
      },
      {
-      "cell": "C11/routine=small",
+      "cell": "C28/region=EU",
+      "direction": "worse",
+      "confirmed": true,
+      "p_adj": 0.0358,
+      "truth": false
+     },
+     {
+      "cell": "C24/goal=even_tone",
       "direction": "worse",
       "confirmed": false,
-      "p_adj": 0.8172,
+      "p_adj": 0.5959,
       "truth": null
      },
      {
-      "cell": "P22/goal=oil_glow",
+      "cell": "P6/skin_type=dry",
+      "direction": "worse",
+      "confirmed": true,
+      "p_adj": 0.0001,
+      "truth": true
+     },
+     {
+      "cell": "T3/goal=blemishes",
       "direction": "better",
-      "confirmed": false,
-      "p_adj": 0.8172,
+      "confirmed": true,
+      "p_adj": 0.0002,
       "truth": null
      },
      {
-      "cell": "P30/tone=brown",
+      "cell": "C17/skin_type=sensitive",
       "direction": "better",
       "confirmed": false,
-      "p_adj": 0.8172,
+      "p_adj": 0.5959,
+      "truth": true
+     },
+     {
+      "cell": "C10/region=US",
+      "direction": "worse",
+      "confirmed": false,
+      "p_adj": 0.1778,
       "truth": false
      }
     ]
    },
    "exhaustive": {
-    "proposed": 1695,
-    "confirmed": 0,
-    "true": 0,
-    "false": 0,
-    "unscored": 0,
-    "precision": null,
-    "recall": 0.0,
-    "planted": 14,
-    "found_planted": 0,
-    "false_tone_region": 0,
-    "proposals_true": 78,
-    "proposals_scored": 1113,
-    "proposal_precision": 0.07
+    "proposed": 2130,
+    "confirmed": 18,
+    "true": 11,
+    "false": 2,
+    "unscored": 5,
+    "precision": 0.846,
+    "recall": 0.121,
+    "planted": 33,
+    "found_planted": 4,
+    "false_tone_region": 1,
+    "false_tone": 0,
+    "false_region": 1,
+    "proposals_true": 134,
+    "proposals_scored": 1393,
+    "proposal_precision": 0.096
    },
    "gemini": {
     "proposed": 10,
-    "confirmed": 0,
-    "true": 0,
+    "confirmed": 7,
+    "true": 7,
     "false": 0,
     "unscored": 0,
-    "precision": null,
-    "recall": 0.0,
-    "planted": 14,
-    "found_planted": 0,
+    "precision": 1.0,
+    "recall": 0.121,
+    "planted": 33,
+    "found_planted": 4,
     "false_tone_region": 0,
-    "proposals_true": 3,
-    "proposals_scored": 5,
-    "proposal_precision": 0.6,
+    "false_tone": 0,
+    "false_region": 0,
+    "proposals_true": 10,
+    "proposals_scored": 10,
+    "proposal_precision": 1.0,
     "picks": [
      {
-      "cell": "C16/goal=under_eye",
+      "cell": "T5/skin_type=sensitive",
       "direction": "better",
       "confirmed": false,
-      "p_adj": 0.9306,
-      "truth": null
+      "p_adj": 0.2533,
+      "truth": true
      },
      {
-      "cell": "C19/goal=even_tone",
+      "cell": "T6/skin_type=dry",
+      "direction": "better",
+      "confirmed": true,
+      "p_adj": 0.0,
+      "truth": true
+     },
+     {
+      "cell": "T9/skin_type=dry",
+      "direction": "better",
+      "confirmed": true,
+      "p_adj": 0.0,
+      "truth": true
+     },
+     {
+      "cell": "T13/skin_type=oily",
+      "direction": "better",
+      "confirmed": true,
+      "p_adj": 0.0,
+      "truth": true
+     },
+     {
+      "cell": "T13/skin_type=dry",
+      "direction": "worse",
+      "confirmed": true,
+      "p_adj": 0.0001,
+      "truth": true
+     },
+     {
+      "cell": "T15/skin_type=oily",
       "direction": "better",
       "confirmed": false,
-      "p_adj": 0.5171,
-      "truth": null
+      "p_adj": 0.08,
+      "truth": true
+     },
+     {
+      "cell": "T15/skin_type=dry",
+      "direction": "worse",
+      "confirmed": true,
+      "p_adj": 0.0064,
+      "truth": true
+     },
+     {
+      "cell": "C19/skin_type=sensitive",
+      "direction": "better",
+      "confirmed": true,
+      "p_adj": 0.0309,
+      "truth": true
      },
      {
       "cell": "C20/skin_type=oily",
       "direction": "better",
-      "confirmed": false,
-      "p_adj": 0.4616,
+      "confirmed": true,
+      "p_adj": 0.0297,
       "truth": true
      },
      {
-      "cell": "C27/skin_type=dry",
-      "direction": "worse",
-      "confirmed": false,
-      "p_adj": 0.4616,
-      "truth": true
-     },
-     {
-      "cell": "C29/tone=brown",
-      "direction": "worse",
-      "confirmed": false,
-      "p_adj": 0.8647,
-      "truth": false
-     },
-     {
-      "cell": "C29/tone=dark",
+      "cell": "C23/skin_type=sensitive",
       "direction": "better",
       "confirmed": false,
-      "p_adj": 0.9306,
-      "truth": false
-     },
-     {
-      "cell": "C30/goal=lines",
-      "direction": "better",
-      "confirmed": false,
-      "p_adj": 0.9306,
-      "truth": null
-     },
-     {
-      "cell": "C30/goal=under_eye",
-      "direction": "worse",
-      "confirmed": false,
-      "p_adj": 0.8647,
-      "truth": null
-     },
-     {
-      "cell": "P29/goal=redness",
-      "direction": "worse",
-      "confirmed": false,
-      "p_adj": 0.9109,
-      "truth": null
-     },
-     {
-      "cell": "P20/skin_type=oily",
-      "direction": "better",
-      "confirmed": false,
-      "p_adj": 0.4616,
+      "p_adj": 0.4163,
       "truth": true
      }
     ]
@@ -247,390 +258,400 @@
   },
   {
    "salt": "willow-discover-eval-1",
-   "menu_cells": 1683,
-   "gemini_seconds": 9.3,
-   "gemini_problems": [],
+   "menu_cells": 2142,
+   "gemini_reused": true,
    "rule": {
     "proposed": 10,
-    "confirmed": 0,
-    "true": 0,
-    "false": 0,
-    "unscored": 0,
-    "precision": null,
-    "recall": 0.0,
-    "planted": 14,
-    "found_planted": 0,
+    "confirmed": 3,
+    "true": 1,
+    "false": 1,
+    "unscored": 1,
+    "precision": 0.5,
+    "recall": 0.029,
+    "planted": 34,
+    "found_planted": 1,
     "false_tone_region": 0,
-    "proposals_true": 2,
-    "proposals_scored": 4,
-    "proposal_precision": 0.5,
+    "false_tone": 0,
+    "false_region": 0,
+    "proposals_true": 3,
+    "proposals_scored": 9,
+    "proposal_precision": 0.333,
     "picks": [
      {
-      "cell": "P19/region=AU",
+      "cell": "P23/tone=dark",
       "direction": "worse",
       "confirmed": false,
-      "p_adj": 1.0,
+      "p_adj": 0.2727,
       "truth": false
      },
      {
-      "cell": "P5/routine=large",
+      "cell": "T19/region=JP",
       "direction": "worse",
       "confirmed": false,
-      "p_adj": 0.9874,
-      "truth": null
+      "p_adj": 0.9289,
+      "truth": false
      },
      {
-      "cell": "C15/skin_type=sensitive",
-      "direction": "better",
+      "cell": "T22/skin_type=dry",
+      "direction": "worse",
       "confirmed": false,
-      "p_adj": 0.9874,
+      "p_adj": 0.2443,
       "truth": true
-     },
-     {
-      "cell": "C25/skin_type=sensitive",
-      "direction": "better",
-      "confirmed": false,
-      "p_adj": 0.9874,
-      "truth": true
-     },
-     {
-      "cell": "P29/goal=even_tone",
-      "direction": "worse",
-      "confirmed": false,
-      "p_adj": 1.0,
-      "truth": null
-     },
-     {
-      "cell": "P29/goal=blemishes",
-      "direction": "better",
-      "confirmed": false,
-      "p_adj": 0.9874,
-      "truth": null
-     },
-     {
-      "cell": "P8/goal=under_eye",
-      "direction": "worse",
-      "confirmed": false,
-      "p_adj": 0.6971,
-      "truth": null
-     },
-     {
-      "cell": "P10/goal=redness",
-      "direction": "better",
-      "confirmed": false,
-      "p_adj": 0.997,
-      "truth": null
      },
      {
       "cell": "C14/skin_type=dry",
       "direction": "better",
-      "confirmed": false,
-      "p_adj": 0.06,
+      "confirmed": true,
+      "p_adj": 0.0016,
       "truth": false
      },
      {
-      "cell": "C16/goal=under_eye",
+      "cell": "T8/tone=very_light",
       "direction": "better",
       "confirmed": false,
-      "p_adj": 1.0,
+      "p_adj": 0.2443,
+      "truth": false
+     },
+     {
+      "cell": "T3/goal=blemishes",
+      "direction": "better",
+      "confirmed": true,
+      "p_adj": 0.0002,
       "truth": null
+     },
+     {
+      "cell": "C22/skin_type=oily",
+      "direction": "better",
+      "confirmed": false,
+      "p_adj": 0.2245,
+      "truth": false
+     },
+     {
+      "cell": "T13/skin_type=sensitive",
+      "direction": "worse",
+      "confirmed": false,
+      "p_adj": 0.1681,
+      "truth": true
+     },
+     {
+      "cell": "P6/skin_type=dry",
+      "direction": "worse",
+      "confirmed": true,
+      "p_adj": 0.0,
+      "truth": true
+     },
+     {
+      "cell": "C21/skin_type=oily",
+      "direction": "better",
+      "confirmed": false,
+      "p_adj": 0.8225,
+      "truth": false
      }
     ]
    },
    "exhaustive": {
-    "proposed": 1683,
-    "confirmed": 0,
-    "true": 0,
-    "false": 0,
-    "unscored": 0,
-    "precision": null,
-    "recall": 0.0,
-    "planted": 14,
-    "found_planted": 0,
-    "false_tone_region": 0,
-    "proposals_true": 76,
-    "proposals_scored": 1108,
-    "proposal_precision": 0.069
+    "proposed": 2142,
+    "confirmed": 14,
+    "true": 10,
+    "false": 2,
+    "unscored": 2,
+    "precision": 0.833,
+    "recall": 0.118,
+    "planted": 34,
+    "found_planted": 4,
+    "false_tone_region": 1,
+    "false_tone": 0,
+    "false_region": 1,
+    "proposals_true": 138,
+    "proposals_scored": 1400,
+    "proposal_precision": 0.099
    },
    "gemini": {
     "proposed": 10,
-    "confirmed": 0,
-    "true": 0,
+    "confirmed": 3,
+    "true": 3,
     "false": 0,
     "unscored": 0,
-    "precision": null,
-    "recall": 0.0,
-    "planted": 14,
-    "found_planted": 0,
+    "precision": 1.0,
+    "recall": 0.059,
+    "planted": 34,
+    "found_planted": 2,
     "false_tone_region": 0,
-    "proposals_true": 1,
-    "proposals_scored": 7,
-    "proposal_precision": 0.143,
+    "false_tone": 0,
+    "false_region": 0,
+    "proposals_true": 8,
+    "proposals_scored": 10,
+    "proposal_precision": 0.8,
     "picks": [
      {
-      "cell": "P1/region=KR",
+      "cell": "T8/skin_type=sensitive",
       "direction": "better",
       "confirmed": false,
-      "p_adj": 1.0,
-      "truth": false
-     },
-     {
-      "cell": "P1/skin_type=dry",
-      "direction": "better",
-      "confirmed": false,
-      "p_adj": 1.0,
+      "p_adj": 0.0699,
       "truth": true
      },
      {
-      "cell": "P2/goal=dark_spots",
+      "cell": "T8/skin_type=dry",
       "direction": "better",
-      "confirmed": false,
-      "p_adj": 1.0,
-      "truth": null
+      "confirmed": true,
+      "p_adj": 0.0047,
+      "truth": true
      },
      {
-      "cell": "P3/tone=tan",
+      "cell": "T6/skin_type=dry",
       "direction": "better",
+      "confirmed": true,
+      "p_adj": 0.0001,
+      "truth": true
+     },
+     {
+      "cell": "T6/skin_type=oily",
+      "direction": "worse",
       "confirmed": false,
-      "p_adj": 1.0,
+      "p_adj": 0.0968,
+      "truth": true
+     },
+     {
+      "cell": "T7/skin_type=sensitive",
+      "direction": "worse",
+      "confirmed": false,
+      "p_adj": 0.1834,
+      "truth": true
+     },
+     {
+      "cell": "T7/skin_type=combination",
+      "direction": "better",
+      "confirmed": true,
+      "p_adj": 0.0047,
+      "truth": true
+     },
+     {
+      "cell": "T11/skin_type=dry",
+      "direction": "worse",
+      "confirmed": false,
+      "p_adj": 0.1081,
       "truth": false
      },
      {
-      "cell": "P4/goal=redness",
+      "cell": "T11/skin_type=oily",
       "direction": "better",
       "confirmed": false,
-      "p_adj": 1.0,
-      "truth": null
-     },
-     {
-      "cell": "P21/goal=lines",
-      "direction": "better",
-      "confirmed": false,
-      "p_adj": 1.0,
-      "truth": null
-     },
-     {
-      "cell": "P20/region=JP",
-      "direction": "better",
-      "confirmed": false,
-      "p_adj": 1.0,
+      "p_adj": 0.4241,
       "truth": false
      },
      {
-      "cell": "P26/tone=brown",
-      "direction": "better",
+      "cell": "T12/skin_type=dry",
+      "direction": "worse",
       "confirmed": false,
-      "p_adj": 1.0,
-      "truth": false
+      "p_adj": 0.06,
+      "truth": true
      },
      {
-      "cell": "P27/region=IN",
+      "cell": "T12/skin_type=oily",
       "direction": "better",
       "confirmed": false,
-      "p_adj": 1.0,
-      "truth": false
-     },
-     {
-      "cell": "P29/region=GCC",
-      "direction": "better",
-      "confirmed": false,
-      "p_adj": 1.0,
-      "truth": false
+      "p_adj": 0.06,
+      "truth": true
      }
     ]
    }
   },
   {
    "salt": "willow-discover-eval-2",
-   "menu_cells": 1665,
-   "gemini_seconds": 4.9,
-   "gemini_problems": [],
+   "menu_cells": 2156,
+   "gemini_reused": true,
    "rule": {
     "proposed": 10,
-    "confirmed": 0,
-    "true": 0,
+    "confirmed": 1,
+    "true": 1,
     "false": 0,
     "unscored": 0,
-    "precision": null,
-    "recall": 0.0,
-    "planted": 14,
-    "found_planted": 0,
+    "precision": 1.0,
+    "recall": 0.03,
+    "planted": 33,
+    "found_planted": 1,
     "false_tone_region": 0,
-    "proposals_true": 1,
-    "proposals_scored": 7,
-    "proposal_precision": 0.143,
+    "false_tone": 0,
+    "false_region": 0,
+    "proposals_true": 6,
+    "proposals_scored": 9,
+    "proposal_precision": 0.667,
     "picks": [
      {
-      "cell": "P5/routine=large",
-      "direction": "worse",
-      "confirmed": false,
-      "p_adj": 0.834,
-      "truth": null
-     },
-     {
-      "cell": "C20/skin_type=dry",
-      "direction": "worse",
-      "confirmed": false,
-      "p_adj": 0.834,
+      "cell": "T9/skin_type=dry",
+      "direction": "better",
+      "confirmed": true,
+      "p_adj": 0.0003,
       "truth": true
      },
      {
-      "cell": "C28/region=EU",
+      "cell": "P4/skin_type=sensitive",
       "direction": "worse",
       "confirmed": false,
-      "p_adj": 0.834,
+      "p_adj": 0.4229,
+      "truth": true
+     },
+     {
+      "cell": "C14/skin_type=oily",
+      "direction": "worse",
+      "confirmed": false,
+      "p_adj": 0.4229,
       "truth": false
      },
      {
-      "cell": "P28/goal=blemishes",
+      "cell": "P2/skin_type=sensitive",
       "direction": "worse",
       "confirmed": false,
-      "p_adj": 0.834,
+      "p_adj": 0.423,
+      "truth": true
+     },
+     {
+      "cell": "T3/skin_type=sensitive",
+      "direction": "worse",
+      "confirmed": false,
+      "p_adj": 0.4229,
+      "truth": true
+     },
+     {
+      "cell": "T6/routine=mid",
+      "direction": "worse",
+      "confirmed": false,
+      "p_adj": 0.4658,
       "truth": null
      },
      {
-      "cell": "C7/skin_type=sensitive",
+      "cell": "T18/skin_type=sensitive",
       "direction": "worse",
       "confirmed": false,
-      "p_adj": 0.834,
-      "truth": false
+      "p_adj": 0.4229,
+      "truth": true
      },
      {
-      "cell": "P5/routine=mid",
+      "cell": "T3/tone=dark",
       "direction": "better",
       "confirmed": false,
-      "p_adj": 1.0,
-      "truth": null
-     },
-     {
-      "cell": "C1/skin_type=dry",
-      "direction": "worse",
-      "confirmed": false,
-      "p_adj": 0.834,
+      "p_adj": 0.4229,
       "truth": false
      },
      {
-      "cell": "P3/tone=tan",
+      "cell": "C26/skin_type=dry",
+      "direction": "worse",
+      "confirmed": false,
+      "p_adj": 0.6502,
+      "truth": false
+     },
+     {
+      "cell": "T14/skin_type=sensitive",
       "direction": "better",
       "confirmed": false,
-      "p_adj": 0.834,
-      "truth": false
-     },
-     {
-      "cell": "P10/skin_type=combination",
-      "direction": "worse",
-      "confirmed": false,
-      "p_adj": 0.834,
-      "truth": false
-     },
-     {
-      "cell": "P4/tone=light",
-      "direction": "worse",
-      "confirmed": false,
-      "p_adj": 0.9021,
-      "truth": false
+      "p_adj": 0.185,
+      "truth": true
      }
     ]
    },
    "exhaustive": {
-    "proposed": 1665,
-    "confirmed": 0,
-    "true": 0,
-    "false": 0,
-    "unscored": 0,
-    "precision": null,
-    "recall": 0.0,
-    "planted": 14,
-    "found_planted": 0,
+    "proposed": 2156,
+    "confirmed": 14,
+    "true": 8,
+    "false": 2,
+    "unscored": 4,
+    "precision": 0.8,
+    "recall": 0.152,
+    "planted": 33,
+    "found_planted": 5,
     "false_tone_region": 0,
-    "proposals_true": 80,
-    "proposals_scored": 1097,
-    "proposal_precision": 0.073
+    "false_tone": 0,
+    "false_region": 0,
+    "proposals_true": 138,
+    "proposals_scored": 1413,
+    "proposal_precision": 0.098
    },
    "gemini": {
     "proposed": 10,
-    "confirmed": 0,
-    "true": 0,
+    "confirmed": 4,
+    "true": 4,
     "false": 0,
     "unscored": 0,
-    "precision": null,
-    "recall": 0.0,
-    "planted": 14,
-    "found_planted": 0,
+    "precision": 1.0,
+    "recall": 0.061,
+    "planted": 33,
+    "found_planted": 2,
     "false_tone_region": 0,
-    "proposals_true": 1,
-    "proposals_scored": 4,
-    "proposal_precision": 0.25,
+    "false_tone": 0,
+    "false_region": 0,
+    "proposals_true": 9,
+    "proposals_scored": 10,
+    "proposal_precision": 0.9,
     "picks": [
      {
-      "cell": "C1/skin_type=dry",
-      "direction": "worse",
-      "confirmed": false,
-      "p_adj": 0.7413,
-      "truth": false
-     },
-     {
-      "cell": "C5/skin_type=dry",
+      "cell": "T4/skin_type=combination",
       "direction": "better",
       "confirmed": false,
-      "p_adj": 0.7413,
-      "truth": false
-     },
-     {
-      "cell": "C7/skin_type=sensitive",
-      "direction": "worse",
-      "confirmed": false,
-      "p_adj": 0.7413,
-      "truth": false
-     },
-     {
-      "cell": "C7/goal=pores_texture",
-      "direction": "better",
-      "confirmed": false,
-      "p_adj": 0.9259,
-      "truth": null
-     },
-     {
-      "cell": "C13/goal=blemishes",
-      "direction": "worse",
-      "confirmed": false,
-      "p_adj": 0.3894,
-      "truth": null
-     },
-     {
-      "cell": "C20/skin_type=dry",
-      "direction": "worse",
-      "confirmed": false,
-      "p_adj": 0.3894,
+      "p_adj": 0.2314,
       "truth": true
      },
      {
-      "cell": "C22/goal=redness",
+      "cell": "T6/skin_type=dry",
       "direction": "better",
-      "confirmed": false,
-      "p_adj": 0.7413,
-      "truth": null
+      "confirmed": true,
+      "p_adj": 0.0002,
+      "truth": true
      },
      {
-      "cell": "C22/routine=large",
-      "direction": "better",
-      "confirmed": false,
-      "p_adj": 0.4305,
-      "truth": null
-     },
-     {
-      "cell": "P4/goal=lines",
-      "direction": "better",
-      "confirmed": false,
-      "p_adj": 0.3894,
-      "truth": null
-     },
-     {
-      "cell": "P28/goal=blemishes",
+      "cell": "T6/skin_type=oily",
       "direction": "worse",
       "confirmed": false,
-      "p_adj": 0.7413,
-      "truth": null
+      "p_adj": 0.2314,
+      "truth": true
+     },
+     {
+      "cell": "T8/skin_type=sensitive",
+      "direction": "better",
+      "confirmed": false,
+      "p_adj": 0.0898,
+      "truth": true
+     },
+     {
+      "cell": "T9/skin_type=dry",
+      "direction": "better",
+      "confirmed": true,
+      "p_adj": 0.0002,
+      "truth": true
+     },
+     {
+      "cell": "T9/skin_type=oily",
+      "direction": "worse",
+      "confirmed": true,
+      "p_adj": 0.002,
+      "truth": true
+     },
+     {
+      "cell": "T13/skin_type=oily",
+      "direction": "better",
+      "confirmed": true,
+      "p_adj": 0.0002,
+      "truth": true
+     },
+     {
+      "cell": "T14/skin_type=sensitive",
+      "direction": "better",
+      "confirmed": false,
+      "p_adj": 0.074,
+      "truth": true
+     },
+     {
+      "cell": "T18/skin_type=sensitive",
+      "direction": "worse",
+      "confirmed": false,
+      "p_adj": 0.2961,
+      "truth": true
+     },
+     {
+      "cell": "C22/skin_type=oily",
+      "direction": "better",
+      "confirmed": false,
+      "p_adj": 0.1118,
+      "truth": false
      }
     ]
    }

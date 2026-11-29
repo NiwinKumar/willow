@@ -45,12 +45,18 @@ log = logging.getLogger("willow.discover")
 PROMPT_ID = "discover"
 VERSION = 1  # a new version recomputes cached results
 SPLIT_SALT = "willow-discover-1"
+EXPLORE_TENTHS = 3  # 30% of people explore (half A), 70% confirm (half B): more power to confirm
 MAX_FINDINGS = 10
 Q = 0.05
 MIN = retail_intel.MIN  # every group shown or tested has at least this many people
 Z = retail_intel.Z
 MENU_USERS = 40  # a subject's users in half A to enter the menu
-MAX_SUBJECTS = 60  # most-used subjects in the menu (keeps the prompt small)
+MAX_SUBJECTS = 30  # most-used subjects of each kind in the menu (keeps the prompt small)
+TRAIT_LABEL = {  # cohort.product_traits, from a product's concerns and key actives
+    "oil_control": "oil-control products (salicylic acid, zinc, clays, benzoyl peroxide)",
+    "barrier": "barrier products (ceramides, panthenol, centella, squalane)",
+    "strong": "strong actives (retinoids, glycolic acid, benzoyl peroxide, L-ascorbic acid)",
+}
 DAILY_GEMINI = 6  # Gemini calls per day across filters (each is cached per data version)
 DIMS = ("skin_type", "goal", "region", "tone", "routine")
 DIM_LABEL = {
@@ -75,7 +81,7 @@ REGION_LABEL = {
 }
 TRUE_RATIO = 0.10  # |multiplier ratio - 1| for a skin-type finding to count as true
 PLANTED_RATIO = 0.20  # ... and to be in the recall set (a planted effect worth finding),
-PLANTED_GAP = 0.15  # when the effect gap is at least this many MDC95 (a sunscreen's is tiny)
+PLANTED_GAP = 0.1  # when the effect gap is at least this many MDC95 (a sunscreen's is tiny)
 EVAL_FILE = Path(__file__).resolve().parent.parent / "evals" / "results" / "discover.json"
 
 Direction = Literal["better", "worse"]
@@ -85,10 +91,9 @@ Direction = Literal["better", "worse"]
 
 
 def half(uh: str) -> str:
-    """ "A" (explore) or "B" (confirm), from a hash of the person's id alone."""
-    return (
-        "A" if int(hashlib.sha256(f"{SPLIT_SALT}:{uh}".encode()).hexdigest()[:8], 16) % 2 else "B"
-    )
+    """'A' (explore, 30%) or 'B' (confirm, 70%), from a hash of the person's id alone."""
+    bucket = int(hashlib.sha256(f"{SPLIT_SALT}:{uh}".encode()).hexdigest()[:8], 16) % 10
+    return "A" if bucket < EXPLORE_TENTHS else "B"
 
 
 def routine_band(n: int) -> str:
@@ -101,27 +106,30 @@ def routine_band(n: int) -> str:
 @dataclass
 class Subject:
     id: str
-    kind: Literal["product", "category"]
+    kind: Literal["product", "category", "trait"]
     category: str
     metrics: list[str]  # outcome: a lasting improvement on any of these
     goals: list[str]  # the base: non-users with any of these goals
     product_id: str | None = None
     name: str | None = None
     brand: str | None = None
-    goal: str | None = None  # a category subject's goal
+    goal: str | None = None  # a category or trait subject's goal
+    trait: str | None = None
     concerns: list[str] = field(default_factory=list)
     actives: list[str] = field(default_factory=list)
-    products: list[str] = field(default_factory=list)  # a category subject's products
+    products: list[str] = field(default_factory=list)  # a category or trait subject's products
 
 
 @dataclass
 class Table:
-    """Eligible people with their segment values, each subject's users and the outcome."""
+    """Eligible people with their segment values, each subject's users and the outcome: `score`
+    (person, metrics) in [0, 1], the share of the 8 weekly readings with a visible improvement,
+    averaged over the metrics (a binary outcome works too)."""
 
     people: dict[str, dict[str, Any]]  # uh -> {skin_type, tone, region, goals (set), routine}
     subjects: dict[str, Subject]
     users: dict[str, frozenset[str]]
-    win: Callable[[str, list[str]], bool]
+    score: Callable[[str, list[str]], float]
     halves: dict[str, str] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
@@ -135,8 +143,21 @@ def values_of(person: dict[str, Any], dim: str) -> list[str]:
     return [v] if v else []
 
 
-def table_from_facts(f: retail_intel.Facts) -> Table:
-    """Products with enough users, and (category, goal) subjects, from one filter's facts."""
+def weeks_improved(first_rows: list[dict[str, Any]], people: Any) -> dict[str, dict[str, int]]:
+    """person -> metric -> how many of weeks 1-8 showed a visible improvement (retailer "first"
+    rows: improved_weeks per person and metric)."""
+    out: dict[str, dict[str, int]] = defaultdict(dict)
+    for r in first_rows:
+        if r["user_hash"] in people:
+            out[r["user_hash"]][r["metric_id"]] = sum(
+                1 for w in r["improved_weeks"] if 1 <= w <= retail_intel.WEEKS
+            )
+    return out
+
+
+def table_from_facts(f: retail_intel.Facts, first_rows: list[dict[str, Any]]) -> Table:
+    """Products with enough users, (category, goal) and (trait, goal) subjects, from one filter's
+    facts and its improved-weeks rows."""
     products, targets, pgoals = retail_intel._catalog()
     people = {
         uh: {
@@ -157,7 +178,7 @@ def table_from_facts(f: retail_intel.Facts) -> Table:
     )
     for pid in ranked:
         us = frozenset(uh for uh in f.users_of[pid] if uh in people)
-        if len(us) < 2 * MENU_USERS:
+        if len(us) < 2 * MENU_USERS or len(subjects) >= MAX_SUBJECTS:
             break
         p = products[pid]
         sid = f"P{len(subjects) + 1}"
@@ -174,39 +195,45 @@ def table_from_facts(f: retail_intel.Facts) -> Table:
             actives=[a["name"] for a in p.get("key_actives", [])][:6],
         )
         users[sid] = us
-    # category for one goal: everyone using any product of the category that targets the goal
-    by_cg: dict[tuple[str, str], set[str]] = defaultdict(set)
-    prods: dict[tuple[str, str], set[str]] = defaultdict(set)
+    # pooled: a category, or a trait (by key actives and concerns), for one goal: everyone
+    # using any product of it that targets the goal
+    pooled: dict[tuple[str, str, str], set[str]] = defaultdict(set)
+    prods: dict[tuple[str, str, str], set[str]] = defaultdict(set)
     for pid, us in f.users_of.items():
         if pid not in products:
             continue
+        here = {uh for uh in us if uh in people}
+        groups = [("category", products[pid]["category"])]
+        groups += [("trait", t) for t in cohort.product_traits(products[pid])]
         for g in pgoals.get(pid, []):
-            key = (products[pid]["category"], g)
-            by_cg[key] |= {uh for uh in us if uh in people}
-            prods[key].add(pid)
-    for i, (cat, g) in enumerate(sorted(by_cg, key=lambda k: (-len(by_cg[k]), k))):
-        if len(by_cg[(cat, g)]) < 2 * MENU_USERS or i >= MAX_SUBJECTS // 2:
-            break
-        sid = f"C{i + 1}"
-        subjects[sid] = Subject(
-            id=sid,
-            kind="category",
-            category=cat,
-            metrics=cohort.GOAL_METRICS[g],
-            goals=[g],
-            goal=g,
-            products=sorted(prods[(cat, g)]),
-        )
-        users[sid] = frozenset(by_cg[(cat, g)])
-    keep = [s for s in subjects if s.startswith("P")][
-        : MAX_SUBJECTS - sum(1 for s in subjects if s.startswith("C"))
-    ] + [s for s in subjects if s.startswith("C")]
-    return Table(
-        people=people,
-        subjects={s: subjects[s] for s in keep},
-        users={s: users[s] for s in keep},
-        win=lambda uh, ms: f.outcome(uh, ms) is not None,
-    )
+            for kind, name in groups:
+                pooled[(kind, name, g)] |= here
+                prods[(kind, name, g)].add(pid)
+    for kind, prefix in (("category", "C"), ("trait", "T")):
+        keys = sorted((k for k in pooled if k[0] == kind), key=lambda k: (-len(pooled[k]), k))
+        for i, key in enumerate(keys[:MAX_SUBJECTS]):
+            _, name, g = key
+            if len(pooled[key]) < 2 * MENU_USERS:
+                break
+            sid = f"{prefix}{i + 1}"
+            subjects[sid] = Subject(
+                id=sid,
+                kind="category" if kind == "category" else "trait",
+                category=name if kind == "category" else "",
+                trait=name if kind == "trait" else None,
+                metrics=cohort.GOAL_METRICS[g],
+                goals=[g],
+                goal=g,
+                products=sorted(prods[key]),
+            )
+            users[sid] = frozenset(pooled[key])
+    weeks = weeks_improved(first_rows, people)
+
+    def score(uh: str, ms: list[str]) -> float:
+        mine = weeks.get(uh, {})
+        return sum(mine.get(m, 0) for m in ms) / (retail_intel.WEEKS * len(ms))
+
+    return Table(people=people, subjects=subjects, users=users, score=score)
 
 
 # ── statistics ─────────────────────────────────────────────────────────────────────────────
@@ -214,20 +241,27 @@ def table_from_facts(f: retail_intel.Facts) -> Table:
 
 @dataclass
 class Cell:
-    """One subject x segment on one half: (people, with the outcome) for users and base, inside
-    the segment and in the rest."""
+    """One subject x segment on one half: (people, sum, sum of squares) of the outcome for users
+    in the segment, base in the segment, users in the rest and base in the rest; `pooled_var`:
+    the outcome's variance over the subject's users and base on this half."""
 
     subject: str
     dim: str
     value: str
-    n_in: int
-    k_in: int
-    n_rest: int
-    k_rest: int
-    bn_in: int
-    bk_in: int
-    bn_rest: int
-    bk_rest: int
+    groups: list[tuple[int, float, float]]
+    pooled_var: float
+
+    @property
+    def n_in(self) -> int:
+        return self.groups[0][0]
+
+    @property
+    def n_rest(self) -> int:
+        return self.groups[2][0]
+
+    def mean(self, i: int) -> float:
+        n, s, _ = self.groups[i]
+        return s / n if n else 0.0
 
     @property
     def id(self) -> str:
@@ -235,23 +269,20 @@ class Cell:
 
     @property
     def testable(self) -> bool:
-        return min(self.n_in, self.n_rest, self.bn_in, self.bn_rest) >= MIN
+        return min(n for n, _, _ in self.groups) >= MIN
 
     def stats(self) -> tuple[float, float]:
-        """(interaction, its standard error): lift in the segment minus lift in the rest. Each
-        rate is Agresti-Caffo adjusted ((k + 1) / (n + 2)): a group of 10 with no outcome would
-        otherwise have no variance and any difference from it would look certain (it made 4 of
-        1,681 null tone and region cells "significant" in the first eval, Nov 29)."""
-        groups = [
-            (self.k_in, self.n_in),
-            (self.bk_in, self.bn_in),
-            (self.k_rest, self.n_rest),
-            (self.bk_rest, self.bn_rest),
-        ]
-        r = [(k + 1) / (n + 2) for k, n in groups]
-        d = (r[0] - r[1]) - (r[2] - r[3])
-        se = math.sqrt(sum(p * (1 - p) / (n + 2) for p, (_, n) in zip(r, groups, strict=True)))
-        return d, se
+        """(interaction, its standard error): lift in the segment minus lift in the rest (lift =
+        users' mean outcome minus the base's). Each group's variance is shrunk toward the pooled
+        one with 2 pseudo-people: a group of 10 with no outcome would otherwise have no variance
+        and any difference from it would look certain (with plain rates that made 4 of 1,681 null
+        tone and region cells "significant" in the first eval, Nov 29)."""
+        d = (self.mean(0) - self.mean(1)) - (self.mean(2) - self.mean(3))
+        var = 0.0
+        for n, s, ss in self.groups:
+            sample = (ss - s * s / n) / (n - 1) if n > 1 else 0.0
+            var += ((n - 1) * max(sample, 0.0) + 2 * self.pooled_var) / (n + 1) / n
+        return d, math.sqrt(var)
 
 
 def p_one_sided(d: float, se: float, direction: str) -> float:
@@ -288,21 +319,31 @@ def cells(t: Table, h: str, subjects: list[str] | None = None) -> dict[str, Cell
         us = t.users[sid]
         base = {uh for g in s.goals for uh in goal_of.get(g, []) if uh not in us}
         mine = [uh for uh in people if uh in us]
-        tot = [len(mine), sum(1 for uh in mine if t.win(uh, s.metrics))]
-        btot = [len(base), sum(1 for uh in base if t.win(uh, s.metrics))]
-        cnt: dict[tuple[str, str], list[int]] = defaultdict(lambda: [0, 0, 0, 0])
-        for group, at in ((mine, 0), (base, 2)):
+        tot = [[0, 0.0, 0.0], [0, 0.0, 0.0]]  # users, base: n, sum, sum of squares
+        cnt: dict[tuple[str, str], list[list[float]]] = defaultdict(
+            lambda: [[0, 0.0, 0.0], [0, 0.0, 0.0]]
+        )
+        for group, at in ((mine, 0), (base, 1)):
             for uh in group:
-                w = t.win(uh, s.metrics)
-                for dim in DIMS:
-                    for v in values_of(t.people[uh], dim):
-                        c = cnt[(dim, v)]
-                        c[at] += 1
-                        c[at + 1] += w
-        for (dim, v), (n, k, bn, bk) in sorted(cnt.items()):
-            out[f"{sid}/{dim}={v}"] = Cell(
-                sid, dim, v, n, k, tot[0] - n, tot[1] - k, bn, bk, btot[0] - bn, btot[1] - bk
-            )
+                y = float(t.score(uh, s.metrics))
+                accs = [tot[at]] + [
+                    cnt[(dim, v)][at] for dim in DIMS for v in values_of(t.people[uh], dim)
+                ]
+                for acc in accs:
+                    acc[0] += 1
+                    acc[1] += y
+                    acc[2] += y * y
+        n_all = tot[0][0] + tot[1][0]
+        s_all, ss_all = tot[0][1] + tot[1][1], tot[0][2] + tot[1][2]
+        pooled = (ss_all - s_all * s_all / n_all) / (n_all - 1) if n_all > 1 else 0.25
+        for (dim, v), (u, b) in sorted(cnt.items()):
+            groups = [
+                (int(u[0]), u[1], u[2]),
+                (int(b[0]), b[1], b[2]),
+                (int(tot[0][0] - u[0]), tot[0][1] - u[1], tot[0][2] - u[2]),
+                (int(tot[1][0] - b[0]), tot[1][1] - b[1], tot[1][2] - b[2]),
+            ]
+            out[f"{sid}/{dim}={v}"] = Cell(sid, dim, v, groups, pooled)
     return out
 
 
@@ -335,14 +376,15 @@ def validate(p: Proposal, menu: set[str]) -> tuple[list[tuple[str, str]], list[s
     return kept, problems
 
 
-INSTRUCTIONS = f"""You choose which segment findings a skincare retailer should test. You see HALF
-of the customers (the exploration half). Each SUBJECT is a product (category, the concerns it
-claims, its key actives) or a product category for one goal. Each CELL compares the subject's lift
-inside one customer segment with its lift in everyone else, on this half: lift = the share of
-users with a lasting measured improvement minus the share of similar non-users with one; diff =
-lift_in - lift_rest. Segments: skin_type, goal, region, tone (skin-tone band), routine (how many
-products the person uses).
-Every proposal will be tested on the OTHER half, which you never see, with a correction for how
+INSTRUCTIONS = f"""You choose which segment findings a skincare retailer should test. You see 30%
+of the customers (the exploration share). Each SUBJECT is a product (category, the concerns it
+claims, its key actives), a product category for one goal, or a product trait for one goal
+(products grouped by their key actives). Each CELL compares the subject's lift inside one customer
+segment with its lift in everyone else, on this share: outcome = the share of the 8 weekly
+readings with a visible improvement on the goal's readings; lift = users' mean outcome minus that
+of similar non-users; diff = lift_in - lift_rest. Segments: skin_type, goal, region, tone
+(skin-tone band), routine (how many products the person uses).
+Every proposal will be tested on the OTHER 70%, which you never see, with a correction for how
 many you propose. Choose up to {MAX_FINDINGS} cells most likely to hold there. Small cells are
 noisy: a large diff in a small n is often chance. Use what is known about how product types and
 ingredients work on different skin together with the data; prefer cells where a mechanism and the
@@ -360,13 +402,15 @@ def menu_rows(t: Table, a: dict[str, Cell]) -> dict[str, Any]:
             row |= {"concerns": s.concerns, "actives": s.actives}
         else:
             row["goal"] = s.goal
+        if s.kind == "trait":
+            row["trait"] = TRAIT_LABEL.get(s.trait or "", s.trait)
         row["outcome"] = s.metrics
         subjects.append(row)
     rows = []
     for c in a.values():
         if c.testable:
             d, _ = c.stats()
-            lin = c.k_in / c.n_in - c.bk_in / c.bn_in
+            lin = c.mean(0) - c.mean(1)
             rows.append(f"{c.id} n={c.n_in} lift_in={lin:+.2f} diff={d:+.2f}")
     return {"subjects": subjects, "cells": rows}
 
@@ -435,10 +479,10 @@ def confirm(proposals: list[tuple[str, str]], b: dict[str, Cell]) -> list[dict[s
                 "p": p_one_sided(d, se, direction),
                 "n_in": c.n_in,
                 "n_rest": c.n_rest,
-                "rate_in": round(c.k_in / c.n_in, 3),
-                "base_in": round(c.bk_in / c.bn_in, 3),
-                "rate_rest": round(c.k_rest / c.n_rest, 3),
-                "base_rest": round(c.bk_rest / c.bn_rest, 3),
+                "rate_in": round(c.mean(0), 3),
+                "base_in": round(c.mean(1), 3),
+                "rate_rest": round(c.mean(2), 3),
+                "base_rest": round(c.mean(3), 3),
             }
         )
     for r, adj in zip(rows, bh_adjust([r["p"] for r in rows]), strict=True):
@@ -532,6 +576,8 @@ def score(rows: list[dict[str, Any]], t: Table, menu: set[str], lat) -> dict[str
         "planted": len(plant),
         "found_planted": len(hit),
         "false_tone_region": sum(1 for d in dims if d in ("tone", "region")),
+        "false_tone": sum(1 for d in dims if d == "tone"),  # the strict null: changes nothing
+        "false_region": sum(1 for d in dims if d == "region"),  # changes product choice only
         # how good the proposals were before any test: true share of the scored ones
         "proposals_true": sum(asked),
         "proposals_scored": len(asked),
@@ -569,6 +615,8 @@ def card(t: Table, r: dict[str, Any]) -> dict[str, Any]:
             "product": s.name,
             "brand": s.brand,
             "category": s.category,
+            "trait": s.trait,
+            "trait_label": TRAIT_LABEL.get(s.trait or ""),
             "goal": s.goal,
             "goal_label": _GOAL_WORDS.get(s.goal or ""),
         },
@@ -620,11 +668,13 @@ def eval_summary() -> dict[str, Any] | None:
 
 
 METHOD = (
-    "Customers are split in two by a hash of their id. Gemini reads only the first half and "
-    "proposes up to 10 findings from a fixed list of product x segment cells; it writes no "
-    "numbers and no text. Each proposal is then tested on the second half (a one-sided test of "
-    "the difference in lift, 95% interval) with a Benjamini-Hochberg correction at 5% across the "
-    "proposals. Only findings that hold on the second half are shown."
+    "Customers are split by a hash of their id: 30% to explore, 70% held out. Gemini reads only "
+    "the 30% and proposes up to 10 findings from a fixed list of cells (a product, a category or "
+    "a group of products by key active, for one customer segment); it writes no numbers and no "
+    "text. Each proposal is then tested on the 70% (a one-sided test of the difference in lift, "
+    "95% interval) with a Benjamini-Hochberg correction at 5% across the proposals. The outcome "
+    "is the share of the 8 weekly readings with a visible improvement on the goal's readings. "
+    "Only findings that hold on the held-out 70% are shown."
 )
 
 
@@ -673,7 +723,8 @@ def discover(
             use = _calls.get(day, 0) < DAILY_GEMINI
             if use:
                 _calls[day] = _calls.get(day, 0) + 1
-            hit = run(table_from_facts(f), "gemini" if use else "rule")
+            first = retailer._rows()[0]["first"]  # cached with the facts' rows
+            hit = run(table_from_facts(f, first), "gemini" if use else "rule")
             for k in [k for k in _runs if k[:2] == key[:2]]:
                 del _runs[k]  # an older data version of this filter
             _runs[key] = hit

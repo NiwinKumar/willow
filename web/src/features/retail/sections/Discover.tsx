@@ -14,7 +14,7 @@ import { useView } from '../useView'
 type Finding = {
   cell: string
   direction: 'better' | 'worse'
-  subject: { kind: 'product' | 'category'; product_id: string | null; product: string | null; brand: string | null; category: string; goal: string | null; goal_label: string | null }
+  subject: { kind: 'product' | 'category' | 'trait'; product_id: string | null; product: string | null; brand: string | null; category: string; trait: string | null; trait_label: string | null; goal: string | null; goal_label: string | null }
   dim: string
   dim_label: string
   value: string
@@ -31,7 +31,7 @@ type Finding = {
   rate_rest: number
   base_rest: number
 }
-type Score = { proposed: number | null; confirmed: number | null; true: number; false: number; precision: number | null; recall: number | null; planted: number | null; false_tone_region: number; proposals_true: number; proposals_scored: number; proposal_precision: number | null }
+type Score = { proposed: number | null; confirmed: number | null; true: number; false: number; precision: number | null; recall: number | null; planted: number | null; false_tone_region: number; false_tone: number; false_region: number; proposals_true: number; proposals_scored: number; proposal_precision: number | null }
 type DiscoverView = {
   proposer: 'gemini' | 'rule'
   split: { A: number; B: number }
@@ -48,7 +48,9 @@ const CATEGORY: Record<string, string> = { serum: 'Serums', treatment: 'Treatmen
 
 function subjectName(f: Finding, name: (brand: string) => string, own: string | null): string {
   const s = f.subject
-  if (s.kind === 'category') return `${CATEGORY[s.category] ?? s.category} for ${(s.goal_label ?? s.goal ?? '').toLowerCase()}`
+  const goal = (s.goal_label ?? s.goal ?? '').toLowerCase()
+  if (s.kind === 'category') return `${CATEGORY[s.category] ?? s.category} for ${goal}`
+  if (s.kind === 'trait') return `${(s.trait_label ?? s.trait ?? '').replace(/^./, (c) => c.toUpperCase())} for ${goal}`
   if (s.brand && s.brand !== own && name(s.brand) !== s.brand) return `${name(s.brand)}'s ${s.category}`
   return `${s.brand ? `${s.brand} ` : ''}${s.product ?? ''}`
 }
@@ -75,13 +77,13 @@ function FindingCard({ f, name, own, brandSeat, carry }: { f: Finding; name: (b:
     <li className="flex flex-col gap-3 rounded-card border border-line bg-surface px-5 py-4">
       <div className="flex flex-wrap items-center gap-2">
         <Badge tone="green">Confirmed on customers it hadn't seen</Badge>
-        <Badge tone="outline">Found in half A · confirmed in half B</Badge>
+        <Badge tone="outline">Found in the 30% · confirmed in the held-out 70%</Badge>
       </div>
       <h3 className="m-0 text-proof-body font-medium text-ink">
         {subjectName(f, name, own)}: {f.direction === 'better' ? 'more' : 'less'} measured change for {segmentWords(f)} than for everyone else
       </h3>
       <p className="m-0 text-proof-small text-ink-2">
-        Lasting improvement in {f.outcome} by week 8. In this segment {pct(f.rate_in).replace('+', '')} of users against {pct(f.base_in).replace('+', '')} of similar non-users (n = {int(f.n_in)}); everyone else {pct(f.rate_rest).replace('+', '')} against {pct(f.base_rest).replace('+', '')} (n = {int(f.n_rest)}).
+        Share of the 8 weekly readings with a visible improvement in {f.outcome}. In this segment {pct(f.rate_in).replace('+', '')} for users against {pct(f.base_in).replace('+', '')} for similar non-users (n = {int(f.n_in)}); everyone else {pct(f.rate_rest).replace('+', '')} against {pct(f.base_rest).replace('+', '')} (n = {int(f.n_rest)}).
       </p>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="m-0 text-proof-small text-ink tnum">
@@ -107,7 +109,7 @@ function EvalFooter({ e }: { e: DiscoverView['eval'] }) {
   return (
     <div className="flex flex-col gap-2 text-proof-small text-ink-2">
       <p className="m-0">
-        Scored against the simulator's answer key ({e.splits} different splits of the simulated cohort): skin type changes how well a product works; skin-tone band and region change nothing.
+        Scored against the simulator's answer key ({e.splits} different splits of the simulated cohort): skin type changes how well a product works; skin-tone band changes nothing; region changes only which products people use. Gemini proposes at most 10 of the planted cells, so its recall is capped.
       </p>
       <table className="w-full text-left tnum">
         <thead>
@@ -116,7 +118,7 @@ function EvalFooter({ e }: { e: DiscoverView['eval'] }) {
             <th className="py-1 pr-3 font-medium">True proposals</th>
             <th className="py-1 pr-3 font-medium">Confirmed (true / false)</th>
             <th className="py-1 pr-3 font-medium">Recall</th>
-            <th className="py-1 font-medium">Tone or region findings</th>
+            <th className="py-1 font-medium">Skin-tone / region findings</th>
           </tr>
         </thead>
         <tbody>
@@ -126,7 +128,7 @@ function EvalFooter({ e }: { e: DiscoverView['eval'] }) {
               <td className="py-1 pr-3">{share(s)}</td>
               <td className="py-1 pr-3">{`${s.true} / ${s.false}`}</td>
               <td className="py-1 pr-3">{s.recall === null ? '—' : `${Math.round(s.recall * 100)}% of ${s.planted ?? 0}`}</td>
-              <td className="py-1">{s.false_tone_region}</td>
+              <td className="py-1">{`${s.false_tone ?? 0} / ${s.false_region ?? 0}`}</td>
             </tr>
           ))}
         </tbody>
@@ -149,7 +151,7 @@ export default function Discover() {
           Discover <Badge tone="outline">Gemini proposes, statistics confirm</Badge>
         </span>
       }
-      description="Findings about which customers a product shows more or less measured change for. Gemini reads half of the customers and proposes what to test; each proposal is then tested on the other half, which it never saw. Only findings that hold there are shown."
+      description="Findings about which customers a product shows more or less measured change for. Gemini reads 30% of the customers and proposes what to test; each proposal is then tested on the other 70%, which it never saw. Only findings that hold there are shown."
     />
   )
   if (v.status === 'loading')
@@ -180,7 +182,7 @@ export default function Discover() {
           ))}
         </ul>
       ) : (
-        <EmptyState title="Nothing confirmed on the held-out half" body={`None of the ${d.proposed} proposals held on customers the proposer had not seen, so none is shown. That is the test working: a difference that appears in one half only is treated as chance.`} />
+        <EmptyState title="Nothing confirmed on the held-out 70%" body={`None of the ${d.proposed} proposals held on customers the proposer had not seen, so none is shown. That is the test working: a difference that appears in one share only is treated as chance.`} />
       )}
       <Panel title="How this is checked" footnote={d.method}>
         <div className="px-5 py-4">

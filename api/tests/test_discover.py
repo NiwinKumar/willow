@@ -13,7 +13,7 @@ def test_split_is_deterministic_and_balanced():
     ids = [f"syn_{i:06d}" for i in range(4000)]
     first = [discover.half(uh) for uh in ids]
     assert first == [discover.half(uh) for uh in reversed(ids)][::-1]  # order-free
-    assert 0.45 < first.count("A") / len(ids) < 0.55
+    assert 0.27 < first.count("A") / len(ids) < 0.33  # 30% explore, 70% confirm
 
 
 def test_bh_adjusted_p_values():
@@ -59,7 +59,7 @@ def _planted(n: int = 6000) -> discover.Table:
         people=people,
         subjects={"P1": s},
         users={"P1": frozenset(users)},
-        win=lambda uh, m: uh in wins,
+        score=lambda uh, m: float(uh in wins),
     )
 
 
@@ -104,9 +104,11 @@ def test_truth_says_tone_and_region_never_matter():
 
 
 def test_route_and_brand_seat(monkeypatch):
-    from tests.test_retail_intel import TODAY, _facts
+    from app import retailer
+    from tests.test_retail_intel import TODAY, _facts, _tables
 
     monkeypatch.setattr(retail_intel, "facts", lambda c="mixed", r="all": (_facts(), 1, TODAY))
+    monkeypatch.setattr(retailer, "_rows", lambda: (retailer.raw_from_tables(_tables()), 1))
     monkeypatch.setattr(discover, "_runs", {})
     client = TestClient(app)
     res = client.get("/v1/retailer/discover?cohort=simulated&range=all")
