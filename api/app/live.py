@@ -90,6 +90,7 @@ GREETING = (
 )
 CORRECTIONS = {
     "number": "Sorry, I misspoke; I can only give numbers from your readings.",
+    "skin_age": "Sorry, I misspoke; Willow never gives a skin age or a skin score.",
     "wording": "Sorry, I misspoke; Willow only talks about how skin looks, not conditions.",
     "comparison": "Sorry, I misspoke; I can only say a change is within or beyond your normal "
     "range when your readings show it.",
@@ -155,6 +156,20 @@ def run_tool(name: str, args: dict[str, Any], store: Store, uid: str) -> dict[st
     return {"error": f"unknown tool {name}"}
 
 
+# A skin age, an age the face "looks", or a score or grade for skin, said aloud (Willow never gives
+# one: CLAUDE.md product rules). Found by the finale judges on stop 06: "You look 10 years younger"
+# passed the number check because 10 was in the readings.
+SKIN_AGE_SAID = re.compile(
+    r"\b(?:years?|yrs) (?:younger|older)\b|\b(?:younger|older)[- ]looking\b"
+    r"|\b(?:skin|face)(?:'s)? (?:age|score|rating|grade)\b"
+    r"|\blook(?:s|ing)? (?:about |around |like |under |over )?(?:\d+|[a-z]+(?:-[a-z]+)?) "
+    r"(?:years? old|yrs? old)\b|\b(?:look|looks|looking) (?:your |her |his |their )?age\b"
+    # not "rated" or "8 out of 10": product reviews and cohort shares are said that way
+    r"|\b(?:score|grade) (?:of |at |is )?\d+(?: out of \d+| ?/ ?\d+)?\b",
+    re.I,
+)
+
+
 class Guard:
     """What Wisp may say aloud: numbers from tool results or the person's own words, no banned
     words in the language spoken (product names from tool results are left out of the word
@@ -194,12 +209,14 @@ class Guard:
         return None
 
     def check(self, said: str, final: bool, lang: str | None = None) -> str | None:
-        """'number', 'comparison', 'wording' or None. While streaming (`final` False) only the
-        text up to the last space is checked, so "1" of a "12" still arriving is not read as a
-        number."""
+        """'skin_age', 'number', 'comparison', 'wording' or None. While streaming (`final` False)
+        only the text up to the last space is checked, so "1" of a "12" still arriving is not read
+        as a number."""
         text = said if final else said[: max(said.rfind(" "), 0)]
         if not text.strip():
             return None
+        if SKIN_AGE_SAID.search(text):  # first: "10 years younger" is wrong even when 10 is allowed
+            return "skin_age"
         if not numbers.only_known(text, self.allowed):
             return "number"
         for value in spoken_numbers(text, open_end=not final):
