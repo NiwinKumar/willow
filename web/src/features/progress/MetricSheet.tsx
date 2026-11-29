@@ -8,7 +8,7 @@ import type { Metric, Session } from '../../data/types'
 import { METRIC_META, fmtValue, isCloseUp, unitOf } from '../../lib/metrics'
 import { changeWay, confidenceOf, verdictKind, wordsFor } from '../../lib/verdict'
 import { METRIC_LOOK } from './metricLook'
-import { bandOf, bandText, deltaText, metricOf, sessionState, valueText } from './model'
+import { bandOf, bandText, deltaText, lightOf, metricOf, sessionState, valueText } from './model'
 import { StoryCard } from './StoryCard'
 import { metricSeries } from './series'
 
@@ -58,7 +58,7 @@ export function MetricSheet({ metric, session, baseline, baselineLabel = 'Baseli
   const band = bandOf(baseline, m.id, session)
   const bm = metricOf(baseline, m.id)
   const conf = confidenceOf(m, session)
-  const series = metricSeries(sessions, session.capture_mode, m.id, baseline)
+  const series = metricSeries(sessions, session.capture_mode, m.id, baseline, lightOf(session))
   const highlight = series.sessions.findIndex((s) => s.id === session.id)
   const unit = unitOf(m).trim()
   const label = METRIC_META[m.id].label

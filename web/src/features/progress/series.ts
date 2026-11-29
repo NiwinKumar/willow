@@ -2,13 +2,13 @@
 import type { TimelinePoint } from '../../components/charts'
 import type { CaptureMode, MetricId, Session } from '../../data/types'
 import { fmtValue, fmtReading } from '../../lib/metrics'
-import { bandOf, chartable, currentBaseline, metricOf, shortWhen } from './model'
+import { bandOf, chartable, currentBaseline, metricOf, shortWhen, type Light } from './model'
 
 export type MetricSeries = { sessions: Session[]; points: TimelinePoint[]; baseIndex: number | null; band: number | null; format: (v: number) => string }
 
-export function metricSeries(all: Session[], mode: CaptureMode, id: MetricId, baseline?: Session | null): MetricSeries {
-  const sessions = chartable(all, mode).filter((s) => !s.result?.quality.passed || s.result.metrics.some((m) => m.id === id))
-  const base = baseline ?? currentBaseline(all, mode)
+export function metricSeries(all: Session[], mode: CaptureMode, id: MetricId, baseline?: Session | null, light: Light = 'room'): MetricSeries {
+  const sessions = chartable(all, mode, light).filter((s) => !s.result?.quality.passed || s.result.metrics.some((m) => m.id === id))
+  const base = baseline ?? currentBaseline(all, mode, light)
   const baseIndex = base ? sessions.findIndex((s) => s.id === base.id) : -1
   const band = bandOf(base, id)
   const points = sessions.map((s) => {

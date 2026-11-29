@@ -14,6 +14,7 @@ export function toSession(v: SessionView): Session {
     id: v.session.id,
     site: v.session.site,
     capture_mode: v.session.capture_mode,
+    light: v.session.light ?? 'room',
     created_at: v.session.created_at,
     status: v.session.status,
     n_frames: v.session.n_frames,
@@ -68,7 +69,8 @@ export function baselineFor(session: Session | null, sessions: Session[]): Sessi
   // A live session the api says was compared with nothing (a former baseline, demoted by "Make
   // this my baseline") has no baseline; never borrow today's, which may be newer than it.
   if (session.live && !session.is_baseline && session.baseline_ref === null && session.measured !== false) return null
-  return sessions.find((s) => s.is_baseline && s.capture_mode === session.capture_mode) ?? sessions.find((s) => s.is_baseline) ?? null
+  const sameLight = (s: Session) => (s.light ?? 'room') === (session.light ?? 'room')
+  return sessions.find((s) => s.is_baseline && s.capture_mode === session.capture_mode && sameLight(s)) ?? sessions.find((s) => s.is_baseline && sameLight(s)) ?? null
 }
 
 /** Counts the api compares only with a check-in taken the same way (with or without cheek photos). */
