@@ -30,18 +30,32 @@ NO_LINE = HERE / "results/2026-11-28-face-no-line.json"
 LINE = HERE / "results/2026-11-28-face-line.json"
 # 50 at once on a temporary Cloud Run copy of the engine (cloudrun_burst.py), deleted afterwards.
 CLOUD_RUN = HERE / "results/2026-11-29-cloudrun-burst50.json"
-# 200 at once through the Cloud Tasks queue on a temporary private api + engine copy (queue_burst.py), deleted afterwards.
+# 200 at once through the Cloud Tasks queue on a temporary private api + engine copy
+# (queue_burst.py), deleted afterwards.
 QUEUE_BURST = HERE / "results/2026-11-29-queue-burst200.json"
 # The two runs before the fix (infra/README.md "Scale", Cloud Tasks section, table rows 1 and 2).
 QUEUE_EARLIER = [
-    {"succeeded": 161, "failed": 10, "never_started": 29, "note": "api at 0 minimum instances: 29 requests refused by Cloud Run; 10 engine 500s not retried"},
-    {"succeeded": 153, "failed": 3, "never_started": 44, "note": "44 waited in the instance line then were dropped when the client closed; fixed"},
+    {
+        "succeeded": 161,
+        "failed": 10,
+        "never_started": 29,
+        "note": "api at 0 minimum instances: 29 requests refused by Cloud Run; "
+        "10 engine 500s not retried",
+    },
+    {
+        "succeeded": 153,
+        "failed": 3,
+        "never_started": 44,
+        "note": "44 waited in the instance line then were dropped when the client closed; fixed",
+    },
 ]
 OTHER_NO_LINE = HERE / "results/2026-11-28-cheek-no-line.json"
 OTHER_PHOTOS = "the three cheek close-ups"
 PEOPLE = 200
 NOW_MAX = 8  # willow-engine --max-instances (infra/README.md)
-QUOTA_VCPU = 200  # us-central1 "Total CPU allocation", read from the Cloud Quotas API on 2026-11-29 (infra/README.md "Quota")
+# us-central1 "Total CPU allocation", read from the Cloud Quotas API on 2026-11-29
+# (infra/README.md "Quota")
+QUOTA_VCPU = 200
 ENGINE_VCPU, ENGINE_GIB = 2, 4
 INSTANCE_OPTIONS = (8, 25, 50, 100)
 
@@ -134,7 +148,10 @@ def build() -> dict:
             "quota_vcpu": QUOTA_VCPU,
         },
         "projection": projection,
-        "cloud_run": {**cloud_run(json.loads(CLOUD_RUN.read_text())), "queue_burst": queue_burst(json.loads(QUEUE_BURST.read_text()))},
+        "cloud_run": {
+            **cloud_run(json.loads(CLOUD_RUN.read_text())),
+            "queue_burst": queue_burst(json.loads(QUEUE_BURST.read_text())),
+        },
     }
 
 
