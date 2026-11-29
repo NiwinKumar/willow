@@ -95,8 +95,9 @@ export default function Routine() {
   const productIds = useMemo(() => current.map((e) => e.product_id).filter((x): x is string => Boolean(x)), [current])
   const checks = useChecks(productIds)
   const sample = showSampleBanner(current)
-  const onPick = (id: 'details' | 'test' | 'reaction' | 'swap', e: RoutineEntry) => {
+  const onPick = (id: 'details' | 'test' | 'trial' | 'reaction' | 'swap', e: RoutineEntry) => {
     if (id === 'details') setInfo({ entry: e })
+    else if (id === 'trial') navigate(`/trial/new?entry=${encodeURIComponent(e.id)}`)
     else if (id === 'test') setTesting({ entry_id: e.id, product_id: e.product_id ?? undefined, name: entryName(e) })
     else if (id === 'reaction') setReaction({ product_id: e.product_id, entry_id: e.id, name: entryName(e) })
     else if (e.product_id) setSwap({ product_id: e.product_id, name: entryName(e) })

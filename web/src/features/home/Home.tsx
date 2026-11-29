@@ -31,6 +31,7 @@ import { useOutcomeSessions } from '../routine/routineModel'
 import { useSessionView } from '../progress/useSessionView'
 import { restsOn } from '../routine/schedule'
 import { readForearm } from './forearm'
+import { TrialChip } from '../trial/TrialChip'
 import { HeroCard, type HeroLine } from './HeroCard'
 import { goalTrends } from './goals'
 import { HomeFit } from './fit'
@@ -459,6 +460,7 @@ function HomeBody() {
           <HeroCard
             name={me.guest ? null : me.first}
             next={heroNext}
+            chip={demo ? null : <TrialChip />}
             recap={recap}
             lines={heroLines}
             onAsk={heroAsk.run}
