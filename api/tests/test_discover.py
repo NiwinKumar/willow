@@ -117,3 +117,15 @@ def test_route_and_brand_seat(monkeypatch):
     assert body["proposer"] == "rule" and body["q"] == discover.Q
     assert all(c["confirmed_in"] == "B" for c in body["confirmed"])
     assert client.get("/v1/retailer/discover?brand=Acme").status_code == 404
+
+
+def test_the_eval_scores_are_read_and_the_image_ships_their_file():
+    from pathlib import Path
+
+    from app import discover
+
+    summary = discover.eval_summary()
+    assert summary and summary["gemini"]["proposals_scored"] and summary["splits"] >= 1
+    # without it the deployed api has no file and the footer says the scores are not there yet
+    dockerfile = (Path(__file__).resolve().parent.parent / "Dockerfile").read_text()
+    assert "COPY evals/results/discover.json ./evals/results/discover.json" in dockerfile
