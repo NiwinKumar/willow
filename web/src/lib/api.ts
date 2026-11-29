@@ -306,6 +306,19 @@ export type LabelScan = {
   failure?: LabelScanFailure | null
 }
 export type LabelScanResponse = { scan: LabelScan; match: { product_id: string; brand: string; name: string; score: number } | null }
+/** One pack Gemini found on a shelf photo (api shelf_scan.py): box_2d is [ymin, xmin, ymax, xmax] in 0-1000 of the photo;
+ * `match` and `slots` come from code (catalog match, category/actives rules), never from Gemini. */
+export type ShelfItem = {
+  brand: string | null
+  product_name: string | null
+  box_2d: [number, number, number, number]
+  confidence: 'low' | 'medium' | 'high'
+  match: { product_id: string; brand: string; name: string; category: string; image_url: string | null; score: number } | null
+  slots: ('am' | 'pm')[]
+  in_routine: boolean
+}
+/** `refused`: the photo showed a face or skin and was not read. */
+export type ShelfScanResponse = { refused: boolean; message: string | null; items: ShelfItem[] }
 
 /** One block of a structured advisor answer (api advisor_blocks.py). Text uses the tiny inline markup
  * (**bold**, ==highlight==, [product:ID], [metric:ID]); a widget names data the app draws itself. */
@@ -326,6 +339,8 @@ export type AdvisorReply = {
   products: Product[]
   follow_up_suggestions: string[]
   retrieval: string[]
+  /** Up to 3 links under an ingredient answer, each from Google Search grounding on an allowlisted site (api grounding.py). */
+  sources?: { title: string; url: string }[]
   checks?: { model?: string; tool_calls?: number; numbers_checked?: number; products_from_tools?: number; photos_read?: number; /** "model_armor": the question was screened out before any model call (api armor.py). */ screened?: string }
   /** A photo of skin or a face was attached: never answered (chat photos are for products only). */
   photos_refused?: boolean
@@ -339,8 +354,6 @@ export type AdvisorReply = {
 }
 
 /** One paid action's count today (GET /v1/me/usage); caps reset at UTC midnight (`resets_at`). */
-  /** Up to 3 links under an ingredient answer, each from Google Search grounding on an allowlisted site (api grounding.py). */
-  sources?: { title: string; url: string }[]
 export type UsageCount = { used: number; cap: number; remaining: number; resets_at: string }
 export type Usage = { advisor: UsageCount; routine_check: UsageCount; label_scan: UsageCount; retailer_ask?: UsageCount }
 
@@ -610,6 +623,9 @@ export const api = {
   catalogProduct: (token: string, productId: string) => request<Product>(token, `/v1/catalog/${productId}`),
   labelScan: (token: string, images: { mime_type: string; data_base64: string }[]) =>
     request<LabelScanResponse>(token, '/v1/label-scan', { method: 'POST', ...json({ images }) }, LONG_TIMEOUT_MS),
+  /** Snap your shelf: one photo, every pack matched to the catalog. Saves nothing (10 a day; 429 `daily_limit`). */
+  shelfScan: (token: string, image: { mime_type: string; data_base64: string }) =>
+    request<ShelfScanResponse>(token, '/v1/shelf-scan', { method: 'POST', ...json({ image }) }, LONG_TIMEOUT_MS),
   // `today`: the person's own calendar day, so recent use counts their days, not the server's
   routine: (token: string) => request<{ entries: RoutineEntry[] }>(token, `/v1/routine?today=${localDay()}`),
   addRoutine: (token: string, entry: NewRoutineEntry) => request<RoutineEntry>(token, '/v1/routine', { method: 'POST', ...json(entry) }),
@@ -653,6 +669,9 @@ export const api = {
   demoRoutineFixes: (today: string) => publicGet<{ fixes: RoutineFix[] }>(`/v1/demo/routine/fixes?today=${today}`),
   startSample: (token: string, sampleId: string) =>
     request<{ session_id: string; site: Site; n_frames: number }>(token, `/v1/demo/samples/${sampleId}/session`, { method: 'POST' }, LONG_TIMEOUT_MS),
+  /** The judge tour's "Try it on yourself": a session for the judge's own selfies (3 for the normal range, then 1); upload, then analyze. Never sent to Gemini. */
+  noiseTry: (token: string, part: 'baseline' | 'later', contentTypes: string[]) =>
+    request<{ session_id: string; upload_urls: UploadTarget[] }>(token, '/v1/demo/noise-try', { method: 'POST', ...json({ part, content_types: contentTypes }) }, LONG_TIMEOUT_MS),
   judgeSetup: (token: string) => request<{ routine_added: number }>(token, '/v1/demo/judge-setup', { method: 'POST' }, LONG_TIMEOUT_MS),
   /** A new guest's starter routine and Mei's first-week check-ins as samples (guest accounts only, empty accounts only). */
   guestSetup: (token: string) => request<{ routine_added: number; sessions_added: number }>(token, '/v1/demo/guest-setup', { method: 'POST' }, LONG_TIMEOUT_MS),
@@ -669,9 +688,6 @@ export const api = {
   reminderIcs: async (token: string): Promise<Blob> => {
     const res = await fetch(`${API_URL}/v1/me/reminder.ics`, { headers: { Authorization: `Bearer ${token}`, ...(DEV_UID ? { 'X-Dev-Uid': DEV_UID } : {}) } })
     if (!res.ok) throw new ApiError(res.status, 'calendar file unavailable')
-  /** The judge tour's "Try it on yourself": a session for the judge's own selfies (3 for the normal range, then 1); upload, then analyze. Never sent to Gemini. */
-  noiseTry: (token: string, part: 'baseline' | 'later', contentTypes: string[]) =>
-    request<{ session_id: string; upload_urls: UploadTarget[] }>(token, '/v1/demo/noise-try', { method: 'POST', ...json({ part, content_types: contentTypes }) }, LONG_TIMEOUT_MS),
     return res.blob()
   },
   /** enabled false: the api has no VAPID keys, so reminders are by calendar only. */
