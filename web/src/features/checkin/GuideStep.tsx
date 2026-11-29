@@ -5,6 +5,7 @@ import type { CaptureMode, Session, Site } from '../../data/types'
 import { fmtDate } from '../../lib/format'
 import { prefs } from '../../lib/prefs'
 import { canAddCheeks, checklist, hasCheeks, GUIDE_BG, kindOf, lightroomSteps, pad2, POSE_NAME, shotPoses, SITE_NAME } from './model'
+import { SetupNote } from './SetupNote'
 
 const NOTE_CHIPS = ['New lamp', 'After a workout', 'Skipped products today']
 
@@ -155,6 +156,7 @@ export function GuideStep(props: {
             </span>
           </div>
           <p className="m-0 mb-3.5 text-[14px] leading-[1.45] text-ink-2">Same light, pose and distance every session. Camera checks help you frame; they don’t measure.</p>
+          <SetupNote site={site} />
           <div className="flex flex-col gap-0.5">
             {items.map((c, i) => (
               <label key={c.title} className="flex min-h-[54px] cursor-pointer items-center gap-3.5 rounded-[18px] px-2.5 py-1.5 transition-[background] hover:bg-ink/[.04]">
