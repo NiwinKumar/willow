@@ -25,7 +25,7 @@ const THEME = {
  * and only what changes how you use it today (a schedule note, or a ◆ when your readings moved after you
  * started it). Everything else about a product lives in its sheet.
  */
-export function SlotCard({ slot, entries, ticked, sessions, clock = null, checks = {}, onOpen, onStop, onMore, onAdd }: { slot: 'am' | 'pm'; entries: RoutineEntry[]; ticked: (id: string) => boolean; sessions: Session[]; clock?: EvidenceClock | null; checks?: ChecksMap; onOpen: (e: RoutineEntry) => void; onStop: (e: RoutineEntry) => void; /** The row's ⋯: test it, log a reaction, details. */ onMore?: (e: RoutineEntry) => void; onAdd: () => void }) {
+export function SlotCard({ slot, entries, ticked, lastUsed, sessions, clock = null, checks = {}, onOpen, onStop, onMore, onAdd }: { slot: 'am' | 'pm'; entries: RoutineEntry[]; ticked: (id: string) => boolean; /** "last used Tue" for products not used every day (lastUsed.ts). */ lastUsed?: (e: RoutineEntry) => string | null; sessions: Session[]; clock?: EvidenceClock | null; checks?: ChecksMap; onOpen: (e: RoutineEntry) => void; onStop: (e: RoutineEntry) => void; /** The row's ⋯: test it, log a reaction, details. */ onMore?: (e: RoutineEntry) => void; onAdd: () => void }) {
   const t = THEME[slot]
   const setUse = useSetRoutineUse()
   const today = localDay()
@@ -71,7 +71,8 @@ export function SlotCard({ slot, entries, ticked, sessions, clock = null, checks
         const name = entryName(e)
         const short = compactName(e)
         const rest = restsOn(e, today)
-        const note = starts ? `From ${fmtDate(e.started_at)}` : dayNote(e, slot, today)
+        const last = starts || on ? null : (lastUsed?.(e) ?? null)
+        const note = starts ? `From ${fmtDate(e.started_at)}` : [dayNote(e, slot, today), last].filter(Boolean).join(' · ') || null
         // Evidence clock: only products with a clocked active (basics never get a verdict date).
         const due = verdictDue(e, clock)
         const dueDay = due ? localDay(due.due) : null

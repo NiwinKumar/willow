@@ -20,6 +20,7 @@ import { addDays } from './schedule'
 import { RoutineCheckCard } from './RoutineCheckCard'
 import { useRoutineFixes } from './fixes'
 import { SlotCard } from './SlotCard'
+import { LAST_USED_DAYS, lastUse, lastUsedShort } from './lastUsed'
 import { SponsoredCard } from './SponsoredCard'
 import { ProductTests, TestStrip } from './TestsTab'
 import { RoutineHistory } from './RoutineHistory'
@@ -65,6 +66,8 @@ export default function Routine() {
   const ticks = log.data?.find((d) => d.date === today)?.used ?? {}
   const yesterday = addDays(today, -1)
   const lastNight = useRoutineLog(yesterday, yesterday)
+  // a quarter's ticks for "last used" on products not used every day (lastUsed.ts)
+  const useHistory = useRoutineLog(addDays(today, -LAST_USED_DAYS), today)
   const usedLastNight = (id: string) => Boolean(lastNight.data?.find((d) => d.date === yesterday)?.used[id]?.includes('pm'))
   const tests = useProductTests()
   const sessions = useOutcomeSessions()
@@ -323,6 +326,7 @@ export default function Routine() {
                 slot={slot}
                 entries={slot === 'am' ? am : pm}
                 ticked={(id) => (ticks[id] ?? []).includes(slot)}
+                lastUsed={(e) => lastUsedShort(e, lastUse(e.id, useHistory.data), today)}
                 sessions={sessions}
                 clock={clock.data ?? null}
                 checks={rowChecks}
