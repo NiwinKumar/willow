@@ -45,7 +45,16 @@ def in_text(text: str) -> set[str]:
     return found
 
 
+# A whole number written with thousands separators ("IDR 181,000", "Rp 181.000"): read as the
+# integer it groups. NUMBER alone reads it as 181.0, so a price checked in the catalog failed the
+# check and the whole answer fell back (Nov 29 shopper eval). Only the same integer passes.
+GROUPED = re.compile(r"(?<![\d.,])\d{1,3}(?:([,.])\d{3})(?:\1\d{3})*(?![\d]|[.,]\d)")
+
+
 def only_known(text: str, allowed: set[str]) -> bool:
+    text = GROUPED.sub(
+        lambda g: " " if re.sub(r"[,.]", "", g.group()) in allowed else g.group(), text
+    )
     for m in NUMBER.findall(text):
         clean = m.replace("−", "-").replace(",", ".").lstrip("+-")
         if clean not in allowed:

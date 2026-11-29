@@ -260,6 +260,11 @@ def test_advisor_context_quotes_the_band_the_verdict_used(fake):
     ctx = advisor.context(fake.store, "u_test")
     shown = ctx["latest_sessions"]["face_full (uncalibrated)"]["metrics"][0]
     assert shown["verdict"] == "within_noise"
+    # the verdict said in words by code, for Wisp to quote rather than re-judge
+    assert ctx["latest_sessions"]["face_full (uncalibrated)"]["in_plain_words"] == {
+        "headline": "No clear change since your baseline yet",
+        "readings": ["Dark spots: about the same as at your start (indicative)."],
+    }
     assert abs(shown["delta"]) <= shown["mdc95"] and shown["mdc95"] == 1.64
     # and the checker agrees "within" is true, "beyond" is false
     pair = numbers.compared(ctx)
@@ -331,3 +336,67 @@ def test_not_in_english_reads_the_reply_not_the_product_names():
     assert advisor.not_in_english(["Use CeraVe PM Facial Moisturizing Lotion at night."]) is None
     assert advisor.not_in_english(["Kamu bisa pakai Somethinc Niacinamide setiap malam"]) == "id"
     assert advisor.not_in_english(["रात में CeraVe लगाएँ"]) == "hi"
+
+
+def _shopper_in(market):
+    from app.store import MemoryStore
+
+    store = MemoryStore()
+    store.user_merge("u", {"profile": {"safety": {"adult": True, "market": market}}})
+    return store
+
+
+def test_search_reads_a_budget_in_the_persons_currency_and_ranks_priced_then_proven(monkeypatch):
+    """Nov 29 shopper eval: an Indonesian shopper's "affordable" pick had no IDR price while one
+    priced product sat past the first 6, and a budget in a currency the tool could not take."""
+    from app import plan, regions
+
+    # the model's currency (USD) does not override the person's (INR); a store price counts
+    out = advisor.run_tool(
+        "search_catalog",
+        {"concern": "uneven_tone", "max_price": 500, "currency": "USD"},
+        _shopper_in("IN"),
+        "u",
+    )
+    assert out["products"] and out["price_currency"] == "INR"
+    assert all(
+        p["price"]["currency"] == "INR" and p["price"]["amount"] <= 500 for p in out["products"]
+    )
+    # within one distance: a checked price in their currency first, then Proven
+    near = [p for p in catalog.products() if catalog.is_full(p) and regions.distance(p, "IN") == 0]
+    priced = [p for p in near if plan.price_in(p, "INR") is not None][:2]
+    unpriced = next(p for p in near if plan.price_in(p, "INR") is None)
+    a, b = priced
+    tiers = {b["product_id"]: {"tier": "proven"}}
+    assert advisor._ranked([unpriced, a, b], "IN", "INR", tiers) == [b, a, unpriced]
+
+
+def test_search_widens_when_nothing_suggestible_matches_and_says_so():
+    out = advisor.run_tool(
+        "search_catalog",
+        {"category": "exfoliant", "concern": "texture_pores", "query": "BHA PHA"},
+        _shopper_in("ID"),
+        "u",
+    )
+    assert out["products"] and "without the query (BHA PHA)" in out["relaxed"]
+    assert all("texture pores" in p["concerns"] for p in out["products"])
+
+
+def test_search_widens_past_a_budget_no_checked_price_meets():
+    """Nov 29 eval: no product has a THB price, so "under 800 THB" found nothing and Wisp had
+    no pick at all; now it gets the matches and a note that the budget was dropped."""
+    out = advisor.run_tool(
+        "search_catalog",
+        {"concern": "uneven_tone", "max_price": 800, "currency": "THB"},
+        _shopper_in("TH"),
+        "u",
+    )
+    assert out["products"] and out["relaxed"].endswith("without the budget (800)")
+
+
+def test_a_price_with_thousands_separators_is_the_same_number():
+    from app import numbers
+
+    allowed = numbers.collect({"price": {"amount": 181000}})
+    assert numbers.only_known("It is IDR 181,000 (Rp 181.000) for 100 ml.", allowed | {"100"})
+    assert not numbers.only_known("It is IDR 182,000.", allowed)
