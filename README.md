@@ -101,7 +101,7 @@ The engine is also built to be fair across skin tones: dark-spot thresholds scal
 A calm web app that installs on a phone. Check in once a week; Willow tells you what clearly changed and what hasn't moved yet.
 
 <p align="center">
-  <img src="docs/img/readme/home.webp" alt="Willow Home in Mei's account: Good morning, blemishes improved beyond her normal range, latest check-in summary, goals, last photos and today's routine" width="100%" />
+  <img src="docs/img/readme/home.webp" alt="Willow Home in Mei's account: a greeting that blemishes improved beyond her normal range, the latest check-in (11 October: 1 improved, 8 within normal range), goals, last photos and today's routine" width="100%" />
 </p>
 
 **Check-in.** One sheet covers every place you track (face, cheek close-up, and both forearms while a product test runs). The camera guides you with live checks for even light, framing and a steady hold, then each place uploads and is measured in the background. Close-ups use the back camera; RAW DNG files work too.
