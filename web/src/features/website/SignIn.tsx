@@ -181,8 +181,8 @@ export default function SignIn() {
           <div className="flex flex-col gap-1">
             <h1 className="m-0 font-serif text-h1 font-normal sm:text-[40px] sm:leading-none">{up ? 'Create your account' : 'Welcome back'}</h1>
             <span className="text-[14px] leading-[1.4] text-ink-2 [@media(max-height:700px)]:hidden">
-              {up ? 'Your sessions, baselines and routine, kept across devices.' : 'Sign in to see your sessions and baselines.'}
-              {guest ? (up ? ' Your guest sessions on this browser move to the new account.' : ' Google keeps this browser’s guest sessions; signing in to an existing email account switches to it.') : ''}
+              {up ? 'Your check-ins, baselines and routine, kept across devices.' : 'Sign in to see your check-ins and baselines.'}
+              {guest ? (up ? ' Your guest check-ins on this browser move to the new account.' : ' Google keeps this browser’s guest check-ins; signing in to an existing email account switches to it.') : ''}
             </span>
           </div>
 

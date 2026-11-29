@@ -21,6 +21,24 @@ def test_normalise_rewrites_each_synonym_and_keeps_case():
     assert glossary.find_banned("beyond your normal range of 0.3, a simulated cohort") == []
 
 
+def test_session_becomes_check_in_but_ids_and_code_words_stay():
+    n = glossary.normalise
+    assert n("Your first session is complete") == "Your first check-in is complete"
+    assert (
+        n("Session 2 of 3; both sessions were measured.")
+        == "Check-in 2 of 3; both check-ins were measured."
+    )
+    for keep in (
+        "sessionStorage",
+        "session_id",
+        "session-abc12",
+        "/v1/sessions/abc",
+        "sessions.json",
+    ):
+        assert n(f"see {keep} here") == f"see {keep} here", keep
+    assert glossary.find_banned("a session") and not glossary.find_banned("your check-in")
+
+
 def test_explanation_from_gemini_comes_out_in_willow_words():
     exp = explain._Explanation(
         headline="Within your usual range",

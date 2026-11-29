@@ -177,7 +177,7 @@ export function checklist(site: Site, mode: CaptureMode, firstTime = false): Che
         { title: 'Neutral expression', hint: 'Relaxed face, eyes open, looking at the lens. A smile creases the skin into lines that are not there at rest.' },
         raw
           ? { title: 'Colour card beside the cheek', hint: 'Flat, fully visible, not in shadow, in the same place every time.' }
-          : { title: 'Phone at eye level, arm’s length', hint: 'Same distance every session; your face fills the oval.' },
+          : { title: 'Phone at eye level, arm’s length', hint: 'Same distance every check-in; your face fills the oval.' },
         { title: 'Reposition between shots', hint: between },
       ]
   }

@@ -519,7 +519,7 @@ export default function CheckInFlow() {
     ) : (
       <WillowLoader inline label="Opening your baseline" />
     )
-  else if (inDemo || (capturing && (!known || !step))) content = <WillowLoader inline label="Loading your sessions" />
+  else if (inDemo || (capturing && (!known || !step))) content = <WillowLoader inline label="Loading your check-ins" />
   else if (step === 'sent') content = <SentStep sent={sent} skipped={skipped} onHome={(nav.background as { pathname?: string } | undefined)?.pathname === '/home' ? close : () => exitTo('/home')} onView={(id) => exitTo(`/result/${id}?from=check-in`)} />
   else if (step === 'processing')
     content = (
@@ -563,7 +563,7 @@ export default function CheckInFlow() {
         onContinue={() => go({ site, step: 'guide', n: String(computedN) })}
       />
     )
-  else if (n === null) content = <WillowLoader inline label="Loading your sessions" />
+  else if (n === null) content = <WillowLoader inline label="Loading your check-ins" />
   else if (step === 'place')
     content = (
       <PlaceStep

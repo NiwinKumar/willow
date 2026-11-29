@@ -592,7 +592,7 @@ export const api = {
   sessionObjects: (token: string, sessionId: string) =>
     request<{ session_id: string; objects: ObjectStatus[] }>(token, `/v1/sessions/${sessionId}/objects`),
   listSessions: (token: string, site?: Site) =>
-    request<{ sessions: SessionView[] }>(token, `/v1/sessions${site ? `?site=${site}` : ''}`),
+    request<{ sessions: SessionView[] }>(token, `/v1/sessions${site ? `?site=${site}` : ''}`), // glossary-ok: api path
   getSession: (token: string, sessionId: string) => request<SessionView>(token, `/v1/sessions/${sessionId}`),
   /** What changed for one metric since the previous check-in, in points (api app/metric_story.py). */
   /** What might explain a reading's change: Gemini proposes, statistics test (api app/hypotheses.py). */

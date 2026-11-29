@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
-import { ALLOWED_PATHS, bannedIn } from '../src/lib/glossary.ts'
+import { ALLOWED_PATHS, bannedIn, literals } from '../src/lib/glossary.ts'
 
 const SRC = new URL('../src/', import.meta.url).pathname
 
@@ -29,15 +29,24 @@ test('user-facing copy uses the glossary words, not their banned synonyms', () =
     readFileSync(file, 'utf8')
       .split('\n')
       .forEach((line, i) => {
-        for (const [said, use] of bannedIn(visible(line))) found.push(`${rel}:${i + 1}  "${said}" -> "${use}"`)
+        for (const [said, use] of bannedIn(visible(line), literals(visible(line)))) found.push(`${rel}:${i + 1}  "${said}" -> "${use}"`)
       })
   }
   assert.deepEqual(found, [], `banned words in user copy:\n${found.join('\n')}`)
 })
 
 test('the scanner catches each banned synonym and leaves the canonical words alone', () => {
-  for (const bad of ['noise band', 'Noise bands', 'the usual range', 'typical variation', 'photo-to-photo range', 'error bars', 'synthetic cohort', 'your starting point', 'beyond photo noise'])
+  for (const bad of ['noise band', 'Noise bands', 'the usual range', 'typical variation', 'photo-to-photo range', 'error bars', 'synthetic cohort', 'your starting point', 'beyond photo noise', 'Your first session is complete', 'sessions'])
     assert.ok(bannedIn(bad).length > 0, bad)
-  for (const ok of ['your normal range', 'within your normal range', 'check-in', 'baseline', 'simulated people', 'No clear effect', 'has_noise_band'])
+  for (const ok of ['your normal range', 'within your normal range', 'check-in', 'baseline', 'simulated people', 'No clear effect', 'has_noise_band', 'sessionStorage', 'session_id'])
     assert.deepEqual(bannedIn(ok), [], ok)
+})
+
+test('"session" is caught in strings and JSX text, not in code', () => {
+  const src = (line: string) => bannedIn(line, literals(line)).length
+  assert.equal(src("const t = 'Your first session is complete'"), 1)
+  assert.equal(src('<p>Your sessions are saved</p>'), 1)
+  assert.equal(src('const n = sessions.length'), 0)
+  assert.equal(src('sessions: Session[]'), 0)
+  assert.equal(src("sessionStorage.getItem('willow')"), 0)
 })

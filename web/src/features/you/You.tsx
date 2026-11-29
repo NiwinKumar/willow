@@ -160,11 +160,11 @@ function AccountRows() {
       const after = firebaseAuth.currentUser?.uid
       // Linking keeps the same account (sessions stay where they are). If this Google account already had
       // Willow data, the app switched to it and the guest's sessions stayed with the guest.
-      if (before && after && after !== before) toast('Switched to your existing Google account. The guest sessions stay with the guest.')
-      else toast('Signed in with Google · your sessions are kept with your account')
+      if (before && after && after !== before) toast('Switched to your existing Google account. The guest check-ins stay with the guest.')
+      else toast('Signed in with Google · your check-ins are kept with your account')
     } catch (e) {
       const t = authErrorText(e)
-      if (t) setFailed(t === 'Sign-in did not work. Try again.' ? 'Google sign-in didn’t finish. Your guest sessions are unchanged. Try again.' : `${t} Your guest sessions are unchanged.`)
+      if (t) setFailed(t === 'Sign-in did not work. Try again.' ? 'Google sign-in didn’t finish. Your guest check-ins are unchanged. Try again.' : `${t} Your guest check-ins are unchanged.`)
     } finally {
       setPending(false)
     }
@@ -223,8 +223,8 @@ function AccountRows() {
       <Sheet open={askOut} onClose={() => setAskOut(false)} title={me.guest ? 'Sign out as guest?' : 'Sign out?'} variant="modal" size="sm">
         <p className="m-0 leading-[1.55] text-[#3E3C38]">
           {me.guest
-            ? 'Guest sessions live only in this browser. If you sign out, you lose access to these results permanently. Sign in with Google first to keep them.'
-            : 'Your sessions stay in your account. Sign in again any time to see them.'}
+            ? 'Guest check-ins live only in this browser. If you sign out, you lose access to these results permanently. Sign in with Google first to keep them.'
+            : 'Your check-ins stay in your account. Sign in again any time to see them.'}
         </p>
         <p className="mt-2 mb-0 text-[13px] text-ink-2">Signing out also clears your goals and settings saved on this device.</p>
         <div className="mt-4 flex flex-wrap gap-2">
@@ -593,7 +593,7 @@ function DeleteGroup() {
   const parts = [
     [count((s) => s === 'face_full'), 'face check-in', 'face check-ins'],
     [count((s) => s.endsWith('_macro')), 'close-up', 'close-ups'],
-    [count((s) => s.startsWith('forearm')), 'forearm photo session', 'forearm photo sessions'],
+    [count((s) => s.startsWith('forearm')), 'forearm photo check-in', 'forearm photo check-ins'],
   ]
     .filter(([n]) => (n as number) > 0)
     .map(([n, one, many]) => `${n} ${n === 1 ? one : many}`)

@@ -197,6 +197,26 @@ def test_a_number_not_in_tool_results_is_cut_and_corrected(monkeypatch):
     assert h.conv.stats["violations"] == 1
 
 
+def test_a_banned_synonym_in_speech_is_counted_not_cut(monkeypatch):
+    armor_off(monkeypatch)
+    h = Harness(monkeypatch)
+
+    async def go():
+        await h.conv.open()
+        await h.conv.handle(audio(b"a"))
+        await h.conv.handle(said("Your first session is complete."))
+        await h.conv.handle(msg(turn_complete=True))
+        await h.conv.handle(heard("And now?"))  # a new question: a new answer
+        await h.conv.handle(audio(b"b"))
+        await h.conv.handle(said("Your first check-in is complete."))
+        await h.conv.handle(msg(turn_complete=True))
+
+    asyncio.run(go())
+    assert h.audio == [b"a", b"b"]  # wording never interrupts speech
+    assert "corrected" not in h.kinds()
+    assert h.conv.stats["glossary"] == 1 and h.conv.stats["violations"] == 0
+
+
 def test_a_correction_that_breaks_a_rule_is_only_cut(monkeypatch):
     armor_off(monkeypatch)
     h = Harness(monkeypatch)

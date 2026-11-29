@@ -94,7 +94,7 @@ Write "points": 1 or 2 sentences, at most 40 words in all:
 Write "reasons": an empty list.
 Rules:
 - Everyday words, short sentences. Never write delta, noise band, mdc, threshold, variance, a*,
-  ΔL* or index.
+  ΔL* or index. Say "check-in" (never session) for one visit's photos.
 - Quote numbers only as they appear in FACTS; no new numbers, percentages or estimates. Write
   dates as "23 Oct". Prefer no numbers at all.
 - Never claim a product caused a change.
