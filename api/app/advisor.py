@@ -1068,6 +1068,9 @@ def chat(
             advised = {r["product_id"] for r in ctx["routine"] if r["reaction_advice"]}
             if advised & blocks_mod.product_refs(reply.blocks):
                 out_blocks = without_own_schedule(out_blocks)
+            out_blocks += owed_stop_advice(
+                ctx["routine"], blocks_mod.product_refs(reply.blocks), written
+            )
             # what they already use for the goal asked about, added by code after the answer
             seen: set[str] = set()
             extra_ids: list[str] = []
@@ -1137,6 +1140,21 @@ def chat(
     named = not translate.clean_words(asked, translate.detect(asked))
     fixed = SCOPE_REPLY if explain.BANNED.search(asked) or named else NO_ANSWER
     return _fixed(fixed, retrieval)
+
+
+def owed_stop_advice(
+    routine: list[dict[str, Any]], named: set[str], written: list[str]
+) -> list[dict[str, str]]:
+    """Notes for products the answer names whose advice says when to stop (stinging, or a logged
+    stop) when the answer left that line out: Gemini may give only the milder half."""
+    stop = reactions.OUTCOMES["stop"]["title"]
+    if any(stop in t for t in written):
+        return []
+    return [
+        {"type": "note", "text": f"[product:{r['product_id']}]: {r['reaction_advice']}"}
+        for r in routine
+        if r["product_id"] in named and stop in (r["reaction_advice"] or "")
+    ][:1]
 
 
 def without_own_schedule(blocks: list[dict[str, Any]]) -> list[dict[str, Any]]:

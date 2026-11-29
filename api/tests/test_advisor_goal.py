@@ -110,3 +110,15 @@ def test_a_schedule_of_the_models_own_is_left_out_beside_the_fixed_advice():
     ]
     assert not reactions.OWN_SCHEDULE.search(mild)
     assert reactions.OWN_SCHEDULE.search("use it two nights a week")
+
+
+def test_the_when_to_stop_line_is_added_when_an_answer_leaves_it_out():
+    mild, stop = (reactions.OUTCOMES[k]["title"] for k in ("mild", "stop"))
+    routine = [
+        {"product_id": "sting", "reaction_advice": reactions.advice_for(["stings"], None)},
+        {"product_id": "dry", "reaction_advice": reactions.advice_for(["drying"], None)},
+    ]
+    [note] = advisor.owed_stop_advice(routine, {"sting", "dry"}, [mild])
+    assert note["text"].startswith("[product:sting]: ") and stop in note["text"]
+    assert advisor.owed_stop_advice(routine, {"sting"}, [f"{mild} {stop}"]) == []
+    assert advisor.owed_stop_advice(routine, {"dry"}, [mild]) == []  # dryness alone: mild

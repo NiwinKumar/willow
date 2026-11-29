@@ -52,7 +52,7 @@ export function Suggestions({ findings, entries, usedLastNight, onFind, onAltern
             </span>
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className={tag}>Tonight</span>
-              <span className={title}>{tonight.done ? `${compactName(tonight.on)} tonight. ${compactName(tonight.off)} rests.` : `${compactName(tonight.on)} and ${compactName(tonight.off)} on the same night.`}</span>
+              <span className="text-[14px] leading-[1.3] text-pretty">{tonight.done ? `${compactName(tonight.on)} tonight. ${compactName(tonight.off)} rests.` : `${compactName(tonight.on)} and ${compactName(tonight.off)} on the same night.`}</span>
             </div>
             {tonight.done ? (
               <span className="shrink-0 text-[13px] text-ink-2">✓ Alternating</span>
