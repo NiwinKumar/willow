@@ -23,7 +23,7 @@ export function howMuch<E extends EntryLike>(entry: E, entries: E[], sessions: S
   const before = usable.filter((s) => day(s.created_at) <= start)
   const after = usable.filter((s) => day(s.created_at) > start && day(s.created_at) <= end)
   const photos: string[] = []
-  photos.push(before.length ? `There is a check-in from before you started it to compare with.` : `No check-in from before you started it, so there is no starting point to compare with.`)
+  photos.push(before.length ? `There is a check-in from before you started it to compare with.` : `No check-in from before you started it, so there is no baseline to compare with.`)
   photos.push(after.length === 0 ? 'No usable check-in since you started it yet.' : after.length === 1 ? 'One usable check-in since you started it.' : `${after.length} usable check-ins since you started it.`)
 
   const use: string[] = []
