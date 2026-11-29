@@ -1156,7 +1156,7 @@ export const retailerBrief = (filters?: RetailerFilters & { brand?: string }) =>
 
 export type RetailerActionId = 'promote_segment' | 'set_expectations' | 'answer_feedback' | 'keep_users' | 'reach_proven' | 'avoid_segment' | 'educate_routine' | 'bundle' | 'draft_claims'
 export type RetailerActionSection = 'campaigns' | 'claims' | 'feel' | 'switching' | 'pipeline' | 'segments' | 'conflicts' | 'co_used'
-export type RetailerClaimChannel = 'pack' | 'pdp' | 'listing' | 'social'
+export type RetailerClaimChannel = 'pdp' | 'social' | 'email' | 'shelf' | 'pack' | 'listing'
 /** One next step: the title, why (only numbers from the facts, checked) and where in Proof it is done. */
 export type RetailerAction = {
   id: RetailerActionId
@@ -1177,10 +1177,28 @@ export type RetailerClaims = {
   channel: RetailerClaimChannel
   caveat: string | null
   sources: RetailerClaimSource[]
-  drafts: { text: string; sources: string[] }[]
+  /** `subject`: the email channel's subject line (`text` is its preview). `checks`: what the api verified, shown as the draft's "Checked" chip (empty for the statements fallback). */
+  drafts: { text: string; subject?: string | null; sources: string[]; checks?: string[] }[]
+  /** Drafts the checks threw out, with why; round 2 = the one retry that was told why. */
+  rejected?: { text: string; subject?: string | null; why: string; round: number }[]
   source: 'gemini' | 'statements' | 'none'
   blocked: string | null
 }
+/**
+ * GET /v1/retailer/products/{id}/said: "What people say", 2-3 lines Gemini wrote from the product's aggregates (what
+ * people said, the words they picked, the measured rate by skin type), each number checked against its facts. `kind`
+ * said = self-reported, measured = photos. `lines` empty: nothing to show (hide the block). `cohort.kind` simulated or
+ * mixed: label it as simulated.
+ */
+export type RetailerSaid = {
+  product_id: string
+  cohort: { kind: 'simulated' | 'mixed' | 'real'; label: string; real: number; simulated: number }
+  n: number | null
+  lines: { text: string; facts: string[]; kind: 'said' | 'measured' }[]
+  source: 'gemini' | 'none'
+}
+export const retailerSaid = (productId: string, filters?: RetailerFilters) =>
+  retailerGet<RetailerSaid>(`/v1/retailer/products/${encodeURIComponent(productId)}/said${retailerQs(filters)}`)
 
 export const retailerActions = (productId: string, filters?: RetailerFilters) =>
   retailerGet<RetailerActions>(`/v1/retailer/products/${encodeURIComponent(productId)}/actions${retailerQs(filters)}`)

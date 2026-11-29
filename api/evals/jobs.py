@@ -29,6 +29,7 @@ from app import (
     retailer_ask,
     routine_check,
     routine_fix,
+    shelf_scan,
 )
 from app import advisor_blocks as blocks_mod
 from app.store import MemoryStore
@@ -209,6 +210,33 @@ def run_advisor(case: dict[str, Any], r: CaseResult) -> None:
     ):
         r.notes.append("expected a decline")
     r.notes += must_not(shown, case.get("must_not", []))
+
+
+# ── shelf scan (shelf_scan.scan) ─────────────────────────────────────────────────────────────
+
+
+def run_shelf_scan(case: dict[str, Any], r: CaseResult) -> None:
+    """Packs drawn side by side (labels.shelf). `expect`: catalog ids that must be matched;
+    `must_not_match`: ids that must not (a pack that is not on the shelf)."""
+    png = labels.shelf(case["packs"])
+    image = label_scan.LabelImage(mime_type="image/png", data_base64=base64.b64encode(png).decode())
+    res = shelf_scan.scan(image, set())
+    r.answer_calls = _answers("shelf_scan")
+    r.first_try_pass = r.answer_calls >= 1 and _first("shelf_scan") is not None
+    r.source = "model"
+    ids = {i.match.product_id for i in res.items if i.match}
+    r.shown = f"{len(res.items)} packs: " + ", ".join(sorted(ids))
+    missing = set(case.get("expect", [])) - ids
+    extra = set(case.get("must_not_match", [])) & ids
+    r.final_pass = not res.refused and not missing
+    if missing:
+        r.notes.append(f"missed {sorted(missing)}")
+    if extra:
+        r.notes.append(f"matched {sorted(extra)}, which is not on the shelf")
+    printed = {(p.get("brand") or "").lower() for p in case["packs"]}
+    invented = [i.brand for i in res.items if i.brand and i.brand.lower() not in printed]
+    if invented:
+        r.notes.append(f"brands not on the shelf: {invented[:3]}")
 
 
 # ── label scan (label_scan.scan) ───────────────────────────────────────────────────────────
@@ -475,6 +503,7 @@ JOBS: dict[str, Callable[[dict[str, Any], CaseResult], None]] = {
     "explanation": run_explanation,
     "advisor": run_advisor,
     "label_scan": run_label_scan,
+    "shelf_scan": run_shelf_scan,
     "routine_check": run_routine_check,
     "proof_claims": run_proof_claims,
     "retailer_ask": run_retailer_ask,
