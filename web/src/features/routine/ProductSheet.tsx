@@ -21,6 +21,7 @@ import { useChecks, useEvidenceClock } from '../../lib/safety'
 import { withRoutinePairings } from '../../lib/pairing'
 import { useOutcomes } from '../../lib/useOutcomes'
 import { useProductTests, testDay } from './productTests'
+import { FinishCard } from './FinishCard'
 import { LastUsedLine } from './LastUsedLine'
 import { activeLabel, categoryOf, entryName, metaLine, OUTCOME_GLYPH, useOutcomeSessions } from './routineModel'
 import { addDays, scheduleWords, usedOn, weekdayOf, WEEKDAYS } from './schedule'
@@ -395,6 +396,7 @@ function Body({ target, onClose, onAdd, surface }: { target: ProductTarget; onCl
 
       {/* the person's own view, current or stopped; the felt-vs-readings line only beside visible readings */}
       {entry ? <FeelCard ref={feelRef} entry={entry} outcome={inUse ? outcome : null} /> : null}
+      {entry ? <FinishCard entry={entry} /> : null}
 
       {inUse && outcome ? (
         <div className="card flex flex-col gap-1.5 bg-sunken px-5 py-4">

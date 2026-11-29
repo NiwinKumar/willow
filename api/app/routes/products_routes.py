@@ -9,7 +9,7 @@ from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app import (
     advisor,
@@ -200,6 +200,7 @@ def _entry_view(entry_id: str, doc: dict[str, Any]) -> dict[str, Any]:
     view.setdefault("schedule", None)
     view.setdefault("feel", None)
     view.setdefault("feel_history", [])
+    view.setdefault("finish", None)
     view.setdefault("updated_at", view.get("created_at"))
     # a guest's starter routine (app/demo.py): the app offers "Replace with my own"
     view["sample"] = bool(doc.get("sample"))
@@ -415,6 +416,42 @@ def routine_feel(
     if doc is None:
         raise HTTPException(404, {"code": "not_found", "message": "routine entry not found"})
     feel.record(doc, body.verdict, list(body.tags))
+    doc["updated_at"] = datetime.now(UTC)
+    store.routine_set(user.uid, entry_id, doc)
+    return _entry_view(entry_id, doc)
+
+
+class FinishIn(BaseModel):
+    """Three optional questions when a product is stopped or finished (research, Nov 29: people
+    decide whether to buy again from memory). Each is skippable; "would skip" is a fine answer.
+    A reaction is not recorded here: the app links to the reaction sheet instead."""
+
+    model_config = ConfigDict(extra="forbid")
+    worked: Literal["yes", "partly", "no", "not_sure"] | None = None
+    liked: Literal["yes", "ok", "no"] | None = None
+    buy_again: Literal["yes", "not_sure", "skip"] | None = None
+    reasons: list[Literal["price", "finish", "packaging", "ran_out"]] = Field(
+        default_factory=list, max_length=4
+    )
+
+
+@router.put("/routine/{entry_id}/finish")
+def routine_finish(
+    entry_id: str,
+    body: FinishIn,
+    user: AuthUser = Depends(current_user),
+    store: Store = Depends(get_store),
+) -> dict[str, Any]:
+    """The person's private answers on finishing a product; all empty clears them. Self-reported:
+    never part of a measurement, never in the BigQuery export."""
+    _check_entry_id(entry_id)
+    doc = store.routine_get(user.uid, entry_id)
+    if doc is None:
+        raise HTTPException(404, {"code": "not_found", "message": "routine entry not found"})
+    answers = body.model_dump(exclude_none=True)
+    answers["reasons"] = list(dict.fromkeys(body.reasons))
+    empty = not any(answers.get(k) for k in ("worked", "liked", "buy_again", "reasons"))
+    doc["finish"] = None if empty else {**answers, "answered_at": iso(datetime.now(UTC))}
     doc["updated_at"] = datetime.now(UTC)
     store.routine_set(user.uid, entry_id, doc)
     return _entry_view(entry_id, doc)
