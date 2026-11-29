@@ -143,6 +143,25 @@ Projection for production (not measured): 40.8 s per face check-in on the engine
 | 50 | 103 (quota increase) | 82 s | 2.7 min | 2.7 min | 4412 | $0.47 |
 | 100 | 203 (quota increase) | 41 s | 82 s | 82 s | 8824 | $0.47 |
 
+Measured on Cloud Run on 2026-11-29 (n=50, beside the projection above): a temporary `willow-engine-burst`, the live image
+(`engine:da90678`), the same 2 vCPU / 4 GiB / `--concurrency 1` / 300 s / `sa-engine`, min 0, **max 7** (not 8: the 20 vCPU
+quota also holds production's 2 minimum engine instances and the api), 50 face analyses (five demo photos read from the
+bucket) sent at the same instant. Deleted afterwards, with the objects it wrote under `loadtest/`. Run: `api/scripts/loadtest/cloudrun_burst.py`;
+raw rows: `results/2026-11-29-cloudrun-burst50.json`.
+
+| Run (n=50, 7 instances) | Succeeded | End to end p50 / p95 / p99 | Engine s/analysis (p50 / p95) | Wall | Per hour |
+|---|---|---|---|---|---|
+| No retry (as the api calls the engine without the line) | 8/50 | 46.2 / 59.0 / 59.0 s (the 8 that ran) | 28.5 / 37.7 | 59 s | n/a |
+| Refused request asked again every 3 s (the line's behaviour) | 50/50 | 127.8 / 203.5 / 227.5 s | 27.1 / 34.5 | 227.5 s | 791 |
+
+- Cloud Run does not answer 429 when every instance is taken: it answers **500** "The request was aborted after waiting too long for an
+  available instance" after about 10 s (all 42 refusals in the first run). `app/engine.py` reads 429/503/504 as "busy" (retried by the line) and
+  any other 4xx/5xx as an engine failure, so this 500 would be shown as an error, not retried. Not changed here.
+- Autoscaling started 12 new instances within 1 s of the burst; each was ready about 10 s later (19 s for the first, after deploy). Cold starts
+  cost the first wave about 10 s, not the 35 s the api's comment assumes.
+- Engine time per analysis on Cloud Run was 27-28 s (median), under the 40.8 s the projection uses (production logs of real check-ins, including cold and busy instances); with 7 instances 50 people finished in 227 s: 50 x 27.1 s / 7 = 194 s of work plus rounding and the 3 s retry gaps.
+- Cost of this test: about $0.10 at list prices (about 2,000 instance-seconds of 2 vCPU / 4 GiB, request-based billing).
+
 Cost per use, medians of 30 days of production logs at list prices read on 2026-11-28 (idle minimum instances, storage, Firestore and BigQuery not included):
 
 | Unit | US$ | Measured from |
