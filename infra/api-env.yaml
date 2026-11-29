@@ -27,3 +27,7 @@ MODEL_ARMOR_MODE: "log"
 # The engine queue (api/app/engine_gate.py, infra/README.md "Scale"): on in production since Nov 29.
 ENGINE_SLOTS: "3"
 API_THREADS: "100"
+# The durable engine queue (api/app/tasks_queue.py, infra/README.md "Scale"): on since Nov 29.
+ENGINE_QUEUE: "tasks"
+TASKS_URL: "https://willow-api-hrlt7lqdwa-uc.a.run.app/v1/internal/analyze-task"
+TASKS_CONCURRENCY: "8"

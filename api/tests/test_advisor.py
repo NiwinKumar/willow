@@ -293,3 +293,41 @@ def test_demo_journey_chat_is_public_unstored_and_on_a_shared_cap(client, fake, 
     # answered from the demo account's data, never written to its history or the asker's
     assert anon.get("/v1/demo/advisor/history").json()["messages"] == []
     assert client.get("/v1/advisor/history").json()["messages"] == []
+
+
+def test_a_reply_written_in_the_persons_language_is_asked_again_in_english(
+    client, fake, monkeypatch
+):
+    # Nov 29 shopper eval: Wisp answered in Chinese itself, so the English validators read
+    # Chinese. Only an English reply passes; the route translates it afterwards.
+    _fake_model(monkeypatch, [], {})
+    prompts = []
+    replies = iter(
+        [
+            {"message": "这款防晒霜适合你，价格是 499 INR。", "follow_up_suggestions": []},
+            {
+                "message": "This sunscreen suits you, at 499 INR.",
+                "follow_up_suggestions": ["Is it fragrance free?", "它没有香精吗？"],
+            },
+        ]
+    )
+
+    def gen(prompt_id, contents, schema, **kw):
+        prompts.append(contents[-1])
+        return advisor.Reply.model_validate(next(replies))
+
+    monkeypatch.setattr(gemini, "generate_json", gen)
+    out = client.post(
+        "/v1/advisor/chat",
+        json={"messages": [{"role": "user", "text": "Is 499 INR sunscreen OK?"}]},
+    ).json()
+    assert out["message"] == "This sunscreen suits you, at 499 INR."
+    assert out["follow_up_suggestions"] == ["Is it fragrance free?"]  # the Chinese chip dropped
+    assert "not English" not in prompts[0] and "Simplified Chinese, not English" in prompts[1]
+    assert "Always write in English" in advisor.INSTRUCTIONS
+
+
+def test_not_in_english_reads_the_reply_not_the_product_names():
+    assert advisor.not_in_english(["Use CeraVe PM Facial Moisturizing Lotion at night."]) is None
+    assert advisor.not_in_english(["Kamu bisa pakai Somethinc Niacinamide setiap malam"]) == "id"
+    assert advisor.not_in_english(["रात में CeraVe लगाएँ"]) == "hi"
