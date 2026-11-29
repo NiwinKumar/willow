@@ -29,6 +29,11 @@ GEMINI_BUDGET_S = 35.0
 # instead of being cut off with the session left "processing" and the daily analysis spent.
 REQUEST_LIMIT_S = 300.0
 GEMINI_MIN_LEFT_S = 40.0
+# A queued task asks a busy engine again for this long, then answers 503 so the queue tries later.
+QUEUED_ENGINE_WAIT_S = 150.0
+# Engine errors a queued task is tried again for: "internal" is a 500 without the engine's own
+# JSON (Cloud Run's "Server Error" page, seen 10 times in 170 in the 200-at-once burst).
+TRANSIENT_CODES = ("internal", "engine_timeout", "engine_unreachable")
 
 
 class SessionGone(Exception):
@@ -195,8 +200,15 @@ def run(
     session_id: str,
     doc: dict[str, Any],
     started: float | None = None,
+    queued: bool = False,
+    retry_ok: bool = False,
 ) -> dict:
     """Analyze one session whose frames are uploaded and return its updated doc.
+
+    `queued`: run by a Cloud Task (app/tasks_queue.py), so no in-memory line; a busy engine is
+    asked again for a while, then the busy EngineError is raised with the session left "queued".
+    `retry_ok` (a queued task with attempts left): a transient engine failure (a 500 that is not
+    the engine's own JSON, a timeout) is raised the same way, so the queue tries again.
 
     `started` (time.monotonic() when the request began) lets a slow engine run skip Gemini
     rather than outlive the request. Raises engine.EngineError after marking the session failed.
@@ -236,14 +248,22 @@ def run(
     }
     if light_of(doc) == "torch":  # the engine's torch floor on colour bands (app/light.py)
         request["options"]["light"] = "torch"
-    gate = engine_gate.current()
+    gate = None if queued else engine_gate.current()
     try:
-        if gate is None:
+        if queued:
+            _stage(store, uid, session_id, "engine")
+            store.session_update(uid, session_id, {"queue": None})
+            result = engine_gate.call_patiently(
+                lambda: engine.analyze(request), QUEUED_ENGINE_WAIT_S
+            )
+        elif gate is None:
             _stage(store, uid, session_id, "engine")
             result = engine.analyze(request)
         else:
             result = _through_line(gate, store, uid, session_id, doc, request)
     except engine.EngineError as exc:
+        if queued and (exc.busy or (retry_ok and exc.code in TRANSIENT_CODES)):
+            raise  # the queue tries again later; the session is not failed
         log.warning("engine failed for %s/%s: %s %s", uid, session_id, exc.code, exc.message)
         store.session_update(
             uid,

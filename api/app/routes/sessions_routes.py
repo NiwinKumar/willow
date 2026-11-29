@@ -17,6 +17,7 @@ from app import (
     metric_story,
     sessions,
     storage,
+    tasks_queue,
     translate,
     views,
 )
@@ -411,6 +412,20 @@ def analyze_session(
     except analysis.SessionGone as exc:
         raise _not_found() from exc
     except engine_gate.InLine as exc:
+        if _enqueued(store, settings, uid, session_id):
+            # The durable line (app/tasks_queue.py): a Cloud Task measures it even if the person
+            # closes the app. The web reads again and asks again; the claim answers "running".
+            place = (store.session_get(uid, session_id) or {}).get("queue") or {}
+            raise HTTPException(
+                409,
+                {
+                    "code": "conflict",
+                    "message": "In line for the measurement engine; you can close the app.",
+                    "queued": True,
+                    "position": place.get("position"),
+                    "eta_s": place.get("eta_s"),
+                },
+            ) from exc
         # Still in line when this request's wait ran out (app/engine_gate.py): put the session
         # back as it was and say so. The web re-reads and asks again on a 409 conflict, keeping
         # its place (queue_since). Not a failure: no daily analysis spent, nothing marked failed.
@@ -422,6 +437,7 @@ def analyze_session(
             {
                 **(before or {"status": doc["status"], "error": doc.get("error"), "stage": None}),
                 "queue": None,
+                "queued_by": None,
             },
         )
         raise HTTPException(
@@ -457,6 +473,24 @@ def analyze_session(
             log.exception("could not mark %s/%s failed", uid, session_id)
         raise HTTPException(502, {"code": "internal", "message": engine.GENERIC_MESSAGE}) from exc
     return _detail_view(store, uid, session_id, doc)
+
+
+def _enqueued(store: Store, settings: Settings, uid: str, session_id: str) -> bool:
+    """With ENGINE_QUEUE=tasks and no free slot in this instance (the gate's wait is 0 then):
+    queue the analysis as a Cloud Task and show the place. The session stays "processing" (it is
+    claimed), so a second ask only reads it. False (the in-memory line's 409, as before) when the
+    queue is off or the task could not be created."""
+    if not tasks_queue.enabled(settings):
+        return False
+    place = tasks_queue.place(settings, tasks_queue.depth(settings))
+    # shown before the task exists, so the worker's own stage writes always come after it
+    store.session_update(uid, session_id, tasks_queue.queued_fields(place))
+    try:
+        tasks_queue.enqueue(settings, uid, session_id)
+    except tasks_queue.QueueUnavailable:
+        log.warning("could not queue %s/%s; waiting in this instance instead", uid, session_id)
+        return False
+    return True
 
 
 def _detail_view(store: Store, uid: str, session_id: str, doc: dict) -> dict[str, Any]:

@@ -2438,7 +2438,39 @@
         }
       },
       "instances_started": 12,
-      "cost_usd": 0.1
+      "cost_usd": 0.1,
+      "queue_burst": {
+        "tested_on": "2026-11-29",
+        "people": 200,
+        "engine_max_instances": 40,
+        "queue": "Cloud Tasks, 37 dispatches at once, api closed after enqueue",
+        "succeeded": 200,
+        "failed": 0,
+        "queued_then_closed": 197,
+        "queued_closed_and_measured": 197,
+        "wall_s": 328.9,
+        "e2e_s": {
+          "p50": 223.0,
+          "p95": 311.1,
+          "p99": 325.7,
+          "max": 328.9
+        },
+        "per_hour": 2189,
+        "earlier_runs": [
+          {
+            "succeeded": 161,
+            "failed": 10,
+            "never_started": 29,
+            "note": "api at 0 minimum instances: 29 requests refused by Cloud Run; 10 engine 500s not retried"
+          },
+          {
+            "succeeded": 153,
+            "failed": 3,
+            "never_started": 44,
+            "note": "44 waited in the instance line then were dropped when the client closed; fixed"
+          }
+        ]
+      }
     }
   },
   "why": {

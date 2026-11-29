@@ -144,6 +144,22 @@ class Gate:
             self._release(took)
 
 
+def call_patiently[T](fn: Callable[[], T], budget_s: float) -> T:
+    """fn() with no line of its own, for a queued task (app/tasks_queue.py): the Cloud Tasks queue
+    already limits how many run at once. An engine busy everywhere is asked again every
+    BUSY_RETRY_S for up to budget_s, then the EngineError (busy) is raised for the caller to
+    answer so the task is tried again later."""
+    deadline = time.monotonic() + budget_s
+    while True:
+        try:
+            return fn()
+        except EngineError as exc:
+            if not exc.busy or time.monotonic() + BUSY_RETRY_S > deadline:
+                raise
+            log.info("engine busy everywhere; asking again in %s s", BUSY_RETRY_S)
+            time.sleep(BUSY_RETRY_S)
+
+
 def _env_number(name: str, default: float) -> float:
     raw = os.environ.get(name, "").strip()
     try:
@@ -166,9 +182,12 @@ def current() -> Gate | None:
         return None
     with _gate_lock:
         if _gate is None or _gate.slots != slots:
+            # ENGINE_QUEUE=tasks: no waiting in memory; a request without a free slot goes to the
+            # Cloud Tasks queue instead (app/tasks_queue.py), decided under the gate's lock.
+            wait = 0.0 if os.environ.get("ENGINE_QUEUE") == "tasks" else None
             _gate = Gate(
                 slots,
-                _env_number("ENGINE_QUEUE_WAIT_S", DEFAULT_WAIT_S),
+                wait if wait is not None else _env_number("ENGINE_QUEUE_WAIT_S", DEFAULT_WAIT_S),
                 _env_number("ENGINE_EXPECTED_S", DEFAULT_EXPECTED_S),
             )
         return _gate
