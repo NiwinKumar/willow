@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { statusOf } from '../range'
 import { sectionPath, useRetailState } from '../state'
 import type { ProductRow } from '../types'
-import { HEADLINE_MIN_N } from '../ranking'
+import { HEADLINE_MIN_N, RANK_NOTE, RANK_NOTE_TITLE } from '../ranking'
 import { ErrorState, int, pct, pts, TierDot } from '../ui'
 import { proofRows } from './dashboard'
 
@@ -54,6 +54,9 @@ export function ProofPanel({ rows, mix, scopeWord, weeks, brand, className = '',
         <ErrorState compact title="Products couldn’t load" body="No figures are shown rather than none." onRetry={onRetry} />
       ) : shown.length ? (
         <>
+          <p className="m-0 px-5 pb-1 text-proof-label text-ink-2">
+            <span title={RANK_NOTE_TITLE}>{RANK_NOTE}</span>
+          </p>
           <p className="m-0 flex flex-wrap items-center gap-x-4 gap-y-1 px-5 pb-3 text-proof-small text-ink-2">
             <span>Visible change by week {weeks}:</span>
             <span className="inline-flex items-center gap-1.5">
