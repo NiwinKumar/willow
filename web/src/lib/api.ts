@@ -339,6 +339,8 @@ export type AdvisorReply = {
 }
 
 /** One paid action's count today (GET /v1/me/usage); caps reset at UTC midnight (`resets_at`). */
+  /** Up to 3 links under an ingredient answer, each from Google Search grounding on an allowlisted site (api grounding.py). */
+  sources?: { title: string; url: string }[]
 export type UsageCount = { used: number; cap: number; remaining: number; resets_at: string }
 export type Usage = { advisor: UsageCount; routine_check: UsageCount; label_scan: UsageCount; retailer_ask?: UsageCount }
 
@@ -667,6 +669,9 @@ export const api = {
   reminderIcs: async (token: string): Promise<Blob> => {
     const res = await fetch(`${API_URL}/v1/me/reminder.ics`, { headers: { Authorization: `Bearer ${token}`, ...(DEV_UID ? { 'X-Dev-Uid': DEV_UID } : {}) } })
     if (!res.ok) throw new ApiError(res.status, 'calendar file unavailable')
+  /** The judge tour's "Try it on yourself": a session for the judge's own selfies (3 for the normal range, then 1); upload, then analyze. Never sent to Gemini. */
+  noiseTry: (token: string, part: 'baseline' | 'later', contentTypes: string[]) =>
+    request<{ session_id: string; upload_urls: UploadTarget[] }>(token, '/v1/demo/noise-try', { method: 'POST', ...json({ part, content_types: contentTypes }) }, LONG_TIMEOUT_MS),
     return res.blob()
   },
   /** enabled false: the api has no VAPID keys, so reminders are by calendar only. */

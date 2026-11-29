@@ -47,8 +47,16 @@ SAMPLE_COUNTS_NOT_COMPARED = (
 )
 
 
+# "Try it on yourself" (the judge tour's noise demo): a judge's own selfies run as a sample-style
+# series under a baseline key of their own, so they never touch Mei's sample baseline or the
+# person's own, and with `no_ai` set no photo or crop is sent to Gemini.
+TRY_PERSON = "try"
+
+
 def baseline_key(doc: dict[str, Any]) -> str:
     k = baselines.key(doc["site"], doc["capture_mode"], light_of(doc))
+    if sample_person(doc.get("sample_id")) == TRY_PERSON:
+        return f"{k}__{TRY_PERSON}"
     return f"{k}{SAMPLE_SUFFIX}" if doc.get("sample_id") else k
 
 
@@ -268,7 +276,7 @@ def run(
         # and meanwhile the small WebP of the engine's preview the pages show. All within one
         # deadline; the pool is not waited for past it (late calls finish on their own).
         context = explain_context(store, uid, doc, current, session_id, result)
-        budget = gemini_budget(started)
+        budget = 0.0 if doc.get("no_ai") else gemini_budget(started)
         deadline = time.monotonic() + budget
         pool = ThreadPoolExecutor(max_workers=3)
         try:
@@ -282,7 +290,8 @@ def run(
                 )
                 details = _within(labelled, deadline, dict, "spot labels")
             else:
-                log.warning("%s/%s: too close to the request limit, no Gemini", uid, session_id)
+                if not doc.get("no_ai"):
+                    log.warning("%s/%s: too close to the request limit, no Gemini", uid, session_id)
                 explanation, source = explain.fallback(result, context)
             # best effort (the page falls back to the JPEG), but usually done by now
             _within(published, max(deadline, time.monotonic() + 5), lambda: None, "preview")

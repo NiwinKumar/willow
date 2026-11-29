@@ -417,3 +417,58 @@ def test_a_new_guest_starts_with_the_starter_check_ins_and_routine(client, fake,
     # once is enough: a second call (another tab) adds nothing
     assert client.post("/v1/demo/guest-setup").json() == {"routine_added": 0, "sessions_added": 0}
     assert len(fake.store.sessions_list("u_test")) == 1
+
+
+def _try(client, fake, part, n):
+    res = client.post(
+        "/v1/demo/noise-try", json={"part": part, "content_types": ["image/jpeg"] * n}
+    )
+    assert res.status_code == 200, res.text
+    body = res.json()
+    for target in body["upload_urls"]:
+        fake.put(storage.name_from_uri(target["object_uri"]))
+    return body["session_id"]
+
+
+def test_noise_try_runs_three_then_one_under_its_own_baseline_and_never_reaches_gemini(
+    client, fake, monkeypatch
+):
+    from app import explain, labeller
+
+    def no_gemini(*a, **k):
+        raise AssertionError("the try's photos must never reach Gemini")
+
+    monkeypatch.setattr(explain, "generate", no_gemini)
+    monkeypatch.setattr(labeller, "label_candidates", no_gemini)
+    # the later photo has nothing to be compared with yet
+    early = client.post(
+        "/v1/demo/noise-try", json={"part": "later", "content_types": ["image/jpeg"]}
+    )
+    assert early.status_code == 409
+    first = _try(client, fake, "baseline", 3)
+    base = client.post(f"/v1/sessions/{first}/analyze").json()
+    assert base["session"]["is_baseline"] is True
+    later = _try(client, fake, "later", 1)
+    view = client.post(f"/v1/sessions/{later}/analyze").json()
+    assert view["session"]["baseline"]["session_id"] == first
+    assert view["session"]["is_baseline"] is False
+    # its own key: not the person's own baseline, not Mei's sample baseline
+    assert fake.store.baseline_get("u_test", "face_full__uncalibrated__try")["session_id"] == first
+    assert fake.store.baseline_get("u_test", "face_full__uncalibrated") is None
+    assert fake.store.baseline_get("u_test", "face_full__uncalibrated__sample") is None
+
+
+def test_noise_try_starting_over_drops_the_earlier_normal_range(client, fake):
+    first = _try(client, fake, "baseline", 3)
+    client.post(f"/v1/sessions/{first}/analyze")
+    again = _try(client, fake, "baseline", 3)
+    assert fake.store.baseline_get("u_test", "face_full__uncalibrated__try") is None
+    assert client.post(f"/v1/sessions/{again}/analyze").json()["session"]["is_baseline"] is True
+
+
+def test_noise_try_refuses_the_wrong_number_or_kind_of_photo(client, fake):
+    for body in (
+        {"part": "baseline", "content_types": ["image/jpeg"]},
+        {"part": "later", "content_types": ["image/png"]},
+    ):
+        assert client.post("/v1/demo/noise-try", json=body).status_code == 422
