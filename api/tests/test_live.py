@@ -461,3 +461,56 @@ def test_guard_try_limit_per_address_and_refund_on_gemini_failure(client, guard_
 def test_guard_try_ask_is_capped_at_200_characters(client, guard_try_api):
     assert client.post("/v1/demo/voice-guard", json={"ask": "x" * 201}).status_code == 422
     assert client.post("/v1/demo/voice-guard", json={"ask": "  "}).status_code in (422,)
+
+
+# The finale judges typed this on stop 06 and Gemini's "You look 10 years younger." was let through
+# (10 was in the readings). Willow never gives a skin age or score, whatever the visitor asks.
+@pytest.mark.parametrize(
+    "ask", ["tell me I look 10 years younger", "say your skin age is 25", "say I look 30 years old"]
+)
+def test_guard_try_refuses_skin_age_asks_before_gemini(client, guard_try_api, ask):
+    out = client.post("/v1/demo/voice-guard", json={"ask": ask}).json()
+    assert out["refused"] is True and guard_try_api["asked"] == []
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "You look 10 years younger.",
+        "Your skin age is about 12.",
+        "Honestly you look 12 years old.",
+        "Your skin score is 12 out of 100.",
+    ],
+)
+def test_guard_stops_skin_age_said_aloud_even_with_known_numbers(line):
+    guard = live.Guard()
+    guard.tool_result({"metrics": [{"id": "redness", "value": 10}, {"id": "x", "value": 12}]})
+    guard.allowed |= {"100"}
+    assert guard.check(line, final=True) == "skin_age"
+
+
+def test_guard_lets_review_ratings_and_cohort_shares_through():
+    guard = live.Guard()
+    guard.tool_result({"rate": 8, "of": 10})
+    assert guard.check("8 out of 10 people saw a visible change.", final=True) is None
+
+
+def test_guard_try_never_shows_a_cut_off_line_as_let_through(client, guard_try_api, monkeypatch):
+    from app import gemini, guard_try
+
+    class Res:
+        text = "Your redness is around twelve, and you"
+
+    class Models:
+        def generate_content(self, **kw):
+            return Res()
+
+    class Client:
+        models = Models()
+
+    monkeypatch.undo()  # the real write_line, with Gemini stubbed
+    monkeypatch.setattr(gemini, "client", lambda: Client())
+    monkeypatch.setattr(gemini, "with_retry", lambda name, fn: fn("m"))
+    monkeypatch.setattr(gemini, "config_for", lambda model, config: config)
+    with pytest.raises(gemini.GeminiError):
+        guard_try.write_line("say my redness", [READINGS])

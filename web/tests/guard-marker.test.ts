@@ -8,6 +8,7 @@ import { JUDGE_STOPS } from '../src/lib/judge.ts'
 test('a stopped number is named in plain words', () => {
   assert.equal(guardMarker('number', '40'), 'Stopped and corrected: 40 isn’t in your readings')
   assert.match(guardMarker('number', null), /that number isn’t in your readings/)
+  assert.match(guardMarker('skin_age'), /never gives a skin age or a skin score/)
   assert.match(guardMarker('comparison'), /Stopped and corrected/)
   assert.match(guardMarker('wording'), /Stopped and corrected/)
   assert.equal(guardMarker(undefined), 'Stopped and corrected')
