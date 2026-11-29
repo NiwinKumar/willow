@@ -102,7 +102,7 @@ again every 3 s within the same wait. Nothing is marked failed and no daily anal
 Limits, said plainly: the line lives in each api instance's memory and inside the person's request, so the order is
 oldest-first per instance (roughly fair across 3 instances), and someone who closes the app while in line leaves the
 check-in unmeasured (photos kept, status back to `uploading`). The durable queue below (Cloud Tasks) removes both;
-it is built and measured (Nov 29) but **off in production** until `ENGINE_QUEUE=tasks` is deployed.
+it is built, measured (Nov 29) and **on in production** since Nov 29 (`ENGINE_QUEUE=tasks`).
 The check-in screen does not yet word the `queued` stage ("In line, about N s"); it shows its generic engine line.
 
 Load test (`api/scripts/loadtest/`; photos: the bucket's `demo/samples/mei_face_week1` and `mei_cheek_week1`, copied
