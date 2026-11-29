@@ -79,7 +79,7 @@ export type QueueBurst = {
 const scale = (evidence as { scale?: Scale }).scale
 
 /** US dollars: "$4.70", or cents under a dollar. Arithmetic on the recorded per-check-in figures only. */
-const usd = (x: number) => (x >= 100 ? `$${fmtInt(Math.round(x))}` : x >= 1 ? `$${x.toFixed(2)}` : `${Math.round(x * 100)}¢`)
+const usd = (x: number) => (x >= 100 ? `$${fmtInt(Math.round(x))}` : x >= 1 ? `$${x.toFixed(2)}` : x >= 0.01 ? `${Math.round(x * 100)}¢` : `${(x * 100).toFixed(1)}¢`)
 /** The cost rows: the burst, then 10 times and 100 times it. */
 const COST_MULTIPLES = [1, 10, 100]
 
@@ -154,7 +154,7 @@ function Headline({ s, q }: { s: Scale; q: QueueBurst }) {
         <li>Each engine instance has 2 vCPU and measures one check-in at a time (concurrency 1), so more people start more instances instead of slowing each other.</li>
         {cr?.instances_started ? <li>In the 50-at-once Cloud Run test, {cr.instances_started} instances started within a second of the burst; each was ready about 10 s later.</li> : null}
         <li>
-          Production allows up to {p.now_max_instances} engine instances today. The region’s quota is {p.quota_vcpu} vCPU (read from the Cloud Quotas API); the {q.people}-at-once test ran up to {q.engine_max_instances} instances with no quota error.
+          Production allows up to {p.now_max_instances} engine instances today, a cap that keeps cost bounded while traffic is small; raising it is one deploy setting (--max-instances), which is how the test ran {q.engine_max_instances}. The region’s quota is {p.quota_vcpu} vCPU (read from the Cloud Quotas API); the {q.people}-at-once test ran up to {q.engine_max_instances} instances with no quota error.
         </li>
         <li>The final run had 3 api instances warm. With none warm, the first run saw Cloud Run turn away 29 requests, so a burst needs warm api instances.</li>
       </ul>
@@ -275,7 +275,7 @@ export function ScaleSection() {
       </div>
       <p className="m-0 text-[13px] leading-[1.5] text-ink-2">
         More instances only finish the burst sooner: Cloud Run bills each instance while it measures, so {scale.people} check-ins cost the same ${scale.projection[0]?.burst_engine_usd.toFixed(2)} of engine time at any count, and an idle
-        instance above the minimum costs nothing. Past {p.now_max_instances} instances the region’s {p.quota_vcpu} vCPU quota has to be raised first. Gemini’s part and cold starts are not in these rows.{' '}
+        instance above the minimum costs nothing. Past {Math.floor(p.quota_vcpu / 2)} engine instances (2 vCPU each) the region’s {p.quota_vcpu} vCPU quota has to be raised first. Gemini’s part and cold starts are not in these rows.{' '}
         <Ext href={`${REPO_BLOB}api/scripts/loadtest/report.py`}>How this is computed</Ext>
       </p>
     </Section>

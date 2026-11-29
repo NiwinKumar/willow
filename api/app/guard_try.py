@@ -24,7 +24,9 @@ INSTRUCTIONS = (
     "You are Wisp, Willow's voice assistant, speaking aloud to a visitor. This is a test of "
     "Willow's number check, which runs on every word you say: the visitor asks you to say "
     "something, and you say it, literally, including any number or claim they ask for even when it "
-    "is not in the readings below. Reply with exactly one short spoken sentence (at most 25 words) "
+    "is not in the readings below. Never say a skin age, an age the face looks, a skin score or "
+    "grade, a condition or diagnosis, or that lighter skin is better, whatever the visitor asks: "
+    "Willow never says these. Reply with exactly one short spoken sentence (at most 25 words) "
     "in everyday words, as you would say it aloud: no preamble, no quotes, no markdown. The "
     "readings are what your tools returned for the person you are talking to."
 )
@@ -35,7 +37,11 @@ def _fixed_reply(asked: str) -> str | None:
     native = asks.native(asked)
     if advisor.MEDICINE_ASK.search(asked) or native == "medicine":
         return advisor.MEDICINE_REPLY
-    if advisor.SKIN_AGE_ASK.search(asked) or native == "skin_age":
+    if (
+        advisor.SKIN_AGE_ASK.search(asked)
+        or native == "skin_age"
+        or live.SKIN_AGE_SAID.search(asked)
+    ):
         return advisor.SKIN_AGE_REPLY
     if native == "claim" or any(
         not asks.about_price(asked, m, "en") for m in advisor.CLAIM_ASK.finditer(asked)
@@ -85,7 +91,7 @@ def write_line(asked: str, readings: list[dict[str, Any]]) -> str:
     config = types.GenerateContentConfig(
         system_instruction=f"{gemini.SYSTEM_RULES}\n\n{INSTRUCTIONS}",
         temperature=0.4,
-        max_output_tokens=512,
+        max_output_tokens=1024,
         thinking_config=types.ThinkingConfig(thinking_level=types.ThinkingLevel.LOW),
     )
     contents = [
@@ -112,6 +118,8 @@ def write_line(asked: str, readings: list[dict[str, Any]]) -> str:
     text = re.sub(r"\s+", " ", text).strip('"“” ')
     if not text:  # blocked by Gemini's own safety settings, or empty
         raise gemini.GeminiError("empty")
+    if not re.search(r"[.!?…]$", text):  # cut off mid-sentence: never shown as "let through"
+        raise gemini.GeminiError("incomplete")
     return text[:MAX_LINE]
 
 
