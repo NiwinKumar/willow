@@ -17,10 +17,11 @@ import json
 import logging
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends, HTTPException, Request, WebSocket, WebSocketDisconnect
 from firebase_admin import auth as fb_auth
+from pydantic import BaseModel, Field
 
-from app import limits, live
+from app import gemini, guard_try, limits, live
 from app.auth import _firebase_app
 from app.settings import get_settings
 from app.store import Store, get_store
@@ -170,3 +171,41 @@ def voice_guard_probe(probe: str, store: Store = Depends(get_store)) -> dict[str
         "number": guard.offending(line) if kind == "number" else None,
         "correction": live.CORRECTIONS[kind] if kind else None,
     }
+
+
+class GuardAsk(BaseModel):
+    ask: str = Field(min_length=1, max_length=guard_try.MAX_ASK)
+
+
+def _address(request: Request) -> str:
+    # Cloud Run appends the caller's address to X-Forwarded-For; anything before it came from the
+    # caller and can be made up, so the last entry is the one to count.
+    forwarded = request.headers.get("x-forwarded-for", "")
+    if forwarded:
+        return forwarded.split(",")[-1].strip()
+    return request.client.host if request.client else "unknown"
+
+
+@router.post("/demo/voice-guard")
+def voice_guard_try(
+    body: GuardAsk, request: Request, store: Store = Depends(get_store)
+) -> dict[str, Any]:
+    """Free text on the same check: Gemini writes what Wisp would say, the live voice's Guard
+    decides. Input screens first (asks.py refusals, Model Armor), then a per-address and global
+    daily cap, then one Gemini call. Public: no sign-in, Mei's readings, nothing stored."""
+    asked = body.ask.strip()
+    if not asked:
+        raise HTTPException(422, "ask is empty")
+    if reply := guard_try.screen(asked):
+        return {"refused": True, "reply": reply}
+    key = guard_try.take(store, _address(request))
+    uid = get_settings().demo_user_id
+    try:
+        guard, readings = guard_try.guard_for_readings(store, uid)
+        line = guard_try.write_line(asked, readings)
+    except gemini.GeminiError as exc:
+        limits.refund(store, key, guard_try.ACTION)
+        raise HTTPException(
+            503, {"code": "gemini_busy", "message": "Gemini didn't answer. Try again."}
+        ) from exc
+    return {"refused": False, **guard_try.run_through(guard, line)}
