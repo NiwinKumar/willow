@@ -9,10 +9,12 @@ import { goalLabel, skinLabel } from './promote.ts'
 
 /** The claim channels in picker order; Product page is the default (the api's too). */
 export const CHANNELS: { value: RetailerClaimChannel; label: string }[] = [
-  { value: 'pack', label: 'Pack' },
   { value: 'pdp', label: 'Product page' },
+  { value: 'social', label: 'Social post' },
+  { value: 'email', label: 'Email' },
+  { value: 'shelf', label: 'Shelf talker' },
+  { value: 'pack', label: 'Pack' },
   { value: 'listing', label: 'Retailer listing' },
-  { value: 'social', label: 'Social' },
 ]
 export const DEFAULT_CHANNEL: RetailerClaimChannel = 'pdp'
 export const channelOf = (v: string | null | undefined): RetailerClaimChannel => CHANNELS.find((c) => c.value === v)?.value ?? DEFAULT_CHANNEL

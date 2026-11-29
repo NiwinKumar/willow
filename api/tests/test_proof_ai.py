@@ -37,80 +37,114 @@ def test_sources_are_the_evidence_then_one_labelled_self_reported_line():
     assert "said" in said[0]["text"] and "self-reported" in said[0]["text"]
 
 
-def test_a_draft_must_cite_quote_and_word_its_sources_honestly():
+def _by_id(working=0.6):
     view = _view()
-    view = {**view, "feel": {**view["feel"], "working": 0.6}}
-    by_id = {s["id"]: s for s in proof_ai.sources(view)}
-    eff = by_id["efficacy"]["text"]
-    n = eff.split("Measured in ")[1].split(" ")[0]
-    pct = eff.split(": ")[1].split("%")[0]
-    base, base_n = eff.split("against ")[1].split("% of ")[0], eff.split("% of ")[1].split(" ")[0]
-    versus = f", against {base}% of {base_n} people with the same goals who do not use it."
-    good = proof_ai.Draft(
-        text=f"{pct}% of {n} Willow users had a visible change by week 8{versus}",
-        sources=["efficacy"],
+    feel = {**view["feel"], "working": working}
+    return {s["id"]: s for s in proof_ai.sources({**view, "feel": feel})}
+
+
+def _rate(sid):
+    """A statement's n, rate, comparison rate and comparison n, and a draft-ready rate phrase."""
+    n, r, b, bn = proof_ai.COMPARED.search(_by_id()[sid]["text"]).groups()
+    return (
+        n,
+        f"{r}% of {n} Willow users saw a visible change by week 8, against {b}% of {bn} "
+        "people with the same goals not using it",
     )
-    assert proof_ai._draft_problem(good, by_id, 320) is None
 
-    def problem(text, sources=("efficacy",), limit=320):
-        return proof_ai._draft_problem(
-            proof_ai.Draft(text=text, sources=list(sources)), by_id, limit
-        )
 
-    # a rate is never quoted without the comparison group's rate and both group sizes
-    alone = f"{pct}% of {n} Willow users had a visible change by week 8."
-    assert "comparison" in problem(alone)
-    assert "comparison" in problem(f"{alone[:-1]}, against {base}% of people not using it.")
-    assert problem("Willow users saw a visible change that held to week 8.") is None
-    assert "unknown" in problem("Loved by many.", sources=())
-    assert "unknown" in problem("Loved by many.", sources=("made_up",))
-    assert "number" in problem(f"{pct}% of 1000 Willow users had a visible change.")
-    assert "overclaim" in problem(f"Clinically proven: {pct}% of {n} users.")
-    assert "overclaim" in problem(f"Works for everyone: {pct}% of {n} users.")
-    assert "overclaim" in problem(f"In our study, {pct}% of {n} users had a visible change.")
-    assert "too long" in problem(good.text, limit=20)
+def _check(text, sources=("efficacy",), limit=320, channel="pdp", subject=None):
+    d = proof_ai.Draft(text=text, sources=list(sources), subject=subject)
+    return proof_ai.check_draft(d, _by_id(), limit, channel)
 
-    said = by_id["perception"]["text"]
+
+def test_a_draft_passes_only_with_its_rate_its_comparator_and_honest_words():
+    n, rate = _rate("efficacy")
+    assert int(n) >= proof_ai.SUPERLATIVE_MIN_N
+    good = f"Visibly brighter, and it holds: {rate}."
+    why, checks = _check(good)
+    assert why is None
+    assert checks[0].startswith("Numbers in the evidence (") and n in checks[0]
+    assert "Rate with its comparison group" in checks
+
+    def problem(text, **k):
+        return _check(text, **k)[0]
+
+    # every number in the evidence; a rate always with its comparator
+    assert "number" in problem(f"{rate}, in 1000 people.")
+    assert "comparison" in problem(f"{rate.split(', against')[0]}.")
+    assert "comparison" in problem("Willow users saw a visible change that held to week 8.")
+    assert "unknown" in problem(good, sources=("made_up",))
+    # no clinical claim the evidence does not make, no medical words, no superlatives
+    assert "clinical" in problem(f"Clinically proven: {rate}.")
+    assert "clinical" in problem(f"In our study, {rate}.")
+    assert "medical" in problem(f"Clears acne: {rate}.")
+    assert "overclaim" in problem(f"Works for everyone: {rate}.")
+    assert "superlative" in problem(f"Our best serum: {rate}.")
+    # a comparison word needs 30+ users behind it
+    assert problem(f"Outperforms doing nothing: {rate}.") is None
+    small = next(
+        s["id"]
+        for s in _by_id().values()
+        if (m := proof_ai.COMPARED.search(s["text"])) and int(m.group(1)) < 30
+    )
+    assert "30" in problem(f"Outperforms: {_rate(small)[1]}.", sources=(small,))
+    # the statement itself (the juror's "near-verbatim copies") is not copy
+    statement = _by_id()["efficacy"]["text"].replace(" Simulated cohort.", "")
+    assert "copies" in problem(statement)
+    assert "too long" in problem(good, limit=40)
+    # email: a subject line, checked with the preview
+    assert "subject" in problem(good, channel="email", limit=200)
+    assert problem(good, channel="email", limit=200, subject=f"Seen in {n} people") is None
+    assert "number" in problem(good, channel="email", limit=200, subject="7 days to glow")
+
+
+def test_self_reported_lines_stay_what_people_said():
+    said = _by_id()["perception"]["text"]
     share, people = said.split(", ")[1].split("% of ")[0], said.split("% of ")[1].split(" ")[0]
-    plain = f"{share}% of {people} Willow users found it working."
-    assert "measurement" in problem(plain, sources=("perception",))
-    ok = f"{share}% of {people} Willow users said it is working for them."
-    assert problem(ok, sources=("perception",)) is None
-    mixed = (
-        f"{share}% of {people} users said it works and {pct}% of {n} had a visible change{versus}"
-    )
-    assert "mixes" in problem(mixed, sources=("perception", "efficacy"))
-    measured = f"{pct}% of {n} Willow users had a visible change{versus}"
-    apart = f"{measured} {share}% of {people} said it works."
-    assert problem(apart, sources=("perception", "efficacy")) is None
+    both = ("efficacy", "perception")
+
+    def problem(text, sources=both):
+        return _check(text, sources=sources)[0]
+
+    measured = f"{_rate('efficacy')[1]}."
+    assert "measurement" in problem(f"{measured} {share}% of {people} found it working.")
+    assert problem(f"{measured} And {share}% of {people} said it is working for them.") is None
+    mixed = f"{share}% of {people} said it works and {_rate('efficacy')[1]}."
+    assert "mixes" in problem(mixed)
 
 
-def test_claims_keep_only_checked_drafts_and_fall_back_to_the_statements(
-    client, fake, proof, monkeypatch
-):
+def test_claims_reject_with_reasons_retry_once_then_drop(client, fake, proof, monkeypatch):
     pid = _rows("proven")[0]["product_id"]
     src = {s["id"]: s for s in proof_ai.sources(_view())}
-    statement = src["retention"]["text"]
-    replies = iter(
-        [
-            proof_ai.Drafts(
+    good = proof_ai.Draft(text=f"Visibly brighter: {_rate('efficacy')[1]}.", sources=["efficacy"])
+    asked = []
+
+    def reply(*a, **k):
+        asked.append(a[1])
+        if len(asked) == 1:
+            return proof_ai.Drafts(
                 drafts=[
+                    good,
                     proof_ai.Draft(text="Clinically proven results.", sources=["efficacy"]),
-                    proof_ai.Draft(text="Results in 3 days.", sources=["speed"]),
-                    proof_ai.Draft(
-                        text=statement.replace(" Simulated cohort.", ""), sources=["retention"]
-                    ),
                 ]
             )
-        ]
-    )
-    monkeypatch.setattr(gemini, "generate_json", lambda *a, **k: next(replies))
-    res = client.post(f"/v1/retailer/products/{pid}/claims", json={"channel": "pdp"})
+        return proof_ai.Drafts(
+            drafts=[proof_ai.Draft(text="The best serum.", sources=["efficacy"])]
+        )
+
+    monkeypatch.setattr(gemini, "generate_json", reply)
+    res = client.post(f"/v1/retailer/products/{pid}/claims", json={"channel": "social"})
     assert res.status_code == 200, res.text
     body = res.json()
-    assert body["source"] == "gemini" and len(body["drafts"]) == 1
-    assert body["drafts"][0]["sources"] == ["retention"]
-    assert body["caveat"] and body["blocked"] is None
+    assert body["source"] == "gemini" and [d["text"] for d in body["drafts"]] == [good.text]
+    assert body["drafts"][0]["checks"] and body["drafts"][0]["subject"] is None
+    # rejected with the reason, sent back once with it, and the second failure dropped
+    assert len(asked) == 2 and "clinical claim" in asked[1][1]
+    assert [(r["round"], r["why"]) for r in body["rejected"]] == [
+        (1, "a clinical claim the evidence does not make"),
+        (2, "a superlative the evidence does not support"),
+    ]
 
     monkeypatch.setattr(gemini, "generate_json", _offline)
     day = datetime.now(UTC).date().isoformat()
@@ -128,6 +162,76 @@ def test_claims_keep_only_checked_drafts_and_fall_back_to_the_statements(
         == 422
     )
     assert client.post("/v1/retailer/products/nope/claims", json={}).status_code == 404
+
+
+def _said_facts():
+    by_id = {f["id"]: f for f in proof_ai.said_facts(_view())}
+    v = by_id["verdict"]["text"]
+    share, n = v.split(", ")[1].split("% of ")[0], v.split("% of ")[1].split(" ")[0]
+    tag = next(f for f in by_id.values() if f["id"].startswith("tag_"))
+    k = tag["text"].split(" of ")[0]
+    m = by_id["measured"]["text"].split(": ")[1].split(" users")[0]  # "73% of 62"
+    return by_id, share, n, tag["id"], k, m
+
+
+def test_said_lines_quote_only_their_facts_with_a_count():
+    by_id, share, n, tag, k, m = _said_facts()
+    assert float(share) > 50 and int(k) * 2 < int(n)
+
+    def problem(text, facts):
+        return proof_ai.check_said(proof_ai.SaidLine(text=text, facts=list(facts)), by_id)
+
+    assert problem(f"Most say it is working for them ({share}% of {n})", ["verdict"]) is None
+    assert problem(f"Some say it looks good ({k} of {n})", [tag]) is None
+    assert problem(f"Measured: {m} had a visible change by week 8", ["measured"]) is None
+    assert "number" in problem(f"Most say it is working (99% of {n})", ["verdict"])
+    assert "count" in problem("Most say it is working for them", ["verdict"])
+    assert "most" in problem(f"Most say they like it ({k} of {n})", [tag])
+    assert "measurement" in problem(f"A visible change measured in {k} of {n}", [tag])
+    assert "said" in problem(f"Users say it changed skin ({m})", ["measured"])
+    mixed = f"Said working ({share}% of {n}), measured ({m})"
+    assert "mixes" in problem(mixed, ["verdict", "measured"])
+    assert "unknown" in problem(f"Most say it works ({share}% of {n})", ["nope"])
+
+
+def test_said_is_cached_per_product_and_data_version(proof, monkeypatch):
+    monkeypatch.setattr(proof_ai, "_said_cache", {})
+    view = _view()
+    _, share, n, tag, k, _ = _said_facts()
+    calls = []
+
+    def reply(*a, **kw):
+        calls.append(1)
+        return proof_ai.SaidLines(
+            lines=[
+                proof_ai.SaidLine(
+                    text=f"Most say it is working ({share}% of {n})", facts=["verdict"]
+                ),
+                proof_ai.SaidLine(text=f"Some say it looks good ({k} of {n})", facts=[tag]),
+                proof_ai.SaidLine(text="Loved by 100% of users", facts=["verdict"]),
+            ]
+        )
+
+    monkeypatch.setattr(gemini, "generate_json", reply)
+    out = proof_ai.said(view)
+    assert out["source"] == "gemini" and [x["kind"] for x in out["lines"]] == ["said", "said"]
+    assert out["cohort"]["kind"] == "simulated" and str(out["n"]) == n
+    assert proof_ai.said(view) is out and len(calls) == 1  # same data: from the cache
+    proof_ai.said({**view, "feel": {**view["feel"], "unsure": 0.5}})
+    assert len(calls) == 2  # new answers are a new data version
+    # Gemini down: no lines (the page hides the block); nothing said: no call at all
+    monkeypatch.setattr(gemini, "generate_json", _offline)
+    assert proof_ai.said({**view, "feel": {**view["feel"], "unsure": 0.4}})["lines"] == []
+    assert proof_ai.said({**view, "feel": None})["source"] == "none"
+
+
+def test_said_endpoint(client, proof, monkeypatch):
+    monkeypatch.setattr(proof_ai, "_said_cache", {})
+    monkeypatch.setattr(gemini, "generate_json", _offline)
+    pid = _rows("proven")[0]["product_id"]
+    res = client.get(f"/v1/retailer/products/{pid}/said")
+    assert res.status_code == 200 and res.json()["lines"] == []
+    assert client.get("/v1/retailer/products/nope/said").status_code == 404
 
 
 def _offline(*a, **k):
