@@ -95,11 +95,16 @@ def depth(settings: Settings) -> int | None:
         return None
 
 
-def place(settings: Settings, ahead: int | None) -> dict[str, int]:
-    """The place shown: the tasks ahead (+1), and whole rounds of the queue's concurrency."""
+def place(settings: Settings, ahead: int | None) -> dict[str, int | bool]:
+    """The place shown: the tasks ahead (+1), and whole rounds of the queue's concurrency.
+    `durable`: the queue holds the place, so the person can close the app (web checkin/queue.ts)."""
     position = (ahead or 0) + 1
     rounds = -(-position // max(1, settings.tasks_concurrency))
-    return {"position": position, "eta_s": round(rounds * engine_gate.DEFAULT_EXPECTED_S)}
+    return {
+        "position": position,
+        "eta_s": round(rounds * engine_gate.DEFAULT_EXPECTED_S),
+        "durable": True,
+    }
 
 
 def enqueue(settings: Settings, uid: str, session_id: str) -> None:
@@ -225,7 +230,7 @@ def run_task(
     return {"ok": True}
 
 
-def queued_fields(position: dict[str, int]) -> dict[str, Any]:
+def queued_fields(position: dict[str, int | bool]) -> dict[str, Any]:
     """What the session shows while its task waits."""
     return {
         "stage": "queued",

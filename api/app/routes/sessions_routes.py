@@ -424,6 +424,7 @@ def analyze_session(
                     "queued": True,
                     "position": place.get("position"),
                     "eta_s": place.get("eta_s"),
+                    "durable": True,
                 },
             ) from exc
         # Still in line when this request's wait ran out (app/engine_gate.py): put the session

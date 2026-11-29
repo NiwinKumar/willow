@@ -27,7 +27,7 @@ export type AddFramesResponse = { session_id: string; n_frames: number; upload_u
 /** Live analysis stage while a session is processing (api analysis.run); "queued": in line for the engine. */
 export type AnalysisStage = 'received' | 'queued' | 'engine' | 'explaining'
 /** A place in the api's line for the engine (api engine_gate.py): 1 = next, eta_s = seconds until it starts. */
-export type QueuePlace = { position: number; eta_s: number }
+export type QueuePlace = { position: number; eta_s: number; /** The api's Cloud Tasks queue holds the place: the person can close the app. */ durable?: boolean }
 
 /** SessionView as the api returns it: {session, result, labels, explanation}. */
 export type SessionView = {
