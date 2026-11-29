@@ -6,7 +6,8 @@
 import { useCallback } from 'react'
 
 import { useOwner } from '../../data/hooks'
-import { request } from '../../lib/api'
+import { useData } from '../../data/useData'
+import { api, request } from '../../lib/api'
 import { invalidate, setQueryData, useQuery } from '../../lib/query'
 import { useAuth } from '../../lib/useAuth'
 
@@ -83,8 +84,14 @@ export function useTrials() {
 
 export function useTrial(id: string | null) {
   const uid = useOwner()
+  // Demo mode has no account: only the worked example exists there, read from the public demo route.
+  const demo = useData().mode === 'demo' && id === 'example'
   const path = id === 'example' ? '/v1/trials/example' : `/v1/trials/${id}`
-  return useQuery(['trial', uid, id], (t) => request<Trial>(t, path), { enabled: Boolean(uid && id), staleMs: 60_000 })
+  return useQuery(['trial', demo ? 'demo' : uid, id], (t) => (demo ? (api.demoTrialExample() as Promise<Trial>) : request<Trial>(t, path)), {
+    enabled: demo || Boolean(uid && id),
+    staleMs: 60_000,
+    public: demo,
+  })
 }
 
 export function useTrialWrites() {

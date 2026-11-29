@@ -110,3 +110,11 @@ test('the weekly recap shows only when the api sent real text', () => {
   assert.equal(recapLine('  A calm week with your serum. '), 'A calm week with your serum.')
   for (const none of [null, undefined, '', '   ', 42]) assert.equal(recapLine(none), null)
 })
+
+test('a guest whose only check-ins are sample runs is pointed to Progress; a person with their own is not', async () => {
+  const { sampleRunsOnly } = await import('../src/features/home/derive.ts')
+  const sample = session('s1', 'face_full', daysAgo(0), { sample_id: 'mei_face_week1' })
+  assert.equal(sampleRunsOnly('new', [sample]), 1)
+  assert.equal(sampleRunsOnly('new', []), 0)
+  assert.equal(sampleRunsOnly('active', [sample]), 0)
+})

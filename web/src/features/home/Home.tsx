@@ -25,7 +25,7 @@ import { useAuth } from '../../lib/useAuth'
 import { useMediaQuery } from '../../lib/useMediaQuery'
 import { CHANGE_WORDS, VERDICT_WORDS, changeLines, changeTitle, changeWay, type VerdictKind } from '../../lib/verdict'
 import { ChangedCard, GoalsCard, RoutineEffectCard, SetupCard, WeekBand, type SetupRow } from './cards'
-import { article, distinctNames, BAND_FRAMES, cap, clock, countWord, dayOf, daysSince, latest, listOf, lowerFirst, readHome, recapLine, runOf, SITE_SHORT, shortDay, shortName, splitVerdicts, today, usable, verdictSentence, type HomeRead, type Place } from './derive'
+import { article, distinctNames, BAND_FRAMES, cap, clock, countWord, dayOf, daysSince, latest, listOf, lowerFirst, readHome, recapLine, runOf, sampleRunsOnly, SITE_SHORT, shortDay, shortName, splitVerdicts, today, usable, verdictSentence, type HomeRead, type Place } from './derive'
 import { useProductTests } from '../routine/productTests'
 import { useOutcomeSessions } from '../routine/routineModel'
 import { useSessionView } from '../progress/useSessionView'
@@ -280,9 +280,11 @@ function HomeBody() {
   const runAction = (a: ProactiveAction) => (pro.readOnly || a.to === 'wisp' ? ask(a.ask, 'Suggested by Willow') : a.to === 'checkin' ? checkIn() : navigate(a.to))
   const nextAction = pro.actions[0]
   const proLine: HeroLine | null = nextAction ? { g: '✦', t: nextAction.line, action: { label: pro.readOnly ? 'Ask Wisp' : nextAction.cta, run: () => runAction(nextAction) }, onDismiss: () => pro.dismiss(nextAction.key) } : null
-  const heroLinesAll = withProactive(withTonight(heroLinesFor(read, goals, demo, due), tonightLine(activeIn(entries, 'pm'))), proLine)
+  // A guest whose only check-ins are sample runs: say so, with a way to the result (Progress), instead of "No check-ins yet".
+  const sampleRuns = demo ? 0 : sampleRunsOnly(read.person, data.all)
+  const heroLinesAll = withProactive(withTonight(heroLinesFor(read, goals, demo, due, sampleRuns ? () => navigate('/progress') : null), tonightLine(activeIn(entries, 'pm'))), proLine)
   // The schedule chip, unless a hero line already says when the next check-in is.
-  const heroNext = demo || read.todayKind === 'done' ? null : read.person === 'new' ? 'No check-ins yet' : (due?.label ?? null)
+  const heroNext = demo || read.todayKind === 'done' ? null : read.person === 'new' ? (sampleRuns ? 'Only sample runs so far' : 'No check-ins yet') : (due?.label ?? null)
   const saveCalendar = (c: Checkin) => addToCalendar(getIdToken, c).catch(() => toast.error("Couldn't make the calendar file. Try again."))
   // Routine effect: how each product's target measurement moved since it started (lib/effect.ts).
   const outcomeSessions = useOutcomeSessions()
@@ -687,7 +689,7 @@ function linesFrom(s: Session, series: Session[], goals: string[]): HeroLine[] {
   return out
 }
 
-function heroLinesFor(read: HomeRead, goals: string[], demo: boolean, due: Due | null): HeroLine[] {
+function heroLinesFor(read: HomeRead, goals: string[], demo: boolean, due: Due | null, toSample: (() => void) | null = null): HeroLine[] {
   const fromLead = read.lead ? linesFrom(read.lead, read.series, goals) : []
   if (demo) return fromLead.slice(0, 3)
   const t = read.todaySession
@@ -711,10 +713,11 @@ function heroLinesFor(read: HomeRead, goals: string[], demo: boolean, due: Due |
   const f = read.baselineFrames ?? 0
   if (read.person === 'new')
     return [
+      ...(toSample ? [{ g: '✓', t: 'Your sample run is ready to read.', action: { label: 'Progress', run: toSample } }] : []),
       { g: '1', t: 'Today is for your baseline: photos by a window.' },
       { g: '2', t: 'From the next check-in on, Willow shows what changed.' },
       { g: '○', t: 'Your skin is only ever compared with itself.' },
-    ]
+    ].slice(0, 3)
   if (read.person === 'noBand')
     return [
       { g: '◐', t: `Your baseline has ${plural(f, 'usable photo', 'usable photos')}; a normal range needs ${BAND_FRAMES}.` },

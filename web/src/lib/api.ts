@@ -690,6 +690,7 @@ export const api = {
   demoRoutineCheck: () => publicGet<RoutineCheck>('/v1/demo/routine/check'),
   demoRoutineFixes: (today: string) => publicGet<{ fixes: RoutineFix[] }>(`/v1/demo/routine/fixes?today=${today}`),
   startSample: (token: string, sampleId: string) =>
+  demoTrialExample: () => publicGet<Record<string, unknown>>('/v1/demo/trial-example'),
     request<{ session_id: string; site: Site; n_frames: number }>(token, `/v1/demo/samples/${sampleId}/session`, { method: 'POST' }, LONG_TIMEOUT_MS),
   /** The judge tour's "Try it on yourself": a session for the judge's own selfies (3 for the normal range, then 1); upload, then analyze. Never sent to Gemini. */
   noiseTry: (token: string, part: 'baseline' | 'later', contentTypes: string[]) =>

@@ -212,3 +212,9 @@ def test_rejected_gemini_protocol_falls_back(client, fake, monkeypatch):
     monkeypatch.setattr(gemini, "generate_json", answer)
     t = client.post("/v1/trials", json={"entry_id": _entry(client)["id"]}).json()
     assert len(calls) == 2 and t["protocol"]["source"] == "template"
+
+
+def test_the_worked_example_is_public_for_demo_mode(client):
+    res = client.get("/v1/demo/trial-example", headers={"X-Dev-Uid": ""})
+    assert res.status_code == 200
+    assert res.json()["simulated"] is True
