@@ -21,7 +21,7 @@ from datetime import date, datetime, timedelta
 from typing import Any
 
 from fastapi import HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app import (
     baselines,
@@ -29,6 +29,7 @@ from app import (
     cohort,
     explain,
     gemini,
+    glossary,
     limits,
     numbers,
     schedule,
@@ -67,14 +68,21 @@ class StoryGemini(BaseModel):
     points: list[str] = Field(default_factory=list, max_length=2)
     reasons: list[str] = Field(default_factory=list, max_length=2)  # asked for none; ignored
 
+    @model_validator(mode="after")
+    def _house_words(self) -> "StoryGemini":
+        """One vocabulary (glossary.py): a synonym the model wrote is rewritten to Willow's word."""
+        self.points = [glossary.normalise(p) for p in self.points]
+        return self
+
 
 INSTRUCTIONS = """You write the short intro to one skin measurement's details. The app shows the
 details right below it as rows (each face area, spots by area, each routine product), so do not
 repeat them: no lists of areas, products, days used or spot counts.
 FACTS hold this check-in (value, this_day), the previous one (previous_value, previous_day), the
-verdict against their baseline (real_change = changed by more than their photos usually vary;
-within_noise = about the same as at their start; no_baseline = their first reading), "areas"
-(each with its own verdict_vs_baseline and way) and the routine products with since_start.
+verdict against their baseline (real_change = changed beyond their normal range;
+within_noise = within their normal range, about the same as at their start; no_baseline =
+their first reading), "areas" (each with its own verdict_vs_baseline and way) and the routine
+products with since_start.
 Write "points": 1 or 2 sentences, at most 40 words in all:
 1. How it compares with their start, in everyday words, and where if it helps: "every area",
    or at most two area labels where it changed most. A real_change toward what people usually

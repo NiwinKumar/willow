@@ -45,6 +45,7 @@ const Campaigns = lazy(() => import('./sections/Promote'))
 const CampaignDashboard = lazy(() => import('./sections/CampaignDashboard'))
 const Explore = lazy(() => import('./sections/Explore'))
 const Worth = lazy(() => import('./sections/Worth'))
+const Discover = lazy(() => import('./sections/Discover'))
 
 /* ───────────────────────────── theme ───────────────────────────── */
 
@@ -222,6 +223,7 @@ function Shell({ theme, onTheme }: { theme: ThemePref; onTheme: (t: ThemePref) =
                   <Route path="campaigns/:campaignId" element={<CampaignDashboard />} />
                   <Route path="explore" element={<Explore />} />
                   <Route path="worth" element={<Worth />} />
+                  <Route path="discover" element={<Discover />} />
                   <Route path=":legacy/*" element={<Legacy />} />
                 </Routes>
               </div>
@@ -479,7 +481,7 @@ function DataScope({ d, loading }: { d: Insights | null; loading: boolean }) {
       ? `${int(d.cohort.real)} real consented people.`
       : kind === 'mixed'
         ? `${cohortSizeText(d.cohort)} (real: consented), counted together.`
-        : `${int(d.cohort.synthetic)} simulated people, generated from measured photo noise. Not real customers.`
+        : `${int(d.cohort.synthetic)} simulated people, generated from measured normal ranges. Not real customers.`
   return (
     <div ref={box} className="relative">
       <button type="button" aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen((o) => !o)} className="hit44 inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-ctl border border-line bg-surface px-2.5 text-proof-small sm:px-3 text-ink hover:border-line-strong hover:bg-pf-hover">

@@ -1,3 +1,4 @@
+import { fmtInt } from '../../lib/format'
 import { dayOf, evidence, REPO_BLOB } from './data'
 import { Ext, Section, tile } from './parts'
 
@@ -158,7 +159,7 @@ export function ScaleSection() {
                 </td>
                 <td className="py-2 pr-3">{span(r.done_p50_s)}</td>
                 <td className="py-2 pr-3">{span(r.last_done_s)}</td>
-                <td className="hidden py-2 sm:table-cell">{r.per_hour.toLocaleString('en')}</td>
+                <td className="hidden py-2 sm:table-cell">{fmtInt(r.per_hour)}</td>
               </tr>
             ))}
           </tbody>

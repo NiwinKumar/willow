@@ -10,7 +10,9 @@ and wording validators; every product id must come from a tool result or the rou
 import re
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
+
+from app import glossary
 
 METRIC_IDS = (
     "tone_ita",
@@ -85,6 +87,14 @@ class Block(BaseModel):
     items: list[str] = Field(default_factory=list, max_length=6)  # bullets
     widget: WidgetSpec | None = None  # widget
     product_ids: list[str] = Field(default_factory=list, max_length=4)  # products
+
+    @model_validator(mode="after")
+    def _house_words(self) -> "Block":
+        """One vocabulary (glossary.py): a synonym the model wrote is rewritten to Willow's word."""
+        if self.text:
+            self.text = glossary.normalise(self.text)
+        self.items = [glossary.normalise(i) for i in self.items]
+        return self
 
 
 def strip(text: str) -> str:

@@ -111,7 +111,7 @@ function Hero({ grow }: { grow: boolean }) {
             See whether your skin <span className="font-serif font-normal italic tracking-[-0.01em]">really</span> changed.
           </h1>
           <p className="m-0 max-w-[520px] text-[clamp(17px,1.4vw,20px)] font-light leading-normal">
-            Willow compares each standardized photo with your own baseline and tells you when a change is bigger than your normal photo-to-photo variation. Computer vision measures. AI explains. Cosmetic appearance tracking only, never a diagnosis.
+            Willow compares each standardized photo with your own baseline and tells you when a change is bigger than your normal range. Computer vision measures. AI explains. Cosmetic appearance tracking only, never a diagnosis.
           </p>
           <div className="flex flex-col gap-2.5">
             <p className="m-0 text-[clamp(16px,1.3vw,18px)]">Free for shoppers. Retailers pay for Proof.</p>
@@ -125,6 +125,9 @@ function Hero({ grow }: { grow: boolean }) {
           <WayIn to={BRAND_JOURNEY_PATH} tone="leaf" icon={Building2} title="Explore a brand’s journey" tag="judge experience" sub="How a skincare brand uses Proof, played for you" />
           <WayIn onClick={app.open} tone="coral" icon={Smartphone} title="Open the Willow app" tag="live app" sub={app.signedIn ? 'Your own account' : app.guest ? 'Your guest account on this browser' : 'Sign in, or look around as a guest'} />
           <WayIn to={PROOF_PATH} tone="sky" icon={BarChart3} title="Open Proof by Willow" tag="live app" sub="For brands: which products measurably work, for whom" />
+          <Link to="/judge" className="self-center text-[14px] text-ink underline underline-offset-4">
+            Judging? Take the guided tour: five stops
+          </Link>
         </nav>
       </div>
     </section>

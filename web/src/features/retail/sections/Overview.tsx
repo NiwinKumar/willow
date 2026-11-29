@@ -468,9 +468,9 @@ function About({ d }: { d: Insights }) {
           ? `${d.cohort.real} real people who opted in to anonymised sharing. Small, so many groups fall below the threshold.`
           : `${int(d.cohort.synthetic)} simulated people${d.cohort.real ? ` and ${d.cohort.real} real people who opted in` : ''}, who started in August, September or October with one to three goals, a routine of real catalog products and a reading every week up to today; ${Math.round(d.cohort.dropout * 100)}% stopped early. Fixed seed (${d.cohort.seed}), so the numbers are reproducible.`,
     },
-    { k: 'Visible change', v: `A person counts when a goal measure is still beyond their own photo noise band at the week-${d.cohort.weeks} reading, in the desired direction. One lucky reading earlier does not count.` },
+    { k: 'Visible change', v: `A person counts when a goal measure is still beyond their own normal range at the week-${d.cohort.weeks} reading, in the desired direction. One lucky reading earlier does not count.` },
     { k: 'Small groups', v: `Any group with fewer than ${MIN_GROUP} people is withheld by the api, so also in charts, tables, exports and answers.` },
-    { k: 'What it is not', v: 'Outcomes are associations with product use, not proof of cause: people chose their own products. In the simulation each product moves its measures by 0.2 to 1.1 times the noise band; about 3 in 10 have no effect.' },
+    { k: 'What it is not', v: 'Outcomes are associations with product use, not proof of cause: people chose their own products. In the simulation each product moves its measures by 0.2 to 1.1 times the normal range; about 3 in 10 have no effect.' },
     { k: 'Simulated assumptions', v: 'About half of the people who stop a product start another in the same category within 2 weeks, leaning toward products that work for others; effect size varies by skin type (oil control on oily and combination skin, barrier care on dry and sensitive skin).' },
     { k: 'Consent and privacy', v: `Aggregates only. Real people are included only after a separate opt-in. Groups under ${MIN_GROUP} are hidden, including cells that would let a hidden count be worked out. No images or per-person rows leave Willow.` },
   ]

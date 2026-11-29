@@ -11,9 +11,9 @@ import time
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
-from app import gemini, numbers
+from app import gemini, glossary, numbers
 
 log = logging.getLogger("willow.explain")
 
@@ -399,6 +399,15 @@ class _Explanation(BaseModel):
     items: list[_Item] = Field(max_length=11)
     next_steps: list[str] = Field(default_factory=list, max_length=3)
     disclaimer: str = Field(max_length=120)
+
+    @model_validator(mode="after")
+    def _house_words(self) -> "_Explanation":
+        """One vocabulary (glossary.py): a synonym the model wrote is rewritten to Willow's word."""
+        self.headline = glossary.normalise(self.headline)
+        self.next_steps = [glossary.normalise(t) for t in self.next_steps]
+        for item in self.items:
+            item.summary = glossary.normalise(item.summary)
+        return self
 
 
 # How the app displays each unit (web/src/lib/metrics.ts UNIT_LABEL): Gemini quotes these.

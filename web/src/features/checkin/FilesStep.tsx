@@ -138,7 +138,7 @@ export function FilesStep({
           {topup
             ? `A normal range needs ${n} more usable photo${n === 1 ? '' : 's'} in this baseline.`
             : first
-              ? `A baseline needs ${n}: with ${n} photos Willow learns your normal photo-to-photo variation. With fewer than 3, changes are shown but can’t be called real yet.`
+              ? `A baseline needs ${n}: with ${n} photos Willow learns your normal range. With fewer than 3, changes are shown but can’t be called real yet.`
               : `This check-in works best with ${n}; fewer makes the reading noisier.`}{' '}
           Add {n - ok.length} more, or upload these.
         </Notice>

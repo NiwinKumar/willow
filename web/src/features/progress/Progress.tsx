@@ -361,7 +361,7 @@ function BaselinesCard({ places, onCheckIn }: { places: { site: Site; mode: Capt
             ))}
           </ul>
           <p className="m-0 max-w-[460px] text-[14.5px] leading-[1.5]">
-            Every later check-in is compared with this day. A change counts only when it goes beyond your normal photo-to-photo range.
+            Every later check-in is compared with this day. A change counts only when it goes beyond your normal range.
             {thin ? ' With fewer than 3 usable photos there is no normal range yet: changes are shown, never called real.' : ''}
           </p>
           <span className="mt-auto text-[13px] text-ink-2">To use another day as your baseline, open that day.</span>
