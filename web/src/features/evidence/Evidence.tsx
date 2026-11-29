@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 
 import type { MetricId } from '../../data/types'
+import { plural } from '../../lib/format'
 import { METRIC_META } from '../../lib/metrics'
 import { useDemoStatus } from '../../lib/useDemoStatus'
 import { backButton, Lockup, SoftBackdrop } from '../website/Decor'
@@ -182,7 +183,7 @@ export default function Evidence() {
         <InstrumentRetest />
 
         {cost ? (
-          <Section id="cost" title="What it costs and how it scales" lead={`Median use from ${cost.window_days} days of production logs, at list prices read on ${dayOf(cost.priced_on)}.`}>
+          <Section id="cost" title="What it costs and how it scales" lead={`Median use from ${plural(cost.window_days, 'day')} of production logs, at list prices read on ${dayOf(cost.priced_on)}.`}>
             <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
               {cost.rows.map((r) => (
                 <li key={r.unit} className={`flex flex-col gap-1 ${tile}`}>

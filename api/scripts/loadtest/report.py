@@ -130,10 +130,11 @@ def build() -> dict:
 
 def cost_table(cost: dict) -> str:
     """Measured cost per use (the `cost` key, cost_report.py): production medians x list prices."""
+    days = cost["window_days"]
     lines = [
-        f"Cost per use, medians of {cost['window_days']} days of production logs at list prices "
-        f"read on {cost['priced_on']} (idle minimum instances, storage, Firestore and BigQuery "
-        "not included):",
+        f"Cost per use, medians of {days} {'day' if days == 1 else 'days'} of production logs "
+        f"at list prices read on {cost['priced_on']} (idle minimum instances, storage, "
+        "Firestore and BigQuery not included):",
         "",
         "| Unit | US$ | Measured from |",
         "|---|---|---|",
