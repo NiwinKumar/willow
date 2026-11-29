@@ -272,6 +272,10 @@ export type Product = {
   detail?: 'full' | 'index'
   /** What was checked for this record, and any caveat (catalog research notes). */
   notes?: string
+  /** Other catalog records of this same product (other sizes, names; api variants.py). On the canonical record only. */
+  variants?: { product_id: string; name: string; size: string | null; price?: { amount: number; currency: string } | null }[]
+  /** On a variant record: the canonical product's id. */
+  variant_of?: string
 }
 
 /** A price read off one store's page on the day `checked` (YYYY-MM-DD); null when it was not found. Never estimated. */

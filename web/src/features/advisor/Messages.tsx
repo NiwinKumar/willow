@@ -60,6 +60,20 @@ export const UserBubble = memo(function UserBubble({ m }: { m: Extract<ChatMessa
   )
 })
 
+/** Where an ingredient answer's facts come from: 1 to 3 links the api checked (in the search's own results, from a reputable site). */
+function Sources({ sources }: { sources: NonNullable<AdvisorReply['sources']> }) {
+  return (
+    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-ink-2">
+      <span>Sources</span>
+      {sources.map((s) => (
+        <a key={s.url} href={s.url} target="_blank" rel="noopener noreferrer" className="rounded-full bg-ink/5 px-2.5 py-1 text-ink transition-colors hover:bg-ink/10">
+          {s.title}
+        </a>
+      ))}
+    </p>
+  )
+}
+
 /** "How this answer was made": what the api did and what its validator checked, in a popover. */
 function HowMade({ r }: { r: AdvisorReply }) {
   const [open, setOpen] = useState(false)
@@ -241,6 +255,7 @@ export const Answer = memo(function Answer({ m, last, busy, capped, actions, que
               )}
             </div>
           ))}
+          {!revealing && r.sources?.length ? <Sources sources={r.sources} /> : null}
           {!revealing && reaction ? <ReactionEscalation /> : null}
           {revealing ? <span aria-hidden className="h-3 w-16 rounded-full advShimmer" /> : null}
           {!revealing ? (

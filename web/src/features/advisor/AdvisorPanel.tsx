@@ -11,6 +11,7 @@ import { fmtDate } from '../../lib/format'
 import { useAuth } from '../../lib/useAuth'
 import { useDemoStatus } from '../../lib/useDemoStatus'
 import type { AdvisorStage } from '../../lib/api'
+import { FACE_MESSAGE, photoShowsPerson } from '../../lib/faceCheck'
 import { toJpegBase64 } from '../../lib/image'
 import { useMediaQuery } from '../../lib/useMediaQuery'
 import { GOALS, METRIC_META } from '../../lib/metrics'
@@ -529,6 +530,10 @@ function Composer({ busy, thinking, capped }: { busy: boolean; thinking: boolean
     const added: Attachment[] = []
     for (const f of fit.slice(0, room)) {
       try {
+        if (await photoShowsPerson(f)) {
+          toast(FACE_MESSAGE)
+          continue
+        }
         added.push(await toAttachment(f))
       } catch (e) {
         toast(e instanceof Error ? e.message : 'This photo could not be opened.')

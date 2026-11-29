@@ -76,7 +76,8 @@ def _tidy_store(s: dict[str, Any]) -> dict[str, Any]:
 # reads (and groups) as the brand's main spelling. Only spellings checked by hand (Nov 29, the
 # juror saw "DEAR KLAIRS DEAR KLAIRS" next to "Dear, Klairs" in Proof's brand picker); the seed
 # file is left as gathered. Not here on purpose: "Holika Holika" (the brand's real name), "Allie"
-# and "Allies of Skin", "Herbar" and "Herbario" (different brands).
+# and "Allies of Skin", "Herbar" and "Herbario" (different brands), "Lancome" (the only spelling in
+# the catalog, and the logo file is keyed by it), "KOSE Suncut" (a Kosé line sold on its own).
 BRAND_ALIASES = {
     "DEAR KLAIRS DEAR KLAIRS": "Dear, Klairs",
     "ILSO ILSO": "ILSO",
@@ -86,6 +87,9 @@ BRAND_ALIASES = {
     "Black Friday I'm from": "I'm From",
     "Dr. Dennis Gross Skincare": "Dr. Dennis Gross",
     "D'ALBA": "d'Alba Piedmont",
+    "DAP BY WATSONS WATSONS": "DAP BY WATSONS",
+    "AXIS": "Axis-Y",  # "Y – Vegan Collagen Eye Serum": the name's "Y" is the brand's
+    "KOSE COSMEPORT": "Kosé",
 }
 
 
@@ -137,7 +141,9 @@ def _tidy(p: dict[str, Any]) -> dict[str, Any]:
 def products() -> tuple[dict[str, Any], ...]:
     if not CATALOG_PATH.exists():
         return ()
-    return tuple(_tidy(p) for p in json.loads(CATALOG_PATH.read_text()))
+    from app import variants  # not at the top: variants imports this module for its rules
+
+    return variants.annotate(tuple(_tidy(p) for p in json.loads(CATALOG_PATH.read_text())))
 
 
 def detail(p: dict[str, Any]) -> str:
@@ -206,6 +212,8 @@ def _index() -> _Index:
                     )
                     + " "
                     + " ".join(actives)
+                    + " "
+                    + " ".join(v["name"] for v in p.get("variants") or [])
                 ),
                 words=frozenset(title.split()),
                 joined=title.replace(" ", ""),
@@ -219,6 +227,11 @@ def _index() -> _Index:
     built = _Index(source, {p["product_id"]: p for p in source}, tuple(entries), brands)
     _INDEX[:] = [built]
     return built
+
+
+def canonical_products() -> list[dict[str, Any]]:
+    """Every product except the variants: the ones a list, a brand page or a cohort table shows."""
+    return [p for p in products() if not p.get("variant_of")]
 
 
 def by_id(product_id: str) -> dict[str, Any] | None:
@@ -284,6 +297,8 @@ def search_all(
     scored = []
     for e in _index().entries:
         p = e.product
+        if p.get("variant_of"):
+            continue  # the canonical product stands for its variants (app/variants.py)
         if any(c not in p["concerns"] for c in wanted):
             continue
         if category and p["category"] != category:

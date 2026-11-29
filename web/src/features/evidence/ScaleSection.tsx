@@ -53,6 +53,12 @@ export type Scale = {
     quota_vcpu: number
   }
   projection: Projection[]
+  cloud_run?: {
+    people: number
+    max_instances: number
+    as_deployed: { succeeded: number }
+    with_retry: { succeeded: number; wall_s: number; e2e_s: { p50: number; p95: number } }
+  }
 }
 
 const scale = (evidence as { scale?: Scale }).scale
@@ -109,6 +115,12 @@ export function ScaleSection() {
         Photos: {scale.photos}.{other ? ` With ${other.photos} and no line, ${other.succeeded} of ${other.people} were measured.` : ''} {c.workers} engine processes stood in for Cloud Run instances, {span(c.engine_s_p50)} per check-in under
         load. The line predicts the last of {scale.people} done at {span(c.predicted_last_s)}; it took {span(c.measured_wall_s)}.
       </p>
+
+      {scale.cloud_run ? (
+        <p className="m-0 max-w-[640px] text-[13.5px] leading-[1.5] text-ink-2">
+          Measured on Cloud Run: {scale.cloud_run.people} at once on {scale.cloud_run.max_instances} engine instances, {scale.cloud_run.with_retry.succeeded} of {scale.cloud_run.people} measured when a refused check-in asks again (half done in {span(scale.cloud_run.with_retry.e2e_s.p50)}, all in {span(scale.cloud_run.with_retry.wall_s)}); with no retry, {scale.cloud_run.as_deployed.succeeded} of {scale.cloud_run.people}.
+        </p>
+      ) : null}
 
       <h3 className="m-0 pt-1 text-[17px] font-normal">In production, projected</h3>
       <p className="m-0 max-w-[640px] text-[13.5px] leading-[1.5] text-ink-2">

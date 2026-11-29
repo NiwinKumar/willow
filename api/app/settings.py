@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     # Model Armor screening of Wisp questions (app/armor.py); empty: off
     model_armor_template: str = ""
     model_armor_location: str = "us-central1"
+    # "block": a flagged question is refused; "log": screened and logged, nothing refused
+    model_armor_mode: Literal["block", "log"] = "block"
     # Keep Gemini answers in Firestore across instances (app/kept.py). On in production only.
     keep_gemini_answers: bool = False
     vertex_location: str = "global"

@@ -50,10 +50,11 @@ test('provenance names Gemini only when it picked, with how many it chose from',
 test('channels: picker order, Product page by default, unknown values fall back', () => {
   assert.deepEqual(
     CHANNELS.map((c) => c.label),
-    ['Pack', 'Product page', 'Retailer listing', 'Social'],
+    ['Product page', 'Social post', 'Email', 'Shelf talker', 'Pack', 'Retailer listing'],
   )
   assert.equal(channelOf(null), 'pdp')
   assert.equal(channelOf('social'), 'social')
+  assert.equal(channelOf('shelf'), 'shelf')
   assert.equal(channelOf('billboard'), 'pdp')
 })
 

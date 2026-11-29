@@ -28,6 +28,7 @@ from app import (
     explain,
     feel,
     gemini,
+    grounding,
     numbers,
     plan,
     regions,
@@ -720,6 +721,8 @@ def chat(
         )
     stage("reading_context", {})
     ctx = context(store, uid)
+    # an ingredient or safety question (not about their own readings): one grounded lookup
+    grounded = grounding.ground(asked) if not images and grounding.wants_grounding(asked) else None
     instructions = INSTRUCTIONS + (PHOTO_RULES if images else "")
     photo_parts = [types.Part.from_bytes(data=data, mime_type=mime) for data, mime in images]
     contents: list[types.Content] = [
@@ -745,6 +748,9 @@ def chat(
     if images:
         n = len(images)
         retrieval.append(f"Read {n} product photo{'s' if n != 1 else ''} you attached")
+    if grounded:
+        n = len(grounded.sources)
+        retrieval.append(f"Looked up ingredient facts with Google Search: {n} checked source(s)")
     product_ids: set[str] = set()
     # one currency for the whole turn: the person's market, else what the first product tool used
     profile = (ctx.get("profile") or {}).get("safety") or None
@@ -789,7 +795,9 @@ def chat(
     transcript = "\n".join(f"{m['role'].upper()}: {m['text']}" for m in messages)
     final_prompt = (
         f"CONTEXT (JSON):\n{json.dumps(ctx)}\n\nTOOL RESULTS (JSON):\n"
-        f"{json.dumps(tool_outputs)}\n\nCONVERSATION:\n{transcript}\n\n"
+        f"{json.dumps(tool_outputs)}\n\n"
+        + (f"{grounding.NOTES_HEADER}\n{grounded.text}\n\n" if grounded else "")
+        + f"CONVERSATION:\n{transcript}\n\n"
         "Write the reply to the last USER message as blocks, answer first. Product ids (in "
         "[product:ID], products blocks, product widgets and product_ids): only ids from TOOL "
         "RESULTS or the routine in CONTEXT that you actually recommend or discuss. "
@@ -895,6 +903,7 @@ def chat(
                 **({"pairings": paired} if paired else {}),
                 "follow_up_suggestions": follow_ups,
                 "retrieval": retrieval or ["Checked your results and routine"],
+                **({"sources": grounded.sources} if grounded else {}),
                 # What the validator checked, shown in the answer's info popover.
                 "checks": {
                     "model": get_settings().gemini_model,
@@ -955,6 +964,7 @@ REPLY_FIELDS = (
     "product_ids",
     "follow_up_suggestions",
     "retrieval",
+    "sources",
     "checks",
     # drawn again as it was answered: its language, its one currency, its pairing reasons
     "lang",

@@ -16,6 +16,8 @@ Self-reported answers (app/feel.py) stay labelled: a perception claim must say p
 and it is never mixed into a measured claim.
 """
 
+import difflib
+import hashlib
 import json
 import logging
 import re
@@ -30,13 +32,16 @@ from app.explain import BANNED
 
 log = logging.getLogger("willow.proof_ai")
 
-Channel = Literal["pack", "pdp", "listing", "social"]
+Channel = Literal["pdp", "social", "email", "shelf", "pack", "listing"]
 CHANNELS: dict[str, tuple[str, int]] = {
-    "pack": ("the front or back of pack: one short line", 110),
     "pdp": ("the brand's own product page: one or two sentences", 320),
-    "listing": ("a retailer's product listing (e.g. Nykaa, Sephora): one or two sentences", 240),
     "social": ("a social post caption: friendly, one or two sentences", 240),
+    "email": ("an email: a subject line (subject) and the preview text shown after it (text)", 140),
+    "shelf": ("a retailer shelf talker: a short card read in passing, one punchy line", 110),
+    "pack": ("the front or back of pack: one short line", 110),
+    "listing": ("a retailer's product listing (e.g. Nykaa, Sephora): one or two sentences", 240),
 }
+SUBJECT_MAX = 70
 # Claims a regulator or a platform would challenge without clinical substantiation (UK CAP 12 /
 # ASA, FTC, EU 655/2013): never in a draft, whatever the evidence says.
 OVERCLAIM = re.compile(
@@ -110,6 +115,8 @@ def sources(view: dict[str, Any]) -> list[dict[str, Any]]:
 
 class Draft(BaseModel):
     text: str = Field(max_length=500)
+    # the email channel only: the subject line (`text` is the preview shown after it)
+    subject: str | None = Field(default=None, max_length=120)
     sources: list[str] = Field(default_factory=list, max_length=4)
 
 
@@ -117,16 +124,22 @@ class Drafts(BaseModel):
     drafts: list[Draft] = Field(default_factory=list, max_length=4)
 
 
-CLAIMS_INSTRUCTIONS = """You write marketing claim drafts for a skincare brand from SOURCES: claim
-statements measured by Willow (standardised phone photos against each person's own baseline, held
-to week 8) and possibly one self-reported line. Write 3 drafts for CHANNEL, each a different angle
+CLAIMS_INSTRUCTIONS = """You are the copywriter for a skincare brand. Write marketing copy for
+CHANNEL in the BRAND's own voice (how its packs and site already sound), from SOURCES: claim
+statements measured by Willow (standardised phone photos against each person's own baseline,
+held to week 8) and possibly one self-reported line. Write 3 drafts, each a different angle
 (overall result, a goal or skin type, timing, what users said).
-- Each draft lists in sources the ids of the statements it rests on (1 to 3).
-- Use only numbers that appear in those statements, exactly as written there. Keep each number
-  with what it counts: a percent with its group ("78% of 46 Willow users"), never a bare percent.
-- A rate is never quoted without its comparison: when a statement says "against B% of M people",
-  a draft that uses its rate also gives B% and both group sizes ("44% of 50 users, against 39% of
-  1200 people with the same goals who do not use it").
+- Write fresh copy a shopper would read, not the statement reworded: lead with the benefit in the
+  brand's words, then the proof. Never copy a statement's sentence structure.
+- Each draft lists in sources the ids of the statements it rests on (1 to 3), and at least one of
+  them has a comparison ("against B% of M people").
+- Every draft gives a rate WITH its comparison: the rate, its group size, the comparison group's
+  rate and its size ("44% of 50 users saw a visible change, against 39% of 1200 people with the same
+  goals not using it"). Never a bare percent.
+- Use only numbers that appear in the cited statements, exactly as written there.
+- No superlatives ("best", "number one", "unbeatable", "leading"): Willow compares a product with
+  people not using it, never with every other product. "Outperforms" or "better than" only for a
+  statement measured in 30 or more users.
 - Measured wording: "had a visible change", "measured in N Willow users". The self-reported line
   may only be used as what people said ("said it is working for them"), never as a measurement,
   and never in the same sentence as a measured number.
@@ -134,11 +147,33 @@ to week 8) and possibly one self-reported line. Write 3 drafts for CHANNEL, each
 - Never: clinically, clinically proven, proven to, cures, treats, heals, repairs, guaranteed,
   dermatologist-approved, miracle, instant, permanent, 100%, everyone, anti-ageing, any skin
   condition or disease name, or anything about skin tone or lightness.
-- Cosmetic, observational, plain British English. Stay within the channel's length."""
+- Email: subject is the subject line (under 60 characters, no numbers needed), text is the preview.
+  Other channels: leave subject empty.
+- Cosmetic, observational, plain British English. Stay within MAX_CHARACTERS."""
 
 
 # A rate with its comparison group, as retail_intel._evidence writes it: n, rate, base rate, base n.
 COMPARED = re.compile(r"Measured in (\d+) Willow users[^:]*: (\d+)% .*? against (\d+)% of (\d+) ")
+# Ranking against every other product: the evidence never does that (it compares users with people
+# not using it), so these are always beyond it.
+SUPERLATIVE = re.compile(
+    r"\b(best|#\s?1|no\.? ?1|number one|top[- ]rated|leading|unbeatable|unbeaten|unmatched|"
+    r"unrivall?ed|ultimate|most effective|strongest|fastest|world'?s|industry'?s)\b",
+    re.I,
+)
+# A comparison word is only as strong as its group: at least SUPERLATIVE_MIN_N people.
+COMPARATIVE = re.compile(
+    r"\b(outperform\w*|beats?|better than|works better|more effective|superior|ahead of)\b", re.I
+)
+SUPERLATIVE_MIN_N = 30
+# Clinical substantiation: only when a cited statement itself says it (Willow's never do).
+CLINICAL = re.compile(
+    r"\b(clinically|clinical|scientifically proven|"
+    r"dermatologist[- ](?:approved|recommended|tested)|stud(?:y|ies)|trials?|lab)\b",
+    re.I,
+)
+# Too close to a statement: the juror's "near-verbatim copies of the code's statements".
+VERBATIM = 0.8
 
 
 def _drops_comparison(text: str, cited: list[dict[str, Any]]) -> bool:
@@ -152,37 +187,99 @@ def _drops_comparison(text: str, cited: list[dict[str, Any]]) -> bool:
     return False
 
 
-def _draft_problem(d: Draft, src: dict[str, dict[str, Any]], limit: int) -> str | None:
-    text = d.text.strip()
+def _has_comparison(text: str, cited: list[dict[str, Any]]) -> bool:
+    """At least one cited statement's rate is given with its comparator (both rates, both n)."""
+    said = numbers.in_text(text)
+    return any(
+        (m := COMPARED.search(c["text"])) and set(m.groups()) <= said
+        for c in cited
+        if c["measured"]
+    )
+
+
+def _copied(text: str, cited: list[dict[str, Any]]) -> bool:
+    def words(t: str) -> list[str]:
+        return re.findall(r"[a-z0-9]+", t.lower())
+
+    return any(
+        difflib.SequenceMatcher(None, words(text), words(c["text"])).ratio() >= VERBATIM
+        for c in cited
+    )
+
+
+def check_draft(
+    d: Draft, src: dict[str, dict[str, Any]], limit: int, channel: str = "pdp"
+) -> tuple[str | None, list[str]]:
+    """(why it fails, None when it passes; what was verified, shown as the draft's "checked" chip).
+    Every check runs on the subject and the text together."""
+    body = d.text.strip()
+    subject = (d.subject or "").strip() if channel == "email" else ""
+    text = f"{subject}\n{body}" if subject else body
     cited = [src[s] for s in d.sources if s in src]
-    if not text or not cited or len(cited) != len(d.sources):
-        return "cites nothing or an unknown statement"
-    if len(text) > limit:
-        return "too long for the channel"
-    if not numbers.only_known(text, _allowed([c["text"] for c in cited])):
-        return "a number that is not in its statements"
-    if OVERCLAIM.search(text) or BANNED.search(text):
-        return "an overclaim or banned word"
+    if not body or not cited or len(cited) != len(d.sources):
+        return "cites nothing or an unknown statement", []
+    if channel == "email" and not subject:
+        return "an email without a subject line", []
+    if len(body) > limit or len(subject) > SUBJECT_MAX:
+        return "too long for the channel", []
+    allowed = _allowed([c["text"] for c in cited])
+    if not numbers.only_known(text, allowed):
+        return "a number that is not in its statements", []
+    evidence_text = " ".join(c["text"] for c in cited)
+    clinical = {m.lower() for m in CLINICAL.findall(text)}
+    if clinical - {m.lower() for m in CLINICAL.findall(evidence_text)}:
+        return "a clinical claim the evidence does not make", []
+    plain = CLINICAL.sub(" ", text)  # what is left once the evidence-backed clinical words go
+    if BANNED.search(plain):
+        return "a medical or condition word", []
+    if OVERCLAIM.search(plain):
+        return "an overclaim", []
+    if SUPERLATIVE.search(text):
+        return "a superlative the evidence does not support", []
+    if COMPARATIVE.search(text) and min(c["n"] for c in cited) < SUPERLATIVE_MIN_N:
+        return f"a comparison word on fewer than {SUPERLATIVE_MIN_N} users", []
     if _drops_comparison(text, cited):
-        return "a rate without its comparison group's rate and both group sizes"
+        return "a rate without its comparison group's rate and both group sizes", []
+    if not _has_comparison(text, cited):
+        return "no rate with its comparison group", []
+    if _copied(body, cited):
+        return "copies an evidence statement instead of writing copy", []
     said = [c for c in cited if not c["measured"]]
     if said and not SAID.search(text):
-        return "self-reported result written as a measurement"
+        return "self-reported result written as a measurement", []
     if said:
         # each sentence is either what people said or a measurement, never both
         heard = _allowed([c["text"] for c in said])
         seen = _allowed([c["text"] for c in cited if c["measured"]])
-        for s in re.split(r"(?<=[.!?])\s+", text):
+        for s in re.split(r"(?<=[.!?])\s+|\n", text):
             if SAID.search(s) and not numbers.only_known(s, heard):
-                return "mixes what people said with a measurement in one sentence"
+                return "mixes what people said with a measurement in one sentence", []
             if not SAID.search(s) and not numbers.only_known(s, seen):
-                return "a self-reported number written as a measurement"
-    return None
+                return "a self-reported number written as a measurement", []
+    quoted = sorted({m for m in numbers.NUMBER.findall(text)}, key=lambda x: text.index(x))
+    checks = [
+        f"Numbers in the evidence ({', '.join(quoted)})" if quoted else "No numbers",
+        "Rate with its comparison group",
+        "No superlatives beyond the evidence",
+        "No medical or condition words",
+        "No clinical claim" if not clinical else "Clinical wording from the evidence",
+        "Written fresh, not copied",
+        f"Fits the channel ({len(body)}/{limit} characters)",
+    ]
+    if said:
+        checks.append("What people said kept apart from measurements")
+    return None, checks
+
+
+def _draft_problem(d: Draft, src: dict[str, dict[str, Any]], limit: int) -> str | None:
+    return check_draft(d, src, limit)[0]
 
 
 def claims(view: dict[str, Any], channel: str) -> dict[str, Any]:
     """Checked drafts for one channel; the statements themselves when Gemini is unavailable or
-    nothing passes. `blocked` (no drafts at all) when the evidence does not support a claim."""
+    nothing passes. `blocked` (no drafts at all) when the evidence does not support a claim.
+    A failing draft is rejected with its reason (returned in `rejected`), the rejections go back
+    to Gemini once for replacements, and what still fails is dropped."""
     row = view["product"]
     label, limit = CHANNELS[channel]
     src = sources(view)
@@ -202,6 +299,7 @@ def claims(view: dict[str, Any], channel: str) -> dict[str, Any]:
         "method": retail_intel.METHOD,
         "exportable": who["kind"] == "real",
         "export_note": None if who["kind"] == "real" else EXPORT_REFUSED,
+        "rejected": [],
     }
     if row["tier"] not in CLAIMS_TIERS or not any(s["measured"] for s in src):
         need = row.get("to_proven")
@@ -221,44 +319,71 @@ def claims(view: dict[str, Any], channel: str) -> dict[str, Any]:
     payload = {
         "CHANNEL": label,
         "MAX_CHARACTERS": limit,
+        "BRAND": row["brand"],
         "PRODUCT": f"{row['brand']} {row['product']}",
-        "SOURCES": [{k: s[k] for k in ("id", "text", "measured")} for s in src],
+        "SOURCES": [{k: s[k] for k in ("id", "text", "measured", "n")} for s in src],
     }
     parts = [json.dumps(payload)]
     kept: list[dict[str, Any]] = []
-    for _ in range(2):
+    rejected: list[dict[str, Any]] = []
+    for round_ in (1, 2):
         try:
             out = gemini.generate_json(
                 "proof_claims",
                 parts,
                 Drafts,
                 instructions=CLAIMS_INSTRUCTIONS,
-                temperature=0.4,
-                max_output_tokens=1500,
-                keep=lambda o: any(not _draft_problem(d, by_id, limit) for d in o.drafts),
+                temperature=0.6,
+                max_output_tokens=1800,
+                keep=lambda o: all(not check_draft(d, by_id, limit, channel)[0] for d in o.drafts),
             )
         except gemini.GeminiError:
             break
-        rejected = []
+        failed = []
         for d in out.drafts:
-            why = _draft_problem(d, by_id, limit)
+            why, checks = check_draft(d, by_id, limit, channel)
             if why:
-                rejected.append((d.text[:80], why))
+                failed.append({"text": d.text.strip()[:200], "subject": d.subject, "why": why})
             elif d.text.strip() not in {k["text"] for k in kept}:
-                kept.append({"text": d.text.strip(), "sources": list(d.sources)})
-        if kept:
+                kept.append(
+                    {
+                        "text": d.text.strip(),
+                        "subject": ((d.subject or "").strip() or None)
+                        if channel == "email"
+                        else None,
+                        "sources": list(d.sources),
+                        "checks": checks,
+                    }
+                )
+        rejected += [f | {"round": round_} for f in failed]
+        if not failed or len(kept) >= 3:
             break
-        log.warning("proof_claims: drafts rejected %s", rejected[:3])
-        parts = [*parts[:1], f"Rejected last time: {json.dumps(rejected[:4])}. Fix exactly that."]
+        log.warning("proof_claims: drafts rejected %s", [f["why"] for f in failed])
+        # once: the rejected drafts and why, for replacements that fix exactly that
+        parts = [
+            parts[0],
+            f"Rejected by the checks: {json.dumps([[f['text'][:100], f['why']] for f in failed])}."
+            f" Write {3 - len(kept)} new drafts that fix exactly that.",
+        ]
     if kept:
-        return base | {"drafts": kept[:3], "source": "gemini", "blocked": None}
+        return base | {
+            "drafts": kept[:3],
+            "rejected": rejected,
+            "source": "gemini",
+            "blocked": None,
+        }
     # the statements themselves: already claim-ready, checked wording
     fallback = [
-        {"text": s["text"], "sources": [s["id"]]}
+        {"text": s["text"], "subject": None, "sources": [s["id"]], "checks": []}
         for s in src
         if s["measured"] and len(s["text"]) <= max(limit, 320)
     ][:3]
-    return base | {"drafts": fallback, "source": "statements", "blocked": None}
+    return base | {
+        "drafts": fallback,
+        "rejected": rejected,
+        "source": "statements",
+        "blocked": None,
+    }
 
 
 # ── next steps ─────────────────────────────────────────────────────────────────────────────
@@ -505,3 +630,177 @@ def perception_rows(cohort_: str, range_: str) -> list[dict[str, Any]]:
         for r in rows
         if r.get("felt") is not None
     ]
+
+
+# ── what people say ────────────────────────────────────────────────────────────────────────
+# Like a shop's review highlights, but from the aggregates Willow already has (what people said
+# about how it feels, the tags they picked, the measured rate by skin type), never from free text:
+# Gemini only picks and phrases 2-3 lines, every number checked against the facts it cites.
+
+
+class SaidLine(BaseModel):
+    text: str = Field(max_length=200)
+    facts: list[str] = Field(default_factory=list, max_length=3)
+
+
+class SaidLines(BaseModel):
+    lines: list[SaidLine] = Field(default_factory=list, max_length=4)
+
+
+SAID_INSTRUCTIONS = """You write the short "What people say" highlights for one skincare product,
+like a shop's review summary, from FACTS (counts Willow already has: what people using it said and
+which words they picked, and what was measured by skin type). Write 2 or 3 lines, most useful to a
+shopper first, each under 110 characters, plain and friendly.
+- Each line lists in facts the ids it rests on (1 or 2), and ends with its count in brackets,
+  written from that fact: "(64% of 120)" or "(77 of 120)".
+- Use only numbers in the cited facts, exactly as written there. Never compute a new number.
+- A line is either what people said ("say", "said") or what was measured ("measured", "had a
+  visible change"), never both; never write a said fact as a measurement.
+- "Most" only for a share above 50%. No superlatives ("best", "number one").
+- Cosmetic wording only: never clinically, proven, cures, treats, heals, any skin condition or
+  disease name, or anything about skin tone or lightness. Never call it a study or trial.
+- Include a downside people said when a fact has one (e.g. heavy or sticky): be fair."""
+SAID_MAX = 110
+MOST = re.compile(r"\b(most|majority|nearly all|almost all)\b", re.I)
+MEASURED = re.compile(r"\b(measur\w*|visible change)\b", re.I)
+COUNT = re.compile(r"\d+%? (?:of|out of) \d+")
+_said_cache: dict[tuple[str, str], tuple[float, dict[str, Any]]] = {}
+SAID_CACHE_MAX = 500
+
+
+def _pct(x: float) -> int:
+    return round(x * 100)
+
+
+def said_facts(view: dict[str, Any]) -> list[dict[str, Any]]:
+    """The aggregates a summary may use, each a sentence with its numbers: the verdict shares and
+    the tags people picked (self-reported), then the measured rate by skin type."""
+    out: list[dict[str, Any]] = []
+    feel = view.get("feel")
+    if feel and feel.get("n"):
+        n = feel["n"]
+        out.append(
+            {
+                "id": "verdict",
+                "said": True,
+                "share": feel.get("working") or 0,
+                "text": f"Asked how it works for them, {_pct(feel.get('working') or 0)}% of {n} "
+                f"people using it said it is working, {_pct(feel.get('unsure') or 0)}% said too "
+                f"soon to tell and {_pct(feel.get('not_for_me') or 0)}% said not for them.",
+            }
+        )
+        for t in (feel.get("tags") or [])[:6]:
+            out.append(
+                {
+                    "id": f"tag_{t['tag']}",
+                    "said": True,
+                    "share": t["share"],
+                    "text": f"{t['n']} of {n} people ({_pct(t['share'])}%) picked "
+                    f'"{t["label"]}" to describe it.',
+                }
+            )
+    row = view["product"]
+    if row.get("rate") is not None and row.get("n"):
+        out.append(
+            {
+                "id": "measured",
+                "said": False,
+                "share": row["rate"],
+                "text": f"Measured: {_pct(row['rate'])}% of {row['n']} users had a visible change "
+                "held to week 8.",
+            }
+        )
+    for c in (view.get("segments") or {}).get("skin") or []:
+        if c.get("suppressed") or c.get("rate") is None or not c.get("n"):
+            continue
+        out.append(
+            {
+                "id": f"skin_{c['id']}",
+                "said": False,
+                "share": c["rate"],
+                "text": f"Measured: {_pct(c['rate'])}% of {c['n']} users with "
+                f"{c['label'].lower()} skin had a visible change held to week 8.",
+            }
+        )
+    return out
+
+
+def check_said(line: SaidLine, by_id: dict[str, dict[str, Any]]) -> str | None:
+    text = line.text.strip()
+    cited = [by_id[f] for f in line.facts if f in by_id]
+    if not text or not cited or len(cited) != len(line.facts):
+        return "cites nothing or an unknown fact"
+    if len(text) > SAID_MAX:
+        return "too long"
+    if not numbers.only_known(text, _allowed([c["text"] for c in cited])):
+        return "a number that is not in its facts"
+    if not COUNT.search(text):
+        return "no count"
+    if OVERCLAIM.search(text) or BANNED.search(text) or SUPERLATIVE.search(text):
+        return "an overclaim, superlative or banned word"
+    kinds = {c["said"] for c in cited}
+    if len(kinds) > 1:
+        return "mixes what people said with a measurement"
+    if kinds == {True} and (not SAID.search(text) or MEASURED.search(text)):
+        return "what people said written as a measurement"
+    if kinds == {False} and (SAID.search(text) or not MEASURED.search(text)):
+        return "a measurement written as what people said"
+    if MOST.search(text) and not any(c["share"] > 0.5 for c in cited):
+        return '"most" for a share of half or less'
+    return None
+
+
+def said(view: dict[str, Any]) -> dict[str, Any]:
+    """2-3 checked highlights of what people say about one product, or none (the page hides the
+    block). Cached per product and data version: the facts themselves, so any new answer or
+    filter asks again and an unchanged product never does."""
+    row = view["product"]
+    facts = said_facts(view)
+    base = {
+        "product_id": row["product_id"],
+        "cohort": cohort_of(view.get("cohort")),
+        "n": (view.get("feel") or {}).get("n"),
+        "lines": [],
+        "source": "none",
+    }
+    if not any(f["said"] for f in facts):
+        return base  # nothing people said: no highlights
+    payload = json.dumps(
+        {
+            "PRODUCT": f"{row['brand']} {row['product']}",
+            "FACTS": [{"id": f["id"], "text": f["text"]} for f in facts],
+        }
+    )
+    key = (row["product_id"], hashlib.sha256(payload.encode()).hexdigest()[:16])
+    with _lock:
+        hit = _said_cache.get(key)
+        if hit and time.time() < hit[0]:
+            return hit[1]
+    by_id = {f["id"]: f for f in facts}
+    lines: list[dict[str, Any]] = []
+    try:
+        out = gemini.generate_json(
+            "proof_said",
+            [payload],
+            SaidLines,
+            instructions=SAID_INSTRUCTIONS,
+            temperature=0.3,
+            max_output_tokens=800,
+            keep=lambda o: sum(not check_said(x, by_id) for x in o.lines) >= 2,
+        )
+        for x in out.lines:
+            why = check_said(x, by_id)
+            if why:
+                log.warning("proof_said: line rejected (%s)", why)
+            elif len(lines) < 3:
+                kind = "said" if by_id[x.facts[0]]["said"] else "measured"
+                lines.append({"text": x.text.strip(), "facts": list(x.facts), "kind": kind})
+    except gemini.GeminiError:
+        lines = []
+    result = base | ({"lines": lines, "source": "gemini"} if lines else {})
+    with _lock:
+        if len(_said_cache) >= SAID_CACHE_MAX:
+            _said_cache.pop(next(iter(_said_cache)))
+        # unchanged facts never need asking again; a failure is retried after a minute
+        _said_cache[key] = (time.time() + (86_400 if lines else RETRY_S), result)
+    return result

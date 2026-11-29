@@ -1,4 +1,4 @@
-import { Camera, ChevronDown, Search, X } from 'lucide-react'
+import { Camera, ChevronDown, ChevronRight, ScanLine, Search, X } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { Button } from '../../components/ui/Button'
@@ -25,6 +25,7 @@ import { useChecks, type ProductCheck } from '../../lib/safety'
 import { strongActives } from './actives'
 import { CheckForMe, CheckReasons, ProductChecked } from './checked'
 import { InAisleCheck } from './InAisleCheck'
+import { ShelfScan } from './ShelfScan'
 import { notAdvisedLine } from './names'
 import { StartSlowCard } from './StartSlowCard'
 import { TestSheet, TestThisButton, type TestTarget } from './TestSheet'
@@ -50,8 +51,8 @@ const slotsOf = (w: When): ('am' | 'pm')[] => (w === 'both' ? ['am', 'pm'] : [w]
  * requested instead: Willow checks it and adds it with its real ingredients, so everything in a routine comes
  * from the catalog.
  */
-type Step = 'pick' | 'confirm' | 'started'
-const TITLE: Record<Step, string> = { pick: 'Add a product', confirm: 'Confirm details', started: 'Added' }
+type Step = 'pick' | 'confirm' | 'started' | 'shelf'
+const TITLE: Record<Step, string> = { pick: 'Add a product', confirm: 'Confirm details', started: 'Added', shelf: 'Snap your shelf' }
 
 export function AddProductSheet({ open, preset, inRoutine, firstOwn = false, onClose }: { open: boolean; preset: AddPreset | null; inRoutine: Set<string>; firstOwn?: boolean; onClose: () => void }) {
   const [step, setStep] = useState<Step>('pick')
@@ -62,7 +63,7 @@ export function AddProductSheet({ open, preset, inRoutine, firstOwn = false, onC
     if (open) setStep(preset?.product ? 'confirm' : 'pick')
   }
   return (
-    <RoutineSheet open={open} onClose={onClose} kind="bottom" fixedHeight title={TITLE[step]} onBack={step === 'confirm' && !preset?.product ? () => setStep('pick') : undefined}>
+    <RoutineSheet open={open} onClose={onClose} kind="bottom" fixedHeight title={TITLE[step]} onBack={(step === 'confirm' && !preset?.product) || step === 'shelf' ? () => setStep('pick') : undefined}>
       {open ? <AddFlow preset={preset ?? {}} inRoutine={inRoutine} firstOwn={firstOwn} onClose={onClose} step={step} setStep={setStep} /> : null}
     </RoutineSheet>
   )
@@ -123,19 +124,37 @@ function AddFlow({ preset, inRoutine, firstOwn, onClose, step, setStep }: { pres
 
   return (
     <div className="flex flex-col gap-4">
-      {step === 'pick' ? (
+      {step === 'shelf' ? (
+        <ShelfScan onDone={onClose} />
+      ) : step === 'pick' ? (
         mode === 'search' ? (
-          <CatalogSearch
-            switcher={switcher}
-            initial={preset}
-            inRoutine={inRoutine}
-            onPick={(p) => pick(p)}
-            onTest={(p) => setTesting({ product_id: p.product_id, name: p.name })}
-            onRequest={(q) => {
-              setAsked(q)
-              setMode('request')
-            }}
-          />
+          <>
+            <button
+              type="button"
+              onClick={() => setStep('shelf')}
+              className="group flex items-center gap-3.5 rounded-[24px] bg-sunken p-3.5 text-left transition-[background-color,scale] duration-200 ease-standard hover:bg-muted active:scale-[.99]"
+            >
+              <span aria-hidden className="grid size-[44px] shrink-0 place-items-center rounded-full bg-selected text-inverse">
+                <ScanLine size={20} />
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="text-[16px] leading-snug">Snap your shelf</span>
+                <span className="text-[13px] text-ink-2">One photo of your products adds several at once. You choose what goes in.</span>
+              </span>
+              <ChevronRight size={18} aria-hidden className="shrink-0 text-ink-2 transition-[translate] duration-200 ease-standard group-hover:translate-x-0.5" />
+            </button>
+            <CatalogSearch
+              switcher={switcher}
+              initial={preset}
+              inRoutine={inRoutine}
+              onPick={(p) => pick(p)}
+              onTest={(p) => setTesting({ product_id: p.product_id, name: p.name })}
+              onRequest={(q) => {
+                setAsked(q)
+                setMode('request')
+              }}
+            />
+          </>
         ) : (
           <>
             {switcher}

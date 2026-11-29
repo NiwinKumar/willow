@@ -24,7 +24,7 @@ from datetime import UTC, date, datetime, timedelta
 from functools import lru_cache
 from typing import Any, Literal
 
-from app import catalog, cohort
+from app import catalog, cohort, variants
 from app.settings import get_settings
 
 MIN_GROUP = 10
@@ -220,9 +220,21 @@ def select(
             if r["user_hash"] in ids and (since is None or (_ts(r["last_ts"]) or since) >= since)
         ],
         "first": [r for r in raw["first"] if r["user_hash"] in ids],
-        "routine": [r for r in raw["routine"] if r["user_hash"] in ids],
+        "routine": [_pooled(r) for r in raw["routine"] if r["user_hash"] in ids],
         "conflicts": [r for r in raw["conflicts"] if r["user_hash"] in ids],
     }
+
+
+def _pooled(r: dict[str, Any]) -> dict[str, Any]:
+    """A routine row on the canonical product of its variants (app/variants.py), with the brand's
+    main spelling. Pooled here, so every table counts the people: n adds up, and every rate is
+    recomputed from the counts of the pooled people (never an average of the variants' rates).
+    A person on two variants of one product counts once (the later row wins, as for a repeat)."""
+    pid = variants.canonical_id(r["product_id"])
+    brand = catalog.brand_name(r["brand"]) if r.get("brand") else r.get("brand")
+    if (pid, brand) == (r["product_id"], r.get("brand")):
+        return r
+    return {**r, "product_id": pid, "brand": brand}
 
 
 def _cell(rate: float | None, n: int) -> dict[str, Any]:
@@ -342,7 +354,7 @@ def aggregate(raw: dict[str, list[dict[str, Any]]]) -> dict[str, Any]:
         return _empty(cohort_counts)
 
     first = outcome_starts(raw["first"])
-    products = {p["product_id"]: p for p in catalog.products()}
+    products = {p["product_id"]: p for p in catalog.canonical_products()}
     targets = {pid: product_targets(p) for pid, p in products.items()}
     pgoals = {pid: cohort.product_goals(p) for pid, p in products.items()}
 

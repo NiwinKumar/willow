@@ -5,10 +5,11 @@ judge works in an account of their own; the journey and status are public."""
 import logging
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
+from pydantic import BaseModel
 
 from app import advisor, demo, limits, routine_check, translate
 from app.auth import AuthUser, current_user
@@ -22,8 +23,8 @@ from app.routes.products_routes import (
     routine_entries,
     routine_log_days,
 )
-from app.routes.sessions_routes import list_views
-from app.settings import get_settings
+from app.routes.sessions_routes import _upload_targets, list_views
+from app.settings import Settings, get_settings
 from app.store import Store, get_store
 
 log = logging.getLogger("willow.demo")
@@ -76,6 +77,40 @@ def start_sample(
             503, {"code": "sample_unavailable", "message": "Could not copy the sample. Try again."}
         ) from exc
     return {"session_id": session_id, "site": s.site, "n_frames": len(s.frames)}
+
+
+class NoiseTryRequest(BaseModel):
+    part: Literal["baseline", "later"]
+    content_types: list[str]
+
+
+@router.post("/noise-try")
+def noise_try(
+    body: NoiseTryRequest,
+    user: AuthUser = Depends(current_user),
+    settings: Settings = Depends(get_settings),
+    store: Store = Depends(get_store),
+) -> dict[str, Any]:
+    """A session for the judge's own selfies in the noise demo: `baseline` (3 photos, the normal
+    range) then `later` (1 photo, compared with it). Upload to the signed URLs, then analyze as
+    usual; never sent to Gemini. Counts as a sample run."""
+    limits.take(store, user.uid, "sample_runs")
+    try:
+        session_id, doc = demo.create_try_session(store, user.uid, body.part, body.content_types)
+    except demo.TryNotReady as exc:
+        limits.refund(store, user.uid, "sample_runs")
+        raise HTTPException(
+            409, {"code": "run_first_sample", "message": "Measure the three photos first."}
+        ) from exc
+    except ValueError as exc:
+        limits.refund(store, user.uid, "sample_runs")
+        raise HTTPException(422, {"code": "bad_request", "message": str(exc)}) from exc
+    return {
+        "session_id": session_id,
+        "upload_urls": [
+            t.model_dump() for t in _upload_targets(doc, settings.upload_url_ttl_seconds)
+        ],
+    }
 
 
 @router.post("/judge-setup")

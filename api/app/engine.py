@@ -141,10 +141,13 @@ def _http_analyze(request: dict[str, Any]) -> dict[str, Any]:
         raise EngineError("engine_timeout", "The engine did not answer in time", 504) from exc
     except httpx.HTTPError as exc:
         raise EngineError("engine_unreachable", str(exc)) from exc
-    if res.status_code in (429, 503, 504):
+    # Cloud Run answers 500 (not 429) when every instance stayed taken for ~10 s: "The request was
+    # aborted after waiting too long for an available instance" (measured, 50-at-once burst, Nov 29)
+    no_instance = res.status_code == 500 and "available instance" in res.text[:600]
+    if res.status_code in (429, 503, 504) or no_instance:
         # every engine instance busy (concurrency 1, max 8), or Cloud Run's own timeout: the
         # answer is not the engine's JSON; say "took too long", which invites a retry
-        busy = res.status_code in (429, 503)
+        busy = res.status_code in (429, 503) or no_instance
         raise EngineError("engine_timeout", f"engine HTTP {res.status_code}", 504, busy=busy)
     if res.status_code >= 400:
         try:

@@ -183,6 +183,14 @@ def armor_configured() -> bool:
     return bool(m)
 
 
+def armor_mode() -> str:
+    """ "log" when the deployed api's env file sets MODEL_ARMOR_MODE to log, else "block"."""
+    if not API_ENV.exists():
+        return "block"
+    m = re.search(r"^MODEL_ARMOR_MODE:\s*[\"']?(\w+)", API_ENV.read_text(), re.M)
+    return "log" if m and m.group(1) == "log" else "block"
+
+
 def a11y(summary: Path) -> dict[str, Any]:
     """Per page: the Lighthouse accessibility score and the axe findings at each size (serious
     or critical counted apart from the rest)."""
@@ -304,7 +312,11 @@ def main() -> None:
     # Read again right before writing: other scripts own other keys of the same file.
     data = json.loads(EVIDENCE.read_text()) if EVIDENCE.exists() else {}
     data["evals"] = evals
-    data["armor"] = {"configured": armor_configured(), "source": str(API_ENV.relative_to(ROOT))}
+    data["armor"] = {
+        "configured": armor_configured(),
+        "mode": armor_mode(),
+        "source": str(API_ENV.relative_to(ROOT)),
+    }
     if a.a11y:
         data["a11y"] = a11y(a.a11y)
     EVIDENCE.parent.mkdir(parents=True, exist_ok=True)

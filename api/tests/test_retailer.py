@@ -202,9 +202,9 @@ def test_shapes_and_ranges():
     assert len(d["tone_bands"]) == len(cohort.TONE_BANDS) == len(d["products"][0]["cells"])
     assert len(d["skin_types"]) == len(d["products"][0]["cells_skin"])
     cat = d["kpis"]["catalog"]
-    assert cat["products"] == len(catalog.products())
+    assert cat["products"] == len(catalog.canonical_products())
     assert cat["with_outcomes"] + cat["below_min"] + cat["unused"] + cat["not_measured"] == len(
-        catalog.products()
+        catalog.canonical_products()
     )
     assert cat["with_outcomes"] == len(d["product_outcomes"])
     for p in d["product_outcomes"].values():

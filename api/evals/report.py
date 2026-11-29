@@ -29,6 +29,7 @@ JOB_NAMES = {
     "explanation": "Explanation",
     "advisor": "Wisp advisor",
     "label_scan": "Label scan",
+    "shelf_scan": "Snap your shelf",
     "routine_check": "Routine check",
     "proof_claims": "Proof claim drafts",
     "retailer_ask": "Retailer Ask",

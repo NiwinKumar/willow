@@ -39,10 +39,10 @@ export const NOISE_METRICS = Object.keys(NOISE_READINGS) as NoiseMetric[]
 export const PHOTOS = [1, 2, 3, 4, 5] as const
 export type Photo = (typeof PHOTOS)[number]
 
-const shape = (id: NoiseMetric) => ({ id, unit: NOISE_READINGS[id].unit, mdc95: NOISE_READINGS[id].band })
+const shape = (id: NoiseMetric, unit: Unit = NOISE_READINGS[id].unit, band: number = NOISE_READINGS[id].band) => ({ id, unit, mdc95: band })
 
 /** A reading as shown in the app (the band sets the decimals), with its unit. */
-export const shown = (id: NoiseMetric, v: number) => `${fmtValue(v, shape(id))}${unitOf(shape(id))}`
+export const shown = (id: NoiseMetric, v: number, unit?: Unit, band?: number) => `${fmtValue(v, shape(id, unit, band))}${unitOf(shape(id, unit, band))}`
 
 /**
  * Two photos of one metric: what a score app would report (the raw difference as a change) and what Willow reports
@@ -51,11 +51,24 @@ export const shown = (id: NoiseMetric, v: number) => `${fmtValue(v, shape(id))}$
  */
 export function compare(id: NoiseMetric, a: Photo, b: Photo) {
   const r = NOISE_READINGS[id]
-  const va = r.values[a - 1]
-  const vb = r.values[b - 1]
+  const c = describe(id, r.unit, r.values[a - 1], r.values[b - 1], r.band)
+  return {
+    ...c,
+    spread: `±${r.spread.toFixed(decimalsFor(shape(id)))}`,
+    /** The normal range is the between-room floor, wider than how her photos of one sitting vary. */
+    fromRoom: r.band > r.spread,
+  }
+}
+
+/**
+ * Two readings of one metric against a normal range of ±band: what a score app would say (the raw difference as a
+ * change) and what Willow says. Used for Mei's stored photos (compare) and for the judge's own, measured live
+ * (noiseTry.ts), so the two sentences are worded the same way.
+ */
+export function describe(id: NoiseMetric, unit: Unit, va: number, vb: number, band: number) {
   const diff = vb - va
   const label = METRIC_META[id].label
-  const places = decimalsFor(shape(id))
+  const places = decimalsFor(shape(id, unit, band))
   const size = Math.abs(diff).toFixed(places)
   const percent = va ? Math.round((Math.abs(diff) / Math.abs(va)) * 100) : null
   const still = Number(size) === 0
@@ -64,21 +77,18 @@ export function compare(id: NoiseMetric, a: Photo, b: Photo) {
     : id === 'blemishes'
       ? `${size} ${diff < 0 ? 'fewer' : 'more'} blemishes${percent !== null ? `, ${diff < 0 ? '−' : '+'}${percent}%` : ''}`
       : `${label} ${diff < 0 ? 'down' : 'up'} ${percent ?? size}${percent !== null ? '%' : ''}`
-  const inside = Math.abs(diff) <= r.band
-  const scale = r.band * 1.4
+  const inside = Math.abs(diff) <= band
+  const scale = band * 1.4
   return {
-    a: shown(id, va),
-    b: shown(id, vb),
+    a: shown(id, va, unit, band),
+    b: shown(id, vb, unit, band),
     diff: `${diff < 0 && !still ? '−' : still ? '' : '+'}${size}`,
-    band: `±${r.band.toFixed(places)}`,
-    spread: `±${r.spread.toFixed(places)}`,
-    /** The normal range is the between-room floor, wider than how her photos of one sitting vary. */
-    fromRoom: r.band > r.spread,
+    band: `±${band.toFixed(places)}`,
     scoreApp,
     inside,
     willow: inside ? 'Within your normal range' : 'Outside your normal range',
     position: Math.max(-1, Math.min(1, diff / scale)),
-    bandShare: r.band / scale,
+    bandShare: band / scale,
   }
 }
 

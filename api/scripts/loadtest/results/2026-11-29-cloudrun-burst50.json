@@ -1,0 +1,3641 @@
+{
+ "label": "Cloud Run willow-engine-burst: temporary copy of willow-engine (image engine:da90678), deleted after the run",
+ "date": "2026-11-29",
+ "settings": {
+  "cpu": 2,
+  "memory": "4Gi",
+  "concurrency": 1,
+  "max_instances": 7,
+  "min_instances": 0,
+  "timeout_s": 300,
+  "cpu_boost": true,
+  "env": {
+   "ENGINE_CV_THREADS": "1"
+  },
+  "service_account": "sa-engine",
+  "region": "us-central1",
+  "note": "max 7 not 8: the region's 20 vCPU quota also holds production (engine min 2 = 4 vCPU, api 1)"
+ },
+ "photos": "the demo sample's five face photos (Mei, generated), read from the bucket",
+ "run_a_as_deployed": {
+  "date": "2026-11-29",
+  "started_at": "2026-11-29T08:17:14.992083+00:00",
+  "run": "burst081713",
+  "people": 50,
+  "succeeded": 8,
+  "failed": 42,
+  "errors": {
+   "500_no_instance": 42
+  },
+  "asks_total": 50,
+  "wall_s": 59.0,
+  "throughput_per_min": 8.13,
+  "e2e_s": {
+   "p50": 46.2,
+   "p95": 59.0,
+   "p99": 59.0,
+   "max": 59.02
+  },
+  "engine_request_s": {
+   "p50": 28.5,
+   "p95": 37.7,
+   "mean": 31.02
+  },
+  "answered_busy": 42,
+  "what": "50 at once, no retry: Cloud Run answered 500 'aborted after waiting too long for an available instance' after about 10 s to every request past the instances it had",
+  "success_e2e_s": [
+   36.77,
+   40.33,
+   41.64,
+   46.24,
+   46.68,
+   47.4,
+   52.41,
+   59.02
+  ]
+ },
+ "run_b_with_line": {
+  "date": "2026-11-29",
+  "started_at": "2026-11-29T08:18:33.639688+00:00",
+  "run": "burst081832",
+  "people": 50,
+  "succeeded": 50,
+  "failed": 0,
+  "errors": {},
+  "answered_busy": 328,
+  "asks_total": 378,
+  "wall_s": 227.5,
+  "throughput_per_min": 13.19,
+  "e2e_s": {
+   "p50": 127.8,
+   "p95": 203.5,
+   "p99": 227.5,
+   "max": 227.51
+  },
+  "engine_request_s": {
+   "p50": 27.1,
+   "p95": 34.5,
+   "mean": 27.98
+  },
+  "what": "50 at once, a refused request asked again every 3 s (what the api's line does), instances already warm from run a"
+ },
+ "instances": {
+  "started_in_burst": 12,
+  "started_by": "AUTOSCALING at 08:17:15 to 08:17:16, ready about 10 s later (first one, after deploy, 19 s)",
+  "distinct_instances_with_logs": 13,
+  "source": "Cloud Logging instance ids"
+ },
+ "cost_usd_estimate": 0.1,
+ "per_request": {
+  "run_a": [
+   {
+    "i": 0,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 36.77,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 36.77,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 32745.2,
+     "frames": 27274.2,
+     "uploads": 4917.2,
+     "overlay": 828.4,
+     "fetch": 3452.8,
+     "request": 36301.6
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 1,
+    "ok": false,
+    "status": "500_no_instance",
+    "e2e_s": 10.42,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.42,
+      "status": "500_no_instance"
+     }
+    ],
+    "timings_ms": null,
+    "engine_version": null
+   },
+   {
+    "i": 2,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 47.4,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 47.4,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 26246.9,
+     "frames": 24964.7,
+     "uploads": 985.6,
+     "overlay": 472.7,
+     "fetch": 2180.0,
+     "request": 28489.8
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 3,
+    "ok": false,
+    "status": "500_no_instance",
+    "e2e_s": 10.41,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.41,
+      "status": "500_no_instance"
+     }
+    ],
+    "timings_ms": null,
+    "engine_version": null
+   },
+   {
+    "i": 4,
+    "ok": false,
+    "status": "500_no_instance",
+    "e2e_s": 10.45,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.45,
+      "status": "500_no_instance"
+     }
+    ],
+    "timings_ms": null,
+    "engine_version": null
+   },
+   {
+    "i": 5,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 46.68,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 46.68,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 25546.4,
+     "frames": 24141.5,
+     "uploads": 1011.3,
+     "overlay": 581.4,
+     "fetch": 2138.0,
+     "request": 27744.5
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 6,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 59.02,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 59.03,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 35184.6,
+     "frames": 33399.1,
+     "uploads": 1166.1,
+     "overlay": 753.4,
+     "fetch": 2352.6,
+     "request": 37697.0
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 7,
+    "ok": false,
+    "status": "500_no_instance",
+    "e2e_s": 10.43,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.43,
+      "status": "500_no_instance"
+     }
+    ],
+    "timings_ms": null,
+    "engine_version": null
+   },
+   {
+    "i": 8,
+    "ok": false,
+    "status": "500_no_instance",
+    "e2e_s": 10.4,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.4,
+      "status": "500_no_instance"
+     }
+    ],
+    "timings_ms": null,
+    "engine_version": null
+   },
+   {
+    "i": 9,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 46.24,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 46.24,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 25109.0,
+     "frames": 23560.4,
+     "uploads": 1052.9,
+     "overlay": 592.2,
+     "fetch": 2156.4,
+     "request": 27330.3
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 10,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 52.41,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 52.41,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 31247.0,
+     "frames": 29617.2,
+     "uploads": 1049.1,
+     "overlay": 727.7,
+     "fetch": 1943.0,
+     "request": 33301.6
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 11,
+    "ok": false,
+    "status": "500_no_instance",
+    "e2e_s": 10.42,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.42,
+      "status": "500_no_instance"
+     }
+    ],
+    "timings_ms": null,
+    "engine_version": null
+   },
+   {
+    "i": 12,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 41.64,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 41.65,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 28160.1,
+     "frames": 26791.4,
+     "uploads": 1027.6,
+     "overlay": 560.3,
+     "fetch": 1046.4,
+     "request": 29303.8
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 13,
+    "ok": false,
+    "status": "500_no_instance",
+    "e2e_s": 10.42,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.42,
+      "status": "500_no_instance"
+     }
+    ],
+    "timings_ms": null,
+    "engine_version": null
+   },
+   {
+    "i": 14,
+    "ok": false,
+    "status": "500_no_instance",
+    "e2e_s": 10.41,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.41,
+      "status": "500_no_instance"
+     }
+    ],
+    "timings_ms": null,
+    "engine_version": null
+   },
+   {
+    "i": 15,
+    "ok": false,
+    "status": "500_no_instance",
+    "e2e_s": 10.41,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.41,
+      "status": "500_no_instance"
+     }
+    ],
+    "timings_ms": null,
+    "engine_version": null
+   },
+   {
+    "i": 16,
+    "ok": false,
+    "status": "500_no_instance",
+    "e2e_s": 10.43,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.43,
+      "status": "500_no_instance"
+     }
+    ],
+    "timings_ms": null,
+    "engine_version": null
+   },
+   {
+    "i": 17,
+    "ok": false,
+    "status": "500_no_instance",
+    "e2e_s": 10.41,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.41,
+      "status": "500_no_instance"
+     }
+    ],
+    "timings_ms": null,
+    "engine_version": null
+   },
+   {
+    "i": 18,
+    "ok": false,
+    "status": "500_no_instance",
+    "e2e_s": 10.4,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.41,
+      "status": "500_no_instance"
+     }
+    ],
+    "timings_ms": null,
+    "engine_version": null
+   },
+   {
+    "i": 19,
+    "ok": false,
+    "status": "500_no_instance",
+    "e2e_s": 10.41,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.41,
+      "status": "500_no_instance"
+     }
+    ],
+    "timings_ms": null,
+    "engine_version": null
+   },
+   {
+    "i": 20,
+    "ok": false,
+    "status": "500_no_instance",
+    "e2e_s": 10.41,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.41,
+      "status": "500_no_instance"
+     }
+    ],
+    "timings_ms": null,
+    "engine_version": null
+   },
+   {
+    "i": 21,
+    "ok": false,
+    "status": "500_no_instance",
+    "e2e_s": 10.4,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.4,
+      "status": "500_no_instance"
+     }
+    ],
+    "timings_ms": null,
+    "engine_version": null
+   },
+   {
+    "i": 22,
+    "ok": false,
+    "status": "500_no_instance",
+    "e2e_s": 10.4,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.4,
+      "status": "500_no_instance"
+     }
+    ],
+    "timings_ms": null,
+    "engine_version": null
+   },
+   {
+    "i": 23,
+    "ok": false,
+    "status": "500_no_instance",
+    "e2e_s": 10.43,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.43,
+      "status": "500_no_instance"
+     }
+    ],
+    "timings_ms": null,
+    "engine_version": null
+   },
+   {
+    "i": 24,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 40.33,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 40.33,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 26871.8,
+     "frames": 25411.8,
+     "uploads": 1076.7,
+     "overlay": 632.1,
+     "fetch": 1008.9,
+     "request": 27977.8
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 25,
+    "ok": false,
+    "status": "500_no_instance",
+    "e2e_s": 10.41,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.41,
+      "status": "500_no_instance"
+     }
+    ],
+    "timings_ms": null,
+    "engine_version": null
+   },
+   {
+    "i": 26,
+    "ok": false,
+    "status": "500_no_instance",
+    "e2e_s": 10.41,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.41,
+      "status": "500_no_instance"
+     }
+    ],
+    "timings_ms": null,
+    "engine_version": null
+   },
+   {
+    "i": 27,
+    "ok": false,
+    "status": "500_no_instance",
+    "e2e_s": 10.41,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.41,
+      "status": "500_no_instance"
+     }
+    ],
+    "timings_ms": null,
+    "engine_version": null
+   },
+   {
+    "i": 28,
+    "ok": false,
+    "status": "500_no_instance",
+    "e2e_s": 10.41,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.41,
+      "status": "500_no_instance"
+     }
+    ],
+    "timings_ms": null,
+    "engine_version": null
+   },
+   {
+    "i": 29,
+    "ok": false,
+    "status": "500_no_instance",
+    "e2e_s": 10.41,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.41,
+      "status": "500_no_instance"
+     }
+    ],
+    "timings_ms": null,
+    "engine_version": null
+   },
+   {
+    "i": 30,
+    "ok": false,
+    "status": "500_no_instance",
+    "e2e_s": 10.41,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.41,
+      "status": "500_no_instance"
+     }
+    ],
+    "timings_ms": null,
+    "engine_version": null
+   },
+   {
+    "i": 31,
+    "ok": false,
+    "status": "500_no_instance",
+    "e2e_s": 10.4,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.4,
+      "status": "500_no_instance"
+     }
+    ],
+    "timings_ms": null,
+    "engine_version": null
+   },
+   {
+    "i": 32,
+    "ok": false,
+    "status": "500_no_instance",
+    "e2e_s": 10.41,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.41,
+      "status": "500_no_instance"
+     }
+    ],
+    "timings_ms": null,
+    "engine_version": null
+   },
+   {
+    "i": 33,
+    "ok": false,
+    "status": "500_no_instance",
+    "e2e_s": 10.41,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.41,
+      "status": "500_no_instance"
+     }
+    ],
+    "timings_ms": null,
+    "engine_version": null
+   },
+   {
+    "i": 34,
+    "ok": false,
+    "status": "500_no_instance",
+    "e2e_s": 10.41,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.41,
+      "status": "500_no_instance"
+     }
+    ],
+    "timings_ms": null,
+    "engine_version": null
+   },
+   {
+    "i": 35,
+    "ok": false,
+    "status": "500_no_instance",
+    "e2e_s": 11.44,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 11.45,
+      "status": "500_no_instance"
+     }
+    ],
+    "timings_ms": null,
+    "engine_version": null
+   },
+   {
+    "i": 36,
+    "ok": false,
+    "status": "500_no_instance",
+    "e2e_s": 10.41,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.41,
+      "status": "500_no_instance"
+     }
+    ],
+    "timings_ms": null,
+    "engine_version": null
+   },
+   {
+    "i": 37,
+    "ok": false,
+    "status": "500_no_instance",
+    "e2e_s": 10.4,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.4,
+      "status": "500_no_instance"
+     }
+    ],
+    "timings_ms": null,
+    "engine_version": null
+   },
+   {
+    "i": 38,
+    "ok": false,
+    "status": "500_no_instance",
+    "e2e_s": 10.4,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.4,
+      "status": "500_no_instance"
+     }
+    ],
+    "timings_ms": null,
+    "engine_version": null
+   },
+   {
+    "i": 39,
+    "ok": false,
+    "status": "500_no_instance",
+    "e2e_s": 10.4,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.4,
+      "status": "500_no_instance"
+     }
+    ],
+    "timings_ms": null,
+    "engine_version": null
+   },
+   {
+    "i": 40,
+    "ok": false,
+    "status": "500_no_instance",
+    "e2e_s": 10.4,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.41,
+      "status": "500_no_instance"
+     }
+    ],
+    "timings_ms": null,
+    "engine_version": null
+   },
+   {
+    "i": 41,
+    "ok": false,
+    "status": "500_no_instance",
+    "e2e_s": 10.4,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.41,
+      "status": "500_no_instance"
+     }
+    ],
+    "timings_ms": null,
+    "engine_version": null
+   },
+   {
+    "i": 42,
+    "ok": false,
+    "status": "500_no_instance",
+    "e2e_s": 10.41,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.41,
+      "status": "500_no_instance"
+     }
+    ],
+    "timings_ms": null,
+    "engine_version": null
+   },
+   {
+    "i": 43,
+    "ok": false,
+    "status": "500_no_instance",
+    "e2e_s": 10.42,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.42,
+      "status": "500_no_instance"
+     }
+    ],
+    "timings_ms": null,
+    "engine_version": null
+   },
+   {
+    "i": 44,
+    "ok": false,
+    "status": "500_no_instance",
+    "e2e_s": 10.43,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.44,
+      "status": "500_no_instance"
+     }
+    ],
+    "timings_ms": null,
+    "engine_version": null
+   },
+   {
+    "i": 45,
+    "ok": false,
+    "status": "500_no_instance",
+    "e2e_s": 10.4,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.41,
+      "status": "500_no_instance"
+     }
+    ],
+    "timings_ms": null,
+    "engine_version": null
+   },
+   {
+    "i": 46,
+    "ok": false,
+    "status": "500_no_instance",
+    "e2e_s": 10.4,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.4,
+      "status": "500_no_instance"
+     }
+    ],
+    "timings_ms": null,
+    "engine_version": null
+   },
+   {
+    "i": 47,
+    "ok": false,
+    "status": "500_no_instance",
+    "e2e_s": 10.41,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.41,
+      "status": "500_no_instance"
+     }
+    ],
+    "timings_ms": null,
+    "engine_version": null
+   },
+   {
+    "i": 48,
+    "ok": false,
+    "status": "500_no_instance",
+    "e2e_s": 10.42,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.42,
+      "status": "500_no_instance"
+     }
+    ],
+    "timings_ms": null,
+    "engine_version": null
+   },
+   {
+    "i": 49,
+    "ok": false,
+    "status": "500_no_instance",
+    "e2e_s": 10.4,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.4,
+      "status": "500_no_instance"
+     }
+    ],
+    "timings_ms": null,
+    "engine_version": null
+   }
+  ],
+  "run_b": [
+   {
+    "i": 0,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 25.25,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 25.25,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 24535.9,
+     "frames": 23424.7,
+     "uploads": 977.4,
+     "overlay": 291.0,
+     "fetch": 249.2,
+     "request": 24801.2
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 1,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 24.78,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 24.78,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 23875.3,
+     "frames": 22698.2,
+     "uploads": 1006.8,
+     "overlay": 403.6,
+     "fetch": 302.8,
+     "request": 24210.3
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 2,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 25.6,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 25.6,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 24705.6,
+     "frames": 23677.6,
+     "uploads": 918.1,
+     "overlay": 265.2,
+     "fetch": 246.2,
+     "request": 24967.8
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 3,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 215.29,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.45,
+      "status": 429
+     },
+     {
+      "start_s": 13.45,
+      "end_s": 24.09,
+      "status": 429
+     },
+     {
+      "start_s": 27.09,
+      "end_s": 37.87,
+      "status": 429
+     },
+     {
+      "start_s": 40.87,
+      "end_s": 51.68,
+      "status": 429
+     },
+     {
+      "start_s": 54.68,
+      "end_s": 65.76,
+      "status": 429
+     },
+     {
+      "start_s": 68.76,
+      "end_s": 80.03,
+      "status": 429
+     },
+     {
+      "start_s": 83.03,
+      "end_s": 93.9,
+      "status": 429
+     },
+     {
+      "start_s": 96.9,
+      "end_s": 107.39,
+      "status": 429
+     },
+     {
+      "start_s": 110.39,
+      "end_s": 120.66,
+      "status": 429
+     },
+     {
+      "start_s": 123.66,
+      "end_s": 134.13,
+      "status": 429
+     },
+     {
+      "start_s": 137.13,
+      "end_s": 147.99,
+      "status": 429
+     },
+     {
+      "start_s": 150.99,
+      "end_s": 151.26,
+      "status": 429
+     },
+     {
+      "start_s": 154.26,
+      "end_s": 164.8,
+      "status": 429
+     },
+     {
+      "start_s": 167.8,
+      "end_s": 178.35,
+      "status": 429
+     },
+     {
+      "start_s": 181.35,
+      "end_s": 215.29,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 26325.4,
+     "frames": 25202.8,
+     "uploads": 965.0,
+     "overlay": 383.9,
+     "fetch": 233.6,
+     "request": 26582.6
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 4,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 82.39,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.46,
+      "status": 429
+     },
+     {
+      "start_s": 13.47,
+      "end_s": 24.09,
+      "status": 429
+     },
+     {
+      "start_s": 27.11,
+      "end_s": 37.53,
+      "status": 429
+     },
+     {
+      "start_s": 40.53,
+      "end_s": 51.29,
+      "status": 429
+     },
+     {
+      "start_s": 54.29,
+      "end_s": 82.39,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 25633.4,
+     "frames": 24541.7,
+     "uploads": 927.9,
+     "overlay": 378.3,
+     "fetch": 198.8,
+     "request": 25857.2
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 5,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 55.62,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.41,
+      "status": 429
+     },
+     {
+      "start_s": 13.42,
+      "end_s": 24.09,
+      "status": 429
+     },
+     {
+      "start_s": 27.1,
+      "end_s": 55.62,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 27857.2,
+     "frames": 26801.1,
+     "uploads": 898.5,
+     "overlay": 394.5,
+     "fetch": 211.5,
+     "request": 28092.0
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 6,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 35.07,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 35.08,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 34315.0,
+     "frames": 33089.7,
+     "uploads": 995.6,
+     "overlay": 337.2,
+     "fetch": 192.7,
+     "request": 34530.5
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 7,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 129.47,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.45,
+      "status": 429
+     },
+     {
+      "start_s": 13.45,
+      "end_s": 24.09,
+      "status": 429
+     },
+     {
+      "start_s": 27.09,
+      "end_s": 37.54,
+      "status": 429
+     },
+     {
+      "start_s": 40.54,
+      "end_s": 51.67,
+      "status": 429
+     },
+     {
+      "start_s": 54.67,
+      "end_s": 65.22,
+      "status": 429
+     },
+     {
+      "start_s": 68.22,
+      "end_s": 79.11,
+      "status": 429
+     },
+     {
+      "start_s": 82.11,
+      "end_s": 92.73,
+      "status": 429
+     },
+     {
+      "start_s": 95.73,
+      "end_s": 129.47,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 24894.1,
+     "frames": 23837.2,
+     "uploads": 948.0,
+     "overlay": 309.1,
+     "fetch": 180.6,
+     "request": 25088.4
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 8,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 155.52,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.4,
+      "status": 429
+     },
+     {
+      "start_s": 13.4,
+      "end_s": 24.09,
+      "status": 429
+     },
+     {
+      "start_s": 27.11,
+      "end_s": 38.31,
+      "status": 429
+     },
+     {
+      "start_s": 41.31,
+      "end_s": 52.34,
+      "status": 429
+     },
+     {
+      "start_s": 55.34,
+      "end_s": 65.76,
+      "status": 429
+     },
+     {
+      "start_s": 68.76,
+      "end_s": 79.1,
+      "status": 429
+     },
+     {
+      "start_s": 82.11,
+      "end_s": 92.9,
+      "status": 429
+     },
+     {
+      "start_s": 95.9,
+      "end_s": 106.46,
+      "status": 429
+     },
+     {
+      "start_s": 109.46,
+      "end_s": 120.18,
+      "status": 429
+     },
+     {
+      "start_s": 123.18,
+      "end_s": 155.52,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 24732.6,
+     "frames": 23563.1,
+     "uploads": 967.1,
+     "overlay": 463.0,
+     "fetch": 171.7,
+     "request": 24928.9
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 9,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 32.04,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 32.04,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 31204.1,
+     "frames": 30033.9,
+     "uploads": 972.9,
+     "overlay": 352.9,
+     "fetch": 254.0,
+     "request": 31482.2
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 10,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 56.53,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.45,
+      "status": 429
+     },
+     {
+      "start_s": 13.45,
+      "end_s": 24.09,
+      "status": 429
+     },
+     {
+      "start_s": 27.09,
+      "end_s": 56.53,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 26864.4,
+     "frames": 25807.6,
+     "uploads": 904.6,
+     "overlay": 418.7,
+     "fetch": 213.5,
+     "request": 27104.1
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 11,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 29.37,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 29.37,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 28497.5,
+     "frames": 27353.7,
+     "uploads": 965.2,
+     "overlay": 392.4,
+     "fetch": 289.4,
+     "request": 28811.5
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 12,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 200.23,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.45,
+      "status": 429
+     },
+     {
+      "start_s": 13.45,
+      "end_s": 24.09,
+      "status": 429
+     },
+     {
+      "start_s": 27.1,
+      "end_s": 38.31,
+      "status": 429
+     },
+     {
+      "start_s": 41.31,
+      "end_s": 51.67,
+      "status": 429
+     },
+     {
+      "start_s": 54.67,
+      "end_s": 65.22,
+      "status": 429
+     },
+     {
+      "start_s": 68.22,
+      "end_s": 79.21,
+      "status": 429
+     },
+     {
+      "start_s": 82.21,
+      "end_s": 92.87,
+      "status": 429
+     },
+     {
+      "start_s": 95.87,
+      "end_s": 96.13,
+      "status": 429
+     },
+     {
+      "start_s": 99.14,
+      "end_s": 109.48,
+      "status": 429
+     },
+     {
+      "start_s": 112.49,
+      "end_s": 123.64,
+      "status": 429
+     },
+     {
+      "start_s": 126.65,
+      "end_s": 137.12,
+      "status": 429
+     },
+     {
+      "start_s": 140.12,
+      "end_s": 150.74,
+      "status": 429
+     },
+     {
+      "start_s": 153.75,
+      "end_s": 164.8,
+      "status": 429
+     },
+     {
+      "start_s": 167.8,
+      "end_s": 200.24,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 31721.7,
+     "frames": 30595.6,
+     "uploads": 956.8,
+     "overlay": 349.6,
+     "fetch": 193.9,
+     "request": 31957.6
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 13,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 227.51,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.49,
+      "status": 429
+     },
+     {
+      "start_s": 13.49,
+      "end_s": 24.09,
+      "status": 429
+     },
+     {
+      "start_s": 27.09,
+      "end_s": 38.33,
+      "status": 429
+     },
+     {
+      "start_s": 41.33,
+      "end_s": 51.68,
+      "status": 429
+     },
+     {
+      "start_s": 54.68,
+      "end_s": 65.23,
+      "status": 429
+     },
+     {
+      "start_s": 68.24,
+      "end_s": 79.1,
+      "status": 429
+     },
+     {
+      "start_s": 82.11,
+      "end_s": 93.3,
+      "status": 429
+     },
+     {
+      "start_s": 96.3,
+      "end_s": 107.07,
+      "status": 429
+     },
+     {
+      "start_s": 110.07,
+      "end_s": 120.37,
+      "status": 429
+     },
+     {
+      "start_s": 123.38,
+      "end_s": 134.38,
+      "status": 429
+     },
+     {
+      "start_s": 137.39,
+      "end_s": 147.99,
+      "status": 429
+     },
+     {
+      "start_s": 150.99,
+      "end_s": 161.8,
+      "status": 429
+     },
+     {
+      "start_s": 164.8,
+      "end_s": 165.06,
+      "status": 429
+     },
+     {
+      "start_s": 168.06,
+      "end_s": 178.34,
+      "status": 429
+     },
+     {
+      "start_s": 181.34,
+      "end_s": 181.6,
+      "status": 429
+     },
+     {
+      "start_s": 184.6,
+      "end_s": 194.94,
+      "status": 429
+     },
+     {
+      "start_s": 197.94,
+      "end_s": 227.52,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 28832.9,
+     "frames": 27729.9,
+     "uploads": 944.6,
+     "overlay": 310.0,
+     "fetch": 229.2,
+     "request": 29082.8
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 14,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 35.21,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 35.22,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 33384.9,
+     "frames": 31714.6,
+     "uploads": 1080.9,
+     "overlay": 766.9,
+     "fetch": 1094.5,
+     "request": 34644.0
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 15,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 61.03,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.41,
+      "status": 429
+     },
+     {
+      "start_s": 13.42,
+      "end_s": 24.09,
+      "status": 429
+     },
+     {
+      "start_s": 27.1,
+      "end_s": 61.04,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 28749.4,
+     "frames": 27662.3,
+     "uploads": 911.7,
+     "overlay": 322.7,
+     "fetch": 196.1,
+     "request": 28968.9
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 16,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 158.77,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.41,
+      "status": 429
+     },
+     {
+      "start_s": 13.42,
+      "end_s": 24.09,
+      "status": 429
+     },
+     {
+      "start_s": 27.11,
+      "end_s": 38.31,
+      "status": 429
+     },
+     {
+      "start_s": 41.31,
+      "end_s": 51.68,
+      "status": 429
+     },
+     {
+      "start_s": 54.68,
+      "end_s": 65.22,
+      "status": 429
+     },
+     {
+      "start_s": 68.22,
+      "end_s": 79.11,
+      "status": 429
+     },
+     {
+      "start_s": 82.11,
+      "end_s": 93.3,
+      "status": 429
+     },
+     {
+      "start_s": 96.3,
+      "end_s": 107.03,
+      "status": 429
+     },
+     {
+      "start_s": 110.03,
+      "end_s": 120.8,
+      "status": 429
+     },
+     {
+      "start_s": 123.8,
+      "end_s": 158.78,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 23517.3,
+     "frames": 22448.3,
+     "uploads": 934.7,
+     "overlay": 291.3,
+     "fetch": 182.8,
+     "request": 23717.6
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 17,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 104.34,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.41,
+      "status": 429
+     },
+     {
+      "start_s": 13.41,
+      "end_s": 24.09,
+      "status": 429
+     },
+     {
+      "start_s": 27.1,
+      "end_s": 37.87,
+      "status": 429
+     },
+     {
+      "start_s": 40.87,
+      "end_s": 51.29,
+      "status": 429
+     },
+     {
+      "start_s": 54.29,
+      "end_s": 64.66,
+      "status": 429
+     },
+     {
+      "start_s": 67.66,
+      "end_s": 104.34,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 27291.3,
+     "frames": 26262.9,
+     "uploads": 907.2,
+     "overlay": 271.1,
+     "fetch": 188.3,
+     "request": 27494.8
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 18,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 196.76,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.45,
+      "status": 429
+     },
+     {
+      "start_s": 13.45,
+      "end_s": 24.09,
+      "status": 429
+     },
+     {
+      "start_s": 27.1,
+      "end_s": 38.31,
+      "status": 429
+     },
+     {
+      "start_s": 41.31,
+      "end_s": 51.67,
+      "status": 429
+     },
+     {
+      "start_s": 54.67,
+      "end_s": 65.22,
+      "status": 429
+     },
+     {
+      "start_s": 68.22,
+      "end_s": 79.11,
+      "status": 429
+     },
+     {
+      "start_s": 82.11,
+      "end_s": 93.3,
+      "status": 429
+     },
+     {
+      "start_s": 96.31,
+      "end_s": 107.46,
+      "status": 429
+     },
+     {
+      "start_s": 110.46,
+      "end_s": 120.8,
+      "status": 429
+     },
+     {
+      "start_s": 123.8,
+      "end_s": 135.06,
+      "status": 429
+     },
+     {
+      "start_s": 138.07,
+      "end_s": 148.99,
+      "status": 429
+     },
+     {
+      "start_s": 151.99,
+      "end_s": 152.26,
+      "status": 429
+     },
+     {
+      "start_s": 155.26,
+      "end_s": 155.53,
+      "status": 429
+     },
+     {
+      "start_s": 158.53,
+      "end_s": 196.77,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 30246.2,
+     "frames": 29098.6,
+     "uploads": 955.9,
+     "overlay": 387.5,
+     "fetch": 186.6,
+     "request": 30485.2
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 19,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 103.46,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.41,
+      "status": 429
+     },
+     {
+      "start_s": 13.42,
+      "end_s": 24.09,
+      "status": 429
+     },
+     {
+      "start_s": 27.1,
+      "end_s": 38.31,
+      "status": 429
+     },
+     {
+      "start_s": 41.31,
+      "end_s": 51.67,
+      "status": 429
+     },
+     {
+      "start_s": 54.67,
+      "end_s": 65.03,
+      "status": 429
+     },
+     {
+      "start_s": 68.03,
+      "end_s": 103.46,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 34014.7,
+     "frames": 32903.2,
+     "uploads": 940.0,
+     "overlay": 369.1,
+     "fetch": 246.4,
+     "request": 34283.4
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 20,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 99.54,
+    "asks": [
+     {
+      "start_s": 0.0,
+      "end_s": 10.41,
+      "status": 429
+     },
+     {
+      "start_s": 13.42,
+      "end_s": 24.09,
+      "status": 429
+     },
+     {
+      "start_s": 27.1,
+      "end_s": 37.53,
+      "status": 429
+     },
+     {
+      "start_s": 40.53,
+      "end_s": 51.69,
+      "status": 429
+     },
+     {
+      "start_s": 54.69,
+      "end_s": 65.04,
+      "status": 429
+     },
+     {
+      "start_s": 68.04,
+      "end_s": 99.54,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 30728.4,
+     "frames": 29652.0,
+     "uploads": 916.0,
+     "overlay": 405.5,
+     "fetch": 199.3,
+     "request": 30960.7
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 21,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 68.59,
+    "asks": [
+     {
+      "start_s": 0.01,
+      "end_s": 10.45,
+      "status": 429
+     },
+     {
+      "start_s": 13.45,
+      "end_s": 24.09,
+      "status": 429
+     },
+     {
+      "start_s": 27.1,
+      "end_s": 68.59,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 33015.7,
+     "frames": 31928.1,
+     "uploads": 920.9,
+     "overlay": 302.9,
+     "fetch": 269.2,
+     "request": 33310.1
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 22,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 134.26,
+    "asks": [
+     {
+      "start_s": 0.01,
+      "end_s": 10.41,
+      "status": 429
+     },
+     {
+      "start_s": 13.42,
+      "end_s": 24.09,
+      "status": 429
+     },
+     {
+      "start_s": 27.1,
+      "end_s": 37.54,
+      "status": 429
+     },
+     {
+      "start_s": 40.54,
+      "end_s": 51.81,
+      "status": 429
+     },
+     {
+      "start_s": 54.81,
+      "end_s": 65.76,
+      "status": 429
+     },
+     {
+      "start_s": 68.76,
+      "end_s": 79.11,
+      "status": 429
+     },
+     {
+      "start_s": 82.11,
+      "end_s": 92.73,
+      "status": 429
+     },
+     {
+      "start_s": 95.74,
+      "end_s": 134.27,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 34476.2,
+     "frames": 33390.0,
+     "uploads": 920.0,
+     "overlay": 316.3,
+     "fetch": 202.4,
+     "request": 34701.1
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 23,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 175.64,
+    "asks": [
+     {
+      "start_s": 0.01,
+      "end_s": 10.45,
+      "status": 429
+     },
+     {
+      "start_s": 13.45,
+      "end_s": 24.09,
+      "status": 429
+     },
+     {
+      "start_s": 27.11,
+      "end_s": 37.54,
+      "status": 429
+     },
+     {
+      "start_s": 40.54,
+      "end_s": 51.67,
+      "status": 429
+     },
+     {
+      "start_s": 54.67,
+      "end_s": 65.76,
+      "status": 429
+     },
+     {
+      "start_s": 68.76,
+      "end_s": 80.03,
+      "status": 429
+     },
+     {
+      "start_s": 83.03,
+      "end_s": 83.34,
+      "status": 429
+     },
+     {
+      "start_s": 86.34,
+      "end_s": 97.7,
+      "status": 429
+     },
+     {
+      "start_s": 100.7,
+      "end_s": 111.75,
+      "status": 429
+     },
+     {
+      "start_s": 114.75,
+      "end_s": 125.06,
+      "status": 429
+     },
+     {
+      "start_s": 128.07,
+      "end_s": 138.39,
+      "status": 429
+     },
+     {
+      "start_s": 141.39,
+      "end_s": 175.64,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 23178.3,
+     "frames": 22109.9,
+     "uploads": 940.2,
+     "overlay": 293.8,
+     "fetch": 200.0,
+     "request": 23393.0
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 24,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 185.24,
+    "asks": [
+     {
+      "start_s": 0.01,
+      "end_s": 10.41,
+      "status": 429
+     },
+     {
+      "start_s": 13.41,
+      "end_s": 24.09,
+      "status": 429
+     },
+     {
+      "start_s": 27.11,
+      "end_s": 37.53,
+      "status": 429
+     },
+     {
+      "start_s": 40.53,
+      "end_s": 51.67,
+      "status": 429
+     },
+     {
+      "start_s": 54.68,
+      "end_s": 65.22,
+      "status": 429
+     },
+     {
+      "start_s": 68.22,
+      "end_s": 79.23,
+      "status": 429
+     },
+     {
+      "start_s": 82.23,
+      "end_s": 82.55,
+      "status": 429
+     },
+     {
+      "start_s": 85.55,
+      "end_s": 96.01,
+      "status": 429
+     },
+     {
+      "start_s": 99.01,
+      "end_s": 109.34,
+      "status": 429
+     },
+     {
+      "start_s": 112.34,
+      "end_s": 112.84,
+      "status": 429
+     },
+     {
+      "start_s": 115.84,
+      "end_s": 127.07,
+      "status": 429
+     },
+     {
+      "start_s": 130.07,
+      "end_s": 130.46,
+      "status": 429
+     },
+     {
+      "start_s": 133.46,
+      "end_s": 144.42,
+      "status": 429
+     },
+     {
+      "start_s": 147.42,
+      "end_s": 185.24,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 26258.4,
+     "frames": 25204.1,
+     "uploads": 936.8,
+     "overlay": 248.1,
+     "fetch": 198.3,
+     "request": 26475.8
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 25,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 202.7,
+    "asks": [
+     {
+      "start_s": 0.01,
+      "end_s": 10.41,
+      "status": 429
+     },
+     {
+      "start_s": 13.41,
+      "end_s": 24.09,
+      "status": 429
+     },
+     {
+      "start_s": 27.11,
+      "end_s": 38.31,
+      "status": 429
+     },
+     {
+      "start_s": 41.31,
+      "end_s": 51.67,
+      "status": 429
+     },
+     {
+      "start_s": 54.68,
+      "end_s": 65.21,
+      "status": 429
+     },
+     {
+      "start_s": 68.22,
+      "end_s": 79.1,
+      "status": 429
+     },
+     {
+      "start_s": 82.11,
+      "end_s": 93.32,
+      "status": 429
+     },
+     {
+      "start_s": 96.32,
+      "end_s": 107.39,
+      "status": 429
+     },
+     {
+      "start_s": 110.39,
+      "end_s": 120.8,
+      "status": 429
+     },
+     {
+      "start_s": 123.8,
+      "end_s": 134.15,
+      "status": 429
+     },
+     {
+      "start_s": 137.15,
+      "end_s": 148.38,
+      "status": 429
+     },
+     {
+      "start_s": 151.38,
+      "end_s": 162.64,
+      "status": 429
+     },
+     {
+      "start_s": 165.64,
+      "end_s": 176.59,
+      "status": 429
+     },
+     {
+      "start_s": 179.59,
+      "end_s": 202.7,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 22451.5,
+     "frames": 21480.2,
+     "uploads": 847.6,
+     "overlay": 265.8,
+     "fetch": 181.3,
+     "request": 22648.4
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 26,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 152.23,
+    "asks": [
+     {
+      "start_s": 0.01,
+      "end_s": 10.4,
+      "status": 429
+     },
+     {
+      "start_s": 13.41,
+      "end_s": 24.1,
+      "status": 429
+     },
+     {
+      "start_s": 27.11,
+      "end_s": 38.31,
+      "status": 429
+     },
+     {
+      "start_s": 41.31,
+      "end_s": 51.67,
+      "status": 429
+     },
+     {
+      "start_s": 54.67,
+      "end_s": 65.04,
+      "status": 429
+     },
+     {
+      "start_s": 68.04,
+      "end_s": 78.66,
+      "status": 429
+     },
+     {
+      "start_s": 81.67,
+      "end_s": 92.87,
+      "status": 429
+     },
+     {
+      "start_s": 95.87,
+      "end_s": 106.34,
+      "status": 429
+     },
+     {
+      "start_s": 109.34,
+      "end_s": 120.37,
+      "status": 429
+     },
+     {
+      "start_s": 123.38,
+      "end_s": 152.24,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 22601.6,
+     "frames": 21570.9,
+     "uploads": 903.8,
+     "overlay": 270.1,
+     "fetch": 142.4,
+     "request": 22766.6
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 27,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 79.99,
+    "asks": [
+     {
+      "start_s": 0.01,
+      "end_s": 10.41,
+      "status": 429
+     },
+     {
+      "start_s": 13.41,
+      "end_s": 24.09,
+      "status": 429
+     },
+     {
+      "start_s": 27.11,
+      "end_s": 37.53,
+      "status": 429
+     },
+     {
+      "start_s": 40.54,
+      "end_s": 51.29,
+      "status": 429
+     },
+     {
+      "start_s": 54.29,
+      "end_s": 80.0,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 25005.4,
+     "frames": 23894.4,
+     "uploads": 976.8,
+     "overlay": 304.3,
+     "fetch": 207.6,
+     "request": 25235.6
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 28,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 110.37,
+    "asks": [
+     {
+      "start_s": 0.01,
+      "end_s": 10.41,
+      "status": 429
+     },
+     {
+      "start_s": 13.41,
+      "end_s": 24.09,
+      "status": 429
+     },
+     {
+      "start_s": 27.1,
+      "end_s": 37.53,
+      "status": 429
+     },
+     {
+      "start_s": 40.53,
+      "end_s": 51.67,
+      "status": 429
+     },
+     {
+      "start_s": 54.68,
+      "end_s": 65.04,
+      "status": 429
+     },
+     {
+      "start_s": 68.04,
+      "end_s": 78.66,
+      "status": 429
+     },
+     {
+      "start_s": 81.66,
+      "end_s": 110.38,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 28004.0,
+     "frames": 26699.9,
+     "uploads": 1134.3,
+     "overlay": 332.0,
+     "fetch": 204.6,
+     "request": 28223.4
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 29,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 108.84,
+    "asks": [
+     {
+      "start_s": 0.01,
+      "end_s": 10.45,
+      "status": 429
+     },
+     {
+      "start_s": 13.45,
+      "end_s": 24.09,
+      "status": 429
+     },
+     {
+      "start_s": 27.11,
+      "end_s": 37.53,
+      "status": 429
+     },
+     {
+      "start_s": 40.53,
+      "end_s": 51.67,
+      "status": 429
+     },
+     {
+      "start_s": 54.68,
+      "end_s": 65.04,
+      "status": 429
+     },
+     {
+      "start_s": 68.04,
+      "end_s": 78.66,
+      "status": 429
+     },
+     {
+      "start_s": 81.66,
+      "end_s": 108.85,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 26234.3,
+     "frames": 24993.7,
+     "uploads": 1086.0,
+     "overlay": 383.8,
+     "fetch": 170.5,
+     "request": 26427.7
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 30,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 52.56,
+    "asks": [
+     {
+      "start_s": 0.01,
+      "end_s": 10.41,
+      "status": 429
+     },
+     {
+      "start_s": 13.41,
+      "end_s": 24.09,
+      "status": 429
+     },
+     {
+      "start_s": 27.1,
+      "end_s": 52.57,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 24760.8,
+     "frames": 23694.6,
+     "uploads": 939.9,
+     "overlay": 269.0,
+     "fetch": 168.5,
+     "request": 24943.4
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 31,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 94.91,
+    "asks": [
+     {
+      "start_s": 0.01,
+      "end_s": 10.41,
+      "status": 429
+     },
+     {
+      "start_s": 13.42,
+      "end_s": 24.09,
+      "status": 429
+     },
+     {
+      "start_s": 27.11,
+      "end_s": 37.54,
+      "status": 429
+     },
+     {
+      "start_s": 40.54,
+      "end_s": 51.29,
+      "status": 429
+     },
+     {
+      "start_s": 54.29,
+      "end_s": 94.92,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 33552.5,
+     "frames": 32451.1,
+     "uploads": 938.4,
+     "overlay": 312.1,
+     "fetch": 222.7,
+     "request": 33798.2
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 32,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 69.14,
+    "asks": [
+     {
+      "start_s": 0.01,
+      "end_s": 10.41,
+      "status": 429
+     },
+     {
+      "start_s": 13.41,
+      "end_s": 24.09,
+      "status": 429
+     },
+     {
+      "start_s": 27.11,
+      "end_s": 69.15,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 33765.2,
+     "frames": 32669.9,
+     "uploads": 942.9,
+     "overlay": 317.9,
+     "fetch": 272.5,
+     "request": 34057.9
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 33,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 203.53,
+    "asks": [
+     {
+      "start_s": 0.01,
+      "end_s": 10.4,
+      "status": 429
+     },
+     {
+      "start_s": 13.41,
+      "end_s": 24.09,
+      "status": 429
+     },
+     {
+      "start_s": 27.1,
+      "end_s": 37.87,
+      "status": 429
+     },
+     {
+      "start_s": 40.87,
+      "end_s": 51.67,
+      "status": 429
+     },
+     {
+      "start_s": 54.67,
+      "end_s": 65.03,
+      "status": 429
+     },
+     {
+      "start_s": 68.03,
+      "end_s": 68.32,
+      "status": 429
+     },
+     {
+      "start_s": 71.32,
+      "end_s": 81.95,
+      "status": 429
+     },
+     {
+      "start_s": 84.95,
+      "end_s": 95.74,
+      "status": 429
+     },
+     {
+      "start_s": 98.75,
+      "end_s": 109.08,
+      "status": 429
+     },
+     {
+      "start_s": 112.08,
+      "end_s": 122.39,
+      "status": 429
+     },
+     {
+      "start_s": 125.39,
+      "end_s": 136.06,
+      "status": 429
+     },
+     {
+      "start_s": 139.06,
+      "end_s": 149.34,
+      "status": 429
+     },
+     {
+      "start_s": 152.34,
+      "end_s": 162.63,
+      "status": 429
+     },
+     {
+      "start_s": 165.63,
+      "end_s": 176.59,
+      "status": 429
+     },
+     {
+      "start_s": 179.59,
+      "end_s": 203.54,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 23248.3,
+     "frames": 22158.4,
+     "uploads": 934.8,
+     "overlay": 412.6,
+     "fetch": 196.4,
+     "request": 23473.3
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 34,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 188.66,
+    "asks": [
+     {
+      "start_s": 0.01,
+      "end_s": 10.41,
+      "status": 429
+     },
+     {
+      "start_s": 13.42,
+      "end_s": 24.09,
+      "status": 429
+     },
+     {
+      "start_s": 27.09,
+      "end_s": 37.54,
+      "status": 429
+     },
+     {
+      "start_s": 40.54,
+      "end_s": 51.67,
+      "status": 429
+     },
+     {
+      "start_s": 54.67,
+      "end_s": 65.03,
+      "status": 429
+     },
+     {
+      "start_s": 68.03,
+      "end_s": 78.66,
+      "status": 429
+     },
+     {
+      "start_s": 81.67,
+      "end_s": 92.3,
+      "status": 429
+     },
+     {
+      "start_s": 95.3,
+      "end_s": 106.48,
+      "status": 429
+     },
+     {
+      "start_s": 109.48,
+      "end_s": 120.37,
+      "status": 429
+     },
+     {
+      "start_s": 123.38,
+      "end_s": 134.13,
+      "status": 429
+     },
+     {
+      "start_s": 137.13,
+      "end_s": 137.4,
+      "status": 429
+     },
+     {
+      "start_s": 140.4,
+      "end_s": 140.67,
+      "status": 429
+     },
+     {
+      "start_s": 143.67,
+      "end_s": 154.05,
+      "status": 429
+     },
+     {
+      "start_s": 157.05,
+      "end_s": 157.31,
+      "status": 429
+     },
+     {
+      "start_s": 160.31,
+      "end_s": 160.64,
+      "status": 429
+     },
+     {
+      "start_s": 163.64,
+      "end_s": 188.67,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 24367.5,
+     "frames": 23270.5,
+     "uploads": 921.9,
+     "overlay": 381.9,
+     "fetch": 163.7,
+     "request": 24559.4
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 35,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 134.36,
+    "asks": [
+     {
+      "start_s": 0.01,
+      "end_s": 10.45,
+      "status": 429
+     },
+     {
+      "start_s": 13.45,
+      "end_s": 24.09,
+      "status": 429
+     },
+     {
+      "start_s": 27.11,
+      "end_s": 37.53,
+      "status": 429
+     },
+     {
+      "start_s": 40.54,
+      "end_s": 51.66,
+      "status": 429
+     },
+     {
+      "start_s": 54.67,
+      "end_s": 65.22,
+      "status": 429
+     },
+     {
+      "start_s": 68.22,
+      "end_s": 79.21,
+      "status": 429
+     },
+     {
+      "start_s": 82.21,
+      "end_s": 92.87,
+      "status": 429
+     },
+     {
+      "start_s": 95.87,
+      "end_s": 134.37,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 30676.0,
+     "frames": 29594.3,
+     "uploads": 914.1,
+     "overlay": 329.5,
+     "fetch": 190.2,
+     "request": 30889.8
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 36,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 166.31,
+    "asks": [
+     {
+      "start_s": 0.01,
+      "end_s": 10.45,
+      "status": 429
+     },
+     {
+      "start_s": 13.45,
+      "end_s": 24.09,
+      "status": 429
+     },
+     {
+      "start_s": 27.11,
+      "end_s": 37.53,
+      "status": 429
+     },
+     {
+      "start_s": 40.53,
+      "end_s": 51.67,
+      "status": 429
+     },
+     {
+      "start_s": 54.67,
+      "end_s": 65.03,
+      "status": 429
+     },
+     {
+      "start_s": 68.03,
+      "end_s": 79.1,
+      "status": 429
+     },
+     {
+      "start_s": 82.11,
+      "end_s": 92.9,
+      "status": 429
+     },
+     {
+      "start_s": 95.9,
+      "end_s": 107.07,
+      "status": 429
+     },
+     {
+      "start_s": 110.07,
+      "end_s": 120.38,
+      "status": 429
+     },
+     {
+      "start_s": 123.38,
+      "end_s": 166.33,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 31634.8,
+     "frames": 30558.9,
+     "uploads": 914.8,
+     "overlay": 318.0,
+     "fetch": 212.3,
+     "request": 31923.6
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 37,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 134.66,
+    "asks": [
+     {
+      "start_s": 0.01,
+      "end_s": 10.41,
+      "status": 429
+     },
+     {
+      "start_s": 13.41,
+      "end_s": 24.09,
+      "status": 429
+     },
+     {
+      "start_s": 27.11,
+      "end_s": 38.31,
+      "status": 429
+     },
+     {
+      "start_s": 41.31,
+      "end_s": 51.67,
+      "status": 429
+     },
+     {
+      "start_s": 54.67,
+      "end_s": 65.04,
+      "status": 429
+     },
+     {
+      "start_s": 68.04,
+      "end_s": 78.66,
+      "status": 429
+     },
+     {
+      "start_s": 81.66,
+      "end_s": 92.87,
+      "status": 429
+     },
+     {
+      "start_s": 95.88,
+      "end_s": 96.14,
+      "status": 429
+     },
+     {
+      "start_s": 99.14,
+      "end_s": 134.67,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 25551.5,
+     "frames": 24449.5,
+     "uploads": 943.8,
+     "overlay": 366.9,
+     "fetch": 220.1,
+     "request": 25799.5
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 38,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 179.2,
+    "asks": [
+     {
+      "start_s": 0.01,
+      "end_s": 10.45,
+      "status": 429
+     },
+     {
+      "start_s": 13.45,
+      "end_s": 24.09,
+      "status": 429
+     },
+     {
+      "start_s": 27.1,
+      "end_s": 38.31,
+      "status": 429
+     },
+     {
+      "start_s": 41.31,
+      "end_s": 51.67,
+      "status": 429
+     },
+     {
+      "start_s": 54.67,
+      "end_s": 65.04,
+      "status": 429
+     },
+     {
+      "start_s": 68.04,
+      "end_s": 79.1,
+      "status": 429
+     },
+     {
+      "start_s": 82.11,
+      "end_s": 92.73,
+      "status": 429
+     },
+     {
+      "start_s": 95.73,
+      "end_s": 96.01,
+      "status": 429
+     },
+     {
+      "start_s": 99.01,
+      "end_s": 109.48,
+      "status": 429
+     },
+     {
+      "start_s": 112.48,
+      "end_s": 123.65,
+      "status": 429
+     },
+     {
+      "start_s": 126.65,
+      "end_s": 137.07,
+      "status": 429
+     },
+     {
+      "start_s": 140.07,
+      "end_s": 150.75,
+      "status": 429
+     },
+     {
+      "start_s": 153.75,
+      "end_s": 179.21,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 23445.0,
+     "frames": 22365.6,
+     "uploads": 927.8,
+     "overlay": 385.1,
+     "fetch": 188.7,
+     "request": 23656.3
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 39,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 106.47,
+    "asks": [
+     {
+      "start_s": 0.01,
+      "end_s": 10.45,
+      "status": 429
+     },
+     {
+      "start_s": 13.45,
+      "end_s": 24.09,
+      "status": 429
+     },
+     {
+      "start_s": 27.11,
+      "end_s": 37.53,
+      "status": 429
+     },
+     {
+      "start_s": 40.53,
+      "end_s": 51.67,
+      "status": 429
+     },
+     {
+      "start_s": 54.67,
+      "end_s": 65.75,
+      "status": 429
+     },
+     {
+      "start_s": 68.75,
+      "end_s": 79.11,
+      "status": 429
+     },
+     {
+      "start_s": 82.11,
+      "end_s": 106.48,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 23377.1,
+     "frames": 22272.6,
+     "uploads": 946.3,
+     "overlay": 377.6,
+     "fetch": 190.6,
+     "request": 23590.3
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 40,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 160.86,
+    "asks": [
+     {
+      "start_s": 0.01,
+      "end_s": 10.41,
+      "status": 429
+     },
+     {
+      "start_s": 13.42,
+      "end_s": 24.09,
+      "status": 429
+     },
+     {
+      "start_s": 27.11,
+      "end_s": 37.53,
+      "status": 429
+     },
+     {
+      "start_s": 40.53,
+      "end_s": 51.68,
+      "status": 429
+     },
+     {
+      "start_s": 54.68,
+      "end_s": 65.06,
+      "status": 429
+     },
+     {
+      "start_s": 68.06,
+      "end_s": 79.1,
+      "status": 429
+     },
+     {
+      "start_s": 82.11,
+      "end_s": 92.9,
+      "status": 429
+     },
+     {
+      "start_s": 95.9,
+      "end_s": 107.07,
+      "status": 429
+     },
+     {
+      "start_s": 110.07,
+      "end_s": 110.34,
+      "status": 429
+     },
+     {
+      "start_s": 113.34,
+      "end_s": 124.74,
+      "status": 429
+     },
+     {
+      "start_s": 127.74,
+      "end_s": 160.87,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 25917.8,
+     "frames": 24885.3,
+     "uploads": 881.8,
+     "overlay": 363.9,
+     "fetch": 191.0,
+     "request": 26132.4
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 41,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 127.83,
+    "asks": [
+     {
+      "start_s": 0.01,
+      "end_s": 10.45,
+      "status": 429
+     },
+     {
+      "start_s": 13.45,
+      "end_s": 24.1,
+      "status": 429
+     },
+     {
+      "start_s": 27.11,
+      "end_s": 37.56,
+      "status": 429
+     },
+     {
+      "start_s": 40.56,
+      "end_s": 51.68,
+      "status": 429
+     },
+     {
+      "start_s": 54.68,
+      "end_s": 65.04,
+      "status": 429
+     },
+     {
+      "start_s": 68.04,
+      "end_s": 79.21,
+      "status": 429
+     },
+     {
+      "start_s": 82.21,
+      "end_s": 82.59,
+      "status": 429
+     },
+     {
+      "start_s": 85.6,
+      "end_s": 85.9,
+      "status": 429
+     },
+     {
+      "start_s": 88.9,
+      "end_s": 127.85,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 32736.3,
+     "frames": 31621.6,
+     "uploads": 924.3,
+     "overlay": 340.7,
+     "fetch": 183.0,
+     "request": 32947.2
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 42,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 167.46,
+    "asks": [
+     {
+      "start_s": 0.01,
+      "end_s": 10.41,
+      "status": 429
+     },
+     {
+      "start_s": 13.41,
+      "end_s": 24.09,
+      "status": 429
+     },
+     {
+      "start_s": 27.11,
+      "end_s": 37.53,
+      "status": 429
+     },
+     {
+      "start_s": 40.54,
+      "end_s": 51.67,
+      "status": 429
+     },
+     {
+      "start_s": 54.68,
+      "end_s": 65.21,
+      "status": 429
+     },
+     {
+      "start_s": 68.21,
+      "end_s": 78.66,
+      "status": 429
+     },
+     {
+      "start_s": 81.66,
+      "end_s": 92.9,
+      "status": 429
+     },
+     {
+      "start_s": 95.9,
+      "end_s": 107.03,
+      "status": 429
+     },
+     {
+      "start_s": 110.03,
+      "end_s": 120.38,
+      "status": 429
+     },
+     {
+      "start_s": 123.38,
+      "end_s": 167.48,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 32859.0,
+     "frames": 31669.9,
+     "uploads": 943.3,
+     "overlay": 412.9,
+     "fetch": 304.2,
+     "request": 33186.5
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 43,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 82.85,
+    "asks": [
+     {
+      "start_s": 0.01,
+      "end_s": 10.45,
+      "status": 429
+     },
+     {
+      "start_s": 13.45,
+      "end_s": 24.09,
+      "status": 429
+     },
+     {
+      "start_s": 27.1,
+      "end_s": 37.54,
+      "status": 429
+     },
+     {
+      "start_s": 40.54,
+      "end_s": 51.29,
+      "status": 429
+     },
+     {
+      "start_s": 54.29,
+      "end_s": 82.87,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 26883.3,
+     "frames": 25833.1,
+     "uploads": 903.2,
+     "overlay": 341.4,
+     "fetch": 195.2,
+     "request": 27102.3
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 44,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 130.55,
+    "asks": [
+     {
+      "start_s": 0.01,
+      "end_s": 10.41,
+      "status": 429
+     },
+     {
+      "start_s": 13.42,
+      "end_s": 24.09,
+      "status": 429
+     },
+     {
+      "start_s": 27.1,
+      "end_s": 37.87,
+      "status": 429
+     },
+     {
+      "start_s": 40.87,
+      "end_s": 51.67,
+      "status": 429
+     },
+     {
+      "start_s": 54.67,
+      "end_s": 65.21,
+      "status": 429
+     },
+     {
+      "start_s": 68.22,
+      "end_s": 79.21,
+      "status": 429
+     },
+     {
+      "start_s": 82.21,
+      "end_s": 92.87,
+      "status": 429
+     },
+     {
+      "start_s": 95.87,
+      "end_s": 130.56,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 23827.8,
+     "frames": 22711.1,
+     "uploads": 940.2,
+     "overlay": 480.9,
+     "fetch": 202.0,
+     "request": 24056.3
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 45,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 51.4,
+    "asks": [
+     {
+      "start_s": 0.01,
+      "end_s": 10.4,
+      "status": 429
+     },
+     {
+      "start_s": 13.4,
+      "end_s": 24.09,
+      "status": 429
+     },
+     {
+      "start_s": 27.1,
+      "end_s": 51.42,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 23575.0,
+     "frames": 22550.1,
+     "uploads": 904.3,
+     "overlay": 275.8,
+     "fetch": 197.4,
+     "request": 23787.2
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 46,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 134.99,
+    "asks": [
+     {
+      "start_s": 0.01,
+      "end_s": 10.41,
+      "status": 429
+     },
+     {
+      "start_s": 13.41,
+      "end_s": 24.09,
+      "status": 429
+     },
+     {
+      "start_s": 27.11,
+      "end_s": 37.53,
+      "status": 429
+     },
+     {
+      "start_s": 40.54,
+      "end_s": 51.67,
+      "status": 429
+     },
+     {
+      "start_s": 54.67,
+      "end_s": 65.21,
+      "status": 429
+     },
+     {
+      "start_s": 68.21,
+      "end_s": 79.1,
+      "status": 429
+     },
+     {
+      "start_s": 82.11,
+      "end_s": 92.9,
+      "status": 429
+     },
+     {
+      "start_s": 95.9,
+      "end_s": 106.46,
+      "status": 429
+     },
+     {
+      "start_s": 109.46,
+      "end_s": 135.01,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 24425.8,
+     "frames": 23399.3,
+     "uploads": 910.8,
+     "overlay": 291.4,
+     "fetch": 166.9,
+     "request": 24608.4
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 47,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 160.94,
+    "asks": [
+     {
+      "start_s": 0.01,
+      "end_s": 10.42,
+      "status": 429
+     },
+     {
+      "start_s": 13.42,
+      "end_s": 24.08,
+      "status": 429
+     },
+     {
+      "start_s": 27.08,
+      "end_s": 37.87,
+      "status": 429
+     },
+     {
+      "start_s": 40.87,
+      "end_s": 51.67,
+      "status": 429
+     },
+     {
+      "start_s": 54.68,
+      "end_s": 65.04,
+      "status": 429
+     },
+     {
+      "start_s": 68.04,
+      "end_s": 79.1,
+      "status": 429
+     },
+     {
+      "start_s": 82.11,
+      "end_s": 92.9,
+      "status": 429
+     },
+     {
+      "start_s": 95.9,
+      "end_s": 107.03,
+      "status": 429
+     },
+     {
+      "start_s": 110.03,
+      "end_s": 120.8,
+      "status": 429
+     },
+     {
+      "start_s": 123.8,
+      "end_s": 160.95,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 32778.1,
+     "frames": 31612.5,
+     "uploads": 961.7,
+     "overlay": 386.7,
+     "fetch": 290.2,
+     "request": 33092.8
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 48,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 191.48,
+    "asks": [
+     {
+      "start_s": 0.01,
+      "end_s": 10.41,
+      "status": 429
+     },
+     {
+      "start_s": 13.42,
+      "end_s": 24.09,
+      "status": 429
+     },
+     {
+      "start_s": 27.11,
+      "end_s": 37.55,
+      "status": 429
+     },
+     {
+      "start_s": 40.55,
+      "end_s": 51.67,
+      "status": 429
+     },
+     {
+      "start_s": 54.68,
+      "end_s": 65.76,
+      "status": 429
+     },
+     {
+      "start_s": 68.76,
+      "end_s": 79.1,
+      "status": 429
+     },
+     {
+      "start_s": 82.11,
+      "end_s": 92.73,
+      "status": 429
+     },
+     {
+      "start_s": 95.74,
+      "end_s": 106.09,
+      "status": 429
+     },
+     {
+      "start_s": 109.09,
+      "end_s": 109.35,
+      "status": 429
+     },
+     {
+      "start_s": 112.36,
+      "end_s": 123.67,
+      "status": 429
+     },
+     {
+      "start_s": 126.67,
+      "end_s": 137.07,
+      "status": 429
+     },
+     {
+      "start_s": 140.07,
+      "end_s": 150.75,
+      "status": 429
+     },
+     {
+      "start_s": 153.75,
+      "end_s": 191.5,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 30286.7,
+     "frames": 29219.5,
+     "uploads": 908.1,
+     "overlay": 323.1,
+     "fetch": 209.8,
+     "request": 30520.2
+    },
+    "engine_version": "0.5.0"
+   },
+   {
+    "i": 49,
+    "ok": true,
+    "status": 200,
+    "e2e_s": 76.82,
+    "asks": [
+     {
+      "start_s": 0.01,
+      "end_s": 10.41,
+      "status": 429
+     },
+     {
+      "start_s": 13.42,
+      "end_s": 24.09,
+      "status": 429
+     },
+     {
+      "start_s": 27.1,
+      "end_s": 37.53,
+      "status": 429
+     },
+     {
+      "start_s": 40.54,
+      "end_s": 76.84,
+      "status": 200
+     }
+    ],
+    "timings_ms": {
+     "total": 25197.6,
+     "frames": 24181.0,
+     "uploads": 897.9,
+     "overlay": 263.3,
+     "fetch": 189.2,
+     "request": 25403.0
+    },
+    "engine_version": "0.5.0"
+   }
+  ]
+ }
+}

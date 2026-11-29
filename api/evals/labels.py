@@ -48,3 +48,23 @@ def render(label: dict[str, Any]) -> bytes:
     buf = io.BytesIO()
     img.save(buf, format="PNG")
     return buf.getvalue()
+
+
+def shelf(packs: list[dict[str, Any]], height: int = 700) -> bytes:
+    """Several drawn pack fronts (brand and name only) side by side on a plain shelf."""
+    fronts = []
+    for pack in packs:
+        card = Image.open(
+            io.BytesIO(render({"brand": pack.get("brand"), "name": pack.get("name")}))
+        )
+        card.thumbnail((360, height - 120))
+        fronts.append(card)
+    width = sum(c.width for c in fronts) + 40 * (len(fronts) + 1)
+    img = Image.new("RGB", (max(width, 600), height), (205, 198, 186))
+    x = 40
+    for card in fronts:
+        img.paste(card, (x, height - 60 - card.height))
+        x += card.width + 40
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return buf.getvalue()

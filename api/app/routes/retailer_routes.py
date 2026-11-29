@@ -242,6 +242,18 @@ def proof_actions(
     return proof_ai.actions(view, (product_id, cohort, range_))
 
 
+@router.get("/products/{product_id}/said")
+def proof_said(
+    product_id: str,
+    cohort: retailer.Cohort = Query("mixed", description="simulated | mixed | real"),
+    range_: retailer.Range = Query("all", alias="range", description="30d | 90d | all"),
+) -> dict[str, Any]:
+    """ "What people say": 2-3 highlights Gemini writes from the product's aggregates (what people
+    said, the words they picked, the measured rate by skin type), every number checked; `lines`
+    empty when there is nothing to say or Gemini is unavailable (the page hides the block)."""
+    return proof_ai.said(_view(product_id, cohort, range_))
+
+
 class ClaimsRequest(BaseModel):
     channel: proof_ai.Channel = "pdp"
     cohort: retailer.Cohort = "mixed"
