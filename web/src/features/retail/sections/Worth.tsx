@@ -20,8 +20,6 @@ const FIELDS: Field[] = [
   { key: 'lift', label: 'Extra share who add the product because of the card', unit: '%', note: 'Measured where you have campaign holdouts (below); otherwise yours to enter.' },
   { key: 'buys', label: 'Share of those who add it who then buy it', unit: '%', note: 'Assumption: placeholder. Proof has no checkout; use your add-to-purchase rate.' },
   { key: 'aov', label: 'Average order value of the product', unit: 'money', note: 'Assumption: placeholder 500, in your currency.' },
-  { key: 'returnsUnproven', label: 'Returned or regretted, a product without proof', unit: '%', note: 'Reference: beauty online returns about 5%, 4 to 12% in secondary sources; all retail 15.8% (NRF, 2025). Use yours.' },
-  { key: 'returnsProven', label: 'Returned or regretted, a Proven product', unit: '%', note: 'Set equal to the row above: Proof has not measured fewer returns. Change it to test what a difference would be worth.' },
 ]
 
 const toShown = (f: Field, v: number) => (f.unit === '%' ? Math.round(v * 1000) / 10 : v)
@@ -50,7 +48,7 @@ export default function Worth() {
         <p className="m-0 pt-0.5 text-proof-small text-ink-2">{purposeOf('worth')}</p>
       </header>
 
-      <Panel id="worth-out" title="What it could add each month" description="From your assumptions, in your currency" footnote="Annual is twelve times a month. Returns avoided counts only if those buyers would otherwise have bought a product without proof.">
+      <Panel id="worth-out" title="What it could add each month" description="From your assumptions, in your currency" footnote="Annual is twelve times a month.">
         <dl className="m-0 grid gap-3 px-5 py-4 sm:grid-cols-3">
           {SCENARIOS.map((s) => (
             <div key={s} className="flex flex-col gap-0.5 rounded-card border border-line px-4 py-3">

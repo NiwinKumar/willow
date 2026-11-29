@@ -18,8 +18,11 @@ VAPID_SUBJECT: "https://willow-511508.web.app"
 APP_URL: "https://willow-511508.web.app"
 REMINDERS_AUDIENCE: "https://willow-api-hrlt7lqdwa-uc.a.run.app/v1/internal/reminders"
 
-# Model Armor (api/app/armor.py): built and tested, switched OFF on Nov 29 (Niwin: too strict for the demo).
-# The template wisp-input and sa-api's roles/modelarmor.user stay in place; set MODEL_ARMOR_TEMPLATE: "wisp-input" to turn it on.
+# Model Armor (api/app/armor.py): on in log-only mode. Every Wisp question (typed and spoken) is screened by the
+# template wisp-input and the result is logged ({"armor_ms", "match", "mode"}), but nothing is refused (it was too
+# strict for the demo when blocking). Set MODEL_ARMOR_MODE: "block" to refuse flagged questions again.
+MODEL_ARMOR_TEMPLATE: "wisp-input"
+MODEL_ARMOR_MODE: "log"
 
 # The engine queue (api/app/engine_gate.py, infra/README.md "Scale"): on in production since Nov 29.
 ENGINE_SLOTS: "3"

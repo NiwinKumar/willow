@@ -5,8 +5,9 @@ it: prompt injection and jailbreak attempts, and malicious links, are refused wi
 Wisp's own validators still check every answer after Gemini (numbers, wording); this guards the
 input side.
 
-Off until configured: with `MODEL_ARMOR_TEMPLATE` unset nothing is called. When Model Armor
-itself fails or is slow, the question goes through (fail open, logged): Wisp's answer checks
+`MODEL_ARMOR_MODE` is "block" (default: a match is refused) or "log" (screened and logged, never
+refused). Off until configured: with `MODEL_ARMOR_TEMPLATE` unset nothing is called. When Model
+Armor itself fails or is slow, the question goes through (fail open, logged): Wisp's answer checks
 still apply, and a screening outage must not take the advisor down.
 """
 
@@ -41,7 +42,9 @@ def _client() -> AuthorizedSession:
 
 
 def blocked(text: str) -> bool:
-    """True when Model Armor finds a prompt injection, jailbreak or malicious link in `text`."""
+    """True when Model Armor finds a prompt injection, jailbreak or malicious link in `text`, and
+    the mode is "block". In "log" mode the question is still screened and the result logged, but
+    nothing is refused."""
     s = get_settings()
     if not s.model_armor_template or not text.strip():
         return False
@@ -58,5 +61,10 @@ def blocked(text: str) -> bool:
     except Exception as exc:  # unavailable or slow: answer checks still apply
         log.warning("model armor unavailable (%s): question allowed", type(exc).__name__)
         return False
-    log.info('{"armor_ms": %d, "match": "%s"}', round((time.monotonic() - t0) * 1000), state)
-    return state == "MATCH_FOUND"
+    log.info(
+        '{"armor_ms": %d, "match": "%s", "mode": "%s"}',
+        round((time.monotonic() - t0) * 1000),
+        state,
+        s.model_armor_mode,
+    )
+    return state == "MATCH_FOUND" and s.model_armor_mode == "block"

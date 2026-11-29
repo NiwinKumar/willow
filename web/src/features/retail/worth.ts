@@ -19,20 +19,15 @@ export type Inputs = {
   buys: number
   /** Average order value of the product, in the retailer's currency. */
   aov: number
-  /** Share of purchases returned or regretted: a product without proof, and a Proven one (0..1). */
-  returnsUnproven: number
-  returnsProven: number
 }
-export type Outcome = { adopters: number; purchases: number; sales: number; returnsAvoided: number; monthly: number; yearly: number }
+export type Outcome = { adopters: number; purchases: number; sales: number; monthly: number; yearly: number }
 
 export function outcome(i: Inputs): Outcome {
   const adopters = i.shoppers * i.reached * i.lift
   const purchases = adopters * i.buys
   const sales = purchases * i.aov
-  // only if those buyers would otherwise have bought a product without proof
-  const returnsAvoided = purchases * (i.returnsUnproven - i.returnsProven) * i.aov
-  const monthly = sales + returnsAvoided
-  return { adopters, purchases, sales, returnsAvoided, monthly, yearly: monthly * 12 }
+  const monthly = sales
+  return { adopters, purchases, sales, monthly, yearly: monthly * 12 }
 }
 
 /**
@@ -59,9 +54,6 @@ export function defaults(lift: ReturnType<typeof measuredLift>): Record<Scenario
       lift: lift ? Math.max(0, at(s, [lift.lo, lift.base, lift.hi])) : 0,
       buys: at(s, [0.1, 0.2, 0.3]),
       aov: 500,
-      // no difference assumed between them: Proof has not measured fewer returns
-      returnsUnproven: 0.05,
-      returnsProven: 0.05,
     }
   return out
 }
