@@ -51,6 +51,10 @@ CAPS: dict[str, tuple[int, int]] = {
         30,
         3000,
     ),  # "Anything else?" read into tags (app/changes_ai.py); past it, words
+    # Why did it change? (app/hypotheses.py): one proposal per check-in and reading, then kept;
+    # past it, the rule proposes and the same statistics run
+    "why_changed": (30, 3000),
+    "demo_why_changed": (200, 2000),  # the public demo journey: one shared count
 }
 
 # {n} is the per-person cap in force (an override included).

@@ -234,6 +234,17 @@ export type MetricStory = {
   spots?: { check_ins: number; days_covered: number; areas: StorySpotArea[] } | null
 }
 
+/** GET /v1/sessions/{id}/why/{metric_id} (api app/hypotheses.py): Gemini proposed explanations from a fixed set of
+ * kinds, code tested each on the person's own series; only `supported` ones are shown, each with its test. */
+export type WhyChanged = {
+  metric_id: string
+  session_id: string
+  n_check_ins: number
+  enough: boolean
+  source: 'gemini' | 'rules' | 'none'
+  supported: { kind: string; text: string; checked_by: string; also: string[] }[]
+}
+
 /** The tags a person can note at a check-in (api app/changes.py TAGS). */
 export type ChangeTag =
   | 'period'
@@ -584,6 +595,10 @@ export const api = {
     request<{ sessions: SessionView[] }>(token, `/v1/sessions${site ? `?site=${site}` : ''}`),
   getSession: (token: string, sessionId: string) => request<SessionView>(token, `/v1/sessions/${sessionId}`),
   /** What changed for one metric since the previous check-in, in points (api app/metric_story.py). */
+  /** What might explain a reading's change: Gemini proposes, statistics test (api app/hypotheses.py). */
+  whyChanged: (token: string, sessionId: string, metricId: string) => request<WhyChanged>(token, `/v1/sessions/${sessionId}/why/${metricId}`, undefined, LONG_TIMEOUT_MS),
+  /** The same on the demo journey (Mei), public and read-only. */
+  demoWhyChanged: (sessionId: string, metricId: string) => publicGet<WhyChanged>(`/v1/demo/why/${sessionId}/${metricId}`),
   metricStory: (token: string, sessionId: string, metricId: string) => request<MetricStory>(token, `/v1/sessions/${sessionId}/story/${metricId}`, undefined, LONG_TIMEOUT_MS),
   patchSession: (token: string, sessionId: string, body: { note?: string | null; deviation?: boolean; changes?: { tags: ChangeTag[]; other: string | null; nothing: boolean } | null }) =>
     request<SessionView>(token, `/v1/sessions/${sessionId}`, { method: 'PATCH', ...json(body) }),
