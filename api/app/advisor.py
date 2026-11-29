@@ -22,6 +22,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from app import advisor_blocks as blocks_mod
 from app import (
+    baselines,
     catalog,
     changes,
     explain,
@@ -332,6 +333,19 @@ def _compact(
     }
 
 
+def _with_verdict_bands(
+    store: Store, uid: str, sid: str, doc: dict[str, Any], result: dict[str, Any]
+) -> dict[str, Any]:
+    """The result with each compared metric's mdc95 set to the band its verdict was judged
+    against (the baseline's), as the app and the explanations quote it. A session's own mdc95 is
+    its spread for later comparisons: next to the delta it called "-0.3 within the 0.25 your
+    photos usually vary" under a verdict that said neither moved more than usual."""
+    base = baselines.get(store, uid, doc["site"], doc.get("capture_mode", ""), light_of(doc))
+    if not base or base.get("session_id") == sid:
+        return result
+    return explain.with_bands(result, baselines.verdict_bands(base, result))
+
+
 def context(store: Store, uid: str) -> dict[str, Any]:
     """Latest measured session (quality passed) per site and capture mode, plus the routine."""
     latest: dict[str, dict[str, Any]] = {}
@@ -343,6 +357,7 @@ def context(store: Store, uid: str) -> dict[str, Any]:
             continue
         # a torch close-up is its own reading: never replaces (or is read as) the room one
         torch = light_of(doc) == "torch"
+        result = _with_verdict_bands(store, uid, sid, doc, result)
         latest[f"{doc['site']} ({doc['capture_mode']}{', torch' if torch else ''})"] = {
             "session_id": sid,
             **({"light": "torch"} if torch else {}),
