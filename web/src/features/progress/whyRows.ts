@@ -17,9 +17,10 @@ export function otherTested(why: WhyChanged): { text: string; glyph: string; str
 }
 
 /** Where "Test it with a split-face trial" goes: the start page with the check-in and reading it came from (the api
- * reads the reason back from the check-in), or, in demo mode (no account to start one), the labelled example. */
+ * reads the reason back from the check-in), or, in demo mode (no account to start one), Mei's read-only plan for
+ * the same check-in and reading. */
 export function trialHref(offer: WhyTrialOffer, sessionId: string, demo: boolean): string {
-  if (demo) return '/trial/example'
+  if (demo) return `/trial/demo?${new URLSearchParams({ why: sessionId, metric: offer.metric_id })}`
   const q = new URLSearchParams({ entry: offer.entry_id, why: sessionId, metric: offer.metric_id })
   return `/trial/new?${q}`
 }

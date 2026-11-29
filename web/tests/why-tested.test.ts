@@ -50,7 +50,7 @@ test('a split-face trial is offered only on a product hypothesis that did not su
   )
 })
 
-test('the action opens the pre-filled start page, or the labelled example in demo mode', () => {
+test("the action opens the pre-filled start page, or in demo mode Mei's plan for the same check-in and reading", () => {
   assert.equal(trialHref(offer, 's_1', false), '/trial/new?entry=r_niac&why=s_1&metric=blemishes')
-  assert.equal(trialHref(offer, 's_1', true), '/trial/example')
+  assert.equal(trialHref(offer, 's_1', true), '/trial/demo?why=s_1&metric=blemishes')
 })

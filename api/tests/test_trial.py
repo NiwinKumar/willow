@@ -275,3 +275,59 @@ def test_a_why_reference_without_a_matching_offer_is_an_ordinary_trial(client, f
     body = {"entry_id": entry["id"], "why": {"session_id": "s_why", "metric_id": "blemishes"}}
     t = client.post("/v1/trials", json=body).json()
     assert t["protocol"]["why"] is None and t["from_why"] is None
+
+
+# --- the demo journey's plan (Mei, read-only) ------------------------------------------------
+
+DEMO = "demo_willow"
+WHY = ("Blemishes moved after you started it, but the timing test can't single it out "
+       "(timing test: p 0.04, not significant once corrected for 4 tests).")  # fmt: skip
+
+
+def _demo_why(fake, with_offer=True):
+    from app import demo
+
+    demo.clear_cache()
+    offer = {**OFFER, "entry_id": "r_mei_niacinamide"}
+    line = {"kind": "product_started", "text": "..."}
+    tested = [{**line, "trial": offer} if with_offer else line]
+    entry = {"product_id": NIACINAMIDE, "name": "Niacinamide 10% + Zinc 1%",
+             "started_at": "2026-08-24", "slots": ["pm"]}  # fmt: skip
+    fake.store.routine_set(DEMO, "r_mei_niacinamide", entry)
+    fake.store.session_set(DEMO, "s_oct", {
+        "site": "face_full", "created_at": datetime(2026, 10, 11, 11, tzinfo=UTC),
+        "why": {"blemishes": {"key": "k1", "out": {"tested": tested}}}})  # fmt: skip
+
+
+def test_the_demo_plan_is_built_from_meis_why_answer_and_kept(client, fake, monkeypatch):
+    from app import demo
+
+    _demo_why(fake)
+    calls = []
+
+    def answer(prompt_id, contents, schema, **kw):
+        calls.append(prompt_id)
+        return _plan(watch=["blemishes"], weeks=8, why=WHY)
+
+    monkeypatch.setattr(gemini, "generate_json", answer)
+    url = "/v1/demo/trial-plan?session_id=s_oct&metric_id=blemishes"
+    res = client.get(url, headers={"X-Dev-Uid": ""})
+    assert res.status_code == 200, res.text
+    p = res.json()
+    assert p["demo"] is True and "Mei's plan" in p["note"]
+    assert p["protocol"]["source"] == "gemini" and p["protocol"]["why"] == WHY
+    assert OFFER["reason"] in p["protocol"]["why"] and p["readings"] == ["blemishes"]
+    assert p["started_at"] == "2026-10-11" and "48 days" in p["protocol"]["caveats"][0]
+    # kept on the check-in: a fresh instance (memory cleared) asks Gemini nothing
+    demo.clear_cache()
+    again = client.get(url, headers={"X-Dev-Uid": ""}).json()
+    assert calls == ["trial_plan"] and again == p
+
+
+def test_the_demo_plan_without_an_offer_is_a_plain_404(client, fake):
+    _demo_why(fake, with_offer=False)
+    res = client.get("/v1/demo/trial-plan?session_id=s_oct&metric_id=blemishes")
+    assert res.status_code == 404
+    assert res.json()["detail"]["message"] == "Mei's why answer has no split-face trial to show."
+    missing = client.get("/v1/demo/trial-plan?session_id=s_nope&metric_id=blemishes")
+    assert missing.status_code == 404
