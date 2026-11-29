@@ -83,7 +83,7 @@ export function Combobox({ label, value, options, onChange, prefix, footer, widt
       >
         {prefix}
         <span className="sr-only">{label}: </span>
-        <span className="min-w-0 truncate font-medium">{current?.label ?? emptyText}</span>
+        <span className={`min-w-0 truncate font-medium ${prefix ? 'max-sm:sr-only' : ''}`}>{current?.label ?? emptyText}</span>
         <ChevronsUpDown size={14} strokeWidth={1.6} aria-hidden className="shrink-0 text-ink-2" />
       </button>
       {open ? (

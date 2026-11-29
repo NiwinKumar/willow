@@ -100,7 +100,7 @@ export function Segmented<T extends string>({ label, options, value, onChange, c
     onChange(options[k].value)
   }
   return (
-    <div ref={ref} role="radiogroup" aria-label={label} onKeyDown={move} className={`no-scrollbar flex h-9 max-w-full shrink-0 items-center gap-0.5 overflow-x-auto rounded-ctl border border-line bg-sunken p-[3px] ${className}`}>
+    <div ref={ref} role="radiogroup" aria-label={label} onKeyDown={move} className={`no-scrollbar flex h-9 max-w-full shrink-0 items-center gap-0.5 overflow-x-auto rounded-ctl border border-line bg-sunken p-[3px] max-sm:h-auto max-sm:flex-wrap max-sm:overflow-visible ${className}`}>
       {options.map((o) => {
         const on = o.value === value
         return (
@@ -111,7 +111,7 @@ export function Segmented<T extends string>({ label, options, value, onChange, c
             aria-checked={on}
             tabIndex={on ? 0 : -1}
             onClick={() => onChange(o.value)}
-            className={`h-full whitespace-nowrap rounded-[4px] border-0 px-3 text-proof-small transition-colors duration-150 ${on ? 'bg-surface text-ink shadow-[0_0_0_1px_var(--line-subtle),0_1px_2px_rgba(0,0,0,.06)]' : 'bg-transparent text-ink-2 hover:text-ink'}`}
+            className={`hit44 h-full whitespace-nowrap rounded-[4px] border-0 px-3 text-proof-small max-sm:min-h-10 max-sm:flex-auto transition-colors duration-150 ${on ? 'bg-surface text-ink shadow-[0_0_0_1px_var(--line-subtle),0_1px_2px_rgba(0,0,0,.06)]' : 'bg-transparent text-ink-2 hover:text-ink'}`}
           >
             {o.label}
           </button>
@@ -124,13 +124,13 @@ export function Segmented<T extends string>({ label, options, value, onChange, c
 /** A labelled native select (36 px). Native, so phones get the system picker. */
 export function Select<T extends string>({ label, value, options, onChange, hideLabel = false }: { label: string; value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; hideLabel?: boolean }) {
   return (
-    <label className="inline-flex items-center gap-2 text-proof-small text-ink-2">
+    <label className="inline-flex items-center gap-2 text-proof-small text-ink-2 max-sm:min-w-[150px] max-sm:flex-1">
       <span className={hideLabel ? 'sr-only' : ''}>{label}</span>
-      <span className="relative inline-flex">
+      <span className="relative inline-flex max-sm:min-w-0 max-sm:flex-1">
         <select
           value={value}
           onChange={(e) => onChange(e.target.value as T)}
-          className="h-9 max-w-[220px] appearance-none truncate rounded-ctl border border-line bg-surface py-0 pl-3 pr-8 text-proof-small text-ink hover:border-line-strong"
+          className="h-9 max-w-[220px] appearance-none truncate max-sm:w-full max-sm:max-w-none rounded-ctl border border-line bg-surface py-0 pl-3 pr-8 text-proof-small text-ink hover:border-line-strong"
         >
           {options.map((o) => (
             <option key={o.value} value={o.value}>
@@ -147,7 +147,7 @@ export function Select<T extends string>({ label, value, options, onChange, hide
 /** Toolbar search box (type to filter a table), 36 px, labelled, with the search glyph inside. */
 export function SearchField({ label, value, onChange, placeholder, width = 240 }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; width?: number }) {
   return (
-    <label className="relative inline-flex items-center">
+    <label className="relative inline-flex items-center max-sm:w-full">
       <span className="sr-only">{label}</span>
       <Search size={15} strokeWidth={1.7} aria-hidden className="pointer-events-none absolute left-3 text-ink-2" />
       <input
@@ -156,7 +156,7 @@ export function SearchField({ label, value, onChange, placeholder, width = 240 }
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         style={{ width }}
-        className="h-9 max-w-full rounded-ctl border border-line bg-surface pl-9 pr-3 text-proof-small text-ink placeholder:text-ink-2 hover:border-line-strong"
+        className="h-9 max-w-full rounded-ctl border border-line bg-surface pl-9 max-sm:!w-full pr-3 text-proof-small text-ink placeholder:text-ink-2 hover:border-line-strong"
       />
     </label>
   )
