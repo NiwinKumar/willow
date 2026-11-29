@@ -196,7 +196,7 @@ export function DataTable<T>({
     <div className="flex min-w-0 flex-col">
       {toolbar || csv || heading || columnsKey ? (
         <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-3 gap-y-2 px-5 py-3">
-          {heading ? <div className="flex min-w-0 flex-wrap items-center gap-2">{heading}</div> : null}
+          {heading ? <div className="flex min-w-0 flex-wrap items-center gap-2 max-sm:w-full">{heading}</div> : null}
           <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 max-sm:ml-0 max-sm:w-full max-sm:justify-start">
             {toolbar}
             {columnsKey ? <ColumnsMenu columns={allColumns} hidden={hidden} onToggle={toggleColumn} /> : null}

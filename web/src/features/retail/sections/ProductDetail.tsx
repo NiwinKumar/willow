@@ -172,6 +172,18 @@ function Page({ x, weeksN, brandView, filters }: { x: Detail; weeksN: number; br
               <span>{facts}</span>
             </span>
           }
+          // the catalog's other records of this product, pooled into these numbers (api variants.py)
+          purpose={p.variants?.length ? (
+            <span className="text-proof-small text-ink-2">
+              Also sold as:{' '}
+              {p.variants.map((v, i) => (
+                <span key={v.product_id}>
+                  {i ? ' · ' : ''}
+                  <Link to={`${sectionPath('products', v.product_id)}${carry}`} className="text-ink-2 hover:text-ink">{v.name}</Link>
+                </span>
+              ))}
+            </span>
+          ) : undefined}
           actions={
             <>
               <Button to={compareTo} label={rivalOk ? `Compare with ${rivalOk.product}` : 'Compare'}>

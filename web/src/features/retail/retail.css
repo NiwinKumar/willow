@@ -183,5 +183,19 @@ html[data-proof][data-theme="dark"] .proof-mono-tile {
   .proof-root input[type="checkbox"] { width: 20px; height: 20px; }
   /* Labels and badges read at 13 px on a phone (12 px on larger screens). */
   .proof-root .text-proof-label { font-size: 13px; line-height: 18px; }
+  /* Inline text links ("All campaigns →", "Draft a claim →", breadcrumbs) keep their look but get a 44 px tap area
+     (an invisible box centred on the link, as .hit44 does for buttons). Truncated links clip it, so they are left. */
+  .proof-root a.text-proof-small:not(.hit44):not(.truncate),
+  .proof-root nav[aria-label="Breadcrumb"] a:not(.hit44) { position: relative; }
+  .proof-root a.text-proof-small:not(.hit44):not(.truncate)::after,
+  .proof-root nav[aria-label="Breadcrumb"] a:not(.hit44)::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: 44px;
+    translate: -50% -50%;
+  }
 }
 .proof-root { overflow-x: clip; }
