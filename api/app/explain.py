@@ -9,6 +9,7 @@ import logging
 import re
 import time
 from decimal import ROUND_HALF_UP, Decimal
+from difflib import SequenceMatcher
 from typing import Any
 
 from pydantic import BaseModel, Field, model_validator
@@ -181,6 +182,53 @@ def _listed(names: list[str]) -> str:
     return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
 
 
+# A grouped sentence names this many readings, then "and N more".
+HELD_NAMED = 2
+
+
+def held_sentence(metrics: list[dict[str, Any]]) -> str:
+    """The readings that held, in one sentence: 'Dark spots, redness and 6 more held within your
+    normal range.' (eight look-alike "about the same" lines read as a form letter, Nov 29). The
+    marks people follow most are named first; the count is code's, never Gemini's."""
+    ordered = sorted(
+        metrics,
+        key=lambda m: MARKS_FIRST.index(m["id"]) if m["id"] in MARKS_FIRST else len(MARKS_FIRST),
+    )
+    names = [plain_name(m) for m in ordered]
+    if len(names) > HELD_NAMED + 1:
+        names = [*names[:HELD_NAMED], f"{len(names) - HELD_NAMED} more"]
+    listed = _listed(names)
+    return f"{listed[0].upper()}{listed[1:]} held within your normal range."
+
+
+def alike_grouped(
+    items: list[dict[str, Any]], metrics: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Items that say the same thing after the reading's name ("Lines: not compared with your
+    baseline this time." for lines, shine and glow) in one item naming them, from
+    SAME_GROUP_MIN alike; the rest as they are, in order."""
+    by_id = {m["id"]: m for m in metrics}
+    cores: dict[str, list[dict[str, Any]]] = {}
+    for it in items:
+        label = label_of(by_id[it["metric_id"]])
+        if it["summary"].startswith(f"{label}: ") and not it["quoted_numbers"]:
+            cores.setdefault(it["summary"][len(label) + 2 :], []).append(it)
+    out, done = [], set()
+    for it in items:
+        if id(it) in done:
+            continue
+        group = next((g for g in cores.values() if it in g), [])
+        if len(group) < SAME_GROUP_MIN:
+            out.append(it)
+            continue
+        names = _listed([label_of(by_id[g["metric_id"]]).lower() for g in group])
+        core = group[0]["summary"][len(label_of(by_id[it["metric_id"]])) + 2 :]
+        summary = f"{names[0].upper()}{names[1:]}: {core}"
+        out.append({"metric_id": it["metric_id"], "summary": summary, "quoted_numbers": []})
+        done.update(id(g) for g in group)
+    return out
+
+
 def is_starting_point(result: dict[str, Any], first_reading: bool) -> bool:
     """A baseline session: photos that passed, nothing compared with anything yet."""
     metrics = result["metrics"]
@@ -263,15 +311,10 @@ def template(result: dict[str, Any], first_reading: bool = True) -> dict[str, An
     rest = [m for m in metrics if m["verdict"] != "real_change" and m not in grouped]
     items = [item(m, first_reading) for m in real]
     if grouped:
-        names = _listed([plain_name(m) for m in grouped])
         items.append(
-            {
-                "metric_id": grouped[0]["id"],
-                "summary": f"About the same as at your start: {names}.",
-                "quoted_numbers": [],
-            }
+            {"metric_id": grouped[0]["id"], "summary": held_sentence(grouped), "quoted_numbers": []}
         )
-    items += [item(m, first_reading) for m in rest]
+    items += alike_grouped([item(m, first_reading) for m in rest], metrics)
     return {
         "headline": headline,
         "items": items,
@@ -361,7 +404,12 @@ Rules:
   how this is judged). way improved: say it improved, warmly and encouragingly. way other_way: say
   gently that it moved the other way; never "worse", "worsened", "declined", "deteriorated" or
   "got bad", and never alarm. way shifted (skin tone): say it shifted, with no direction.
-  within_noise: "about the same as at your start", with no number. no_baseline with a delta:
+  within_noise: about the same as at your start, with no number. Say ALL within_noise readings
+  in ONE item that names them ("Redness, dark spots, shine and lines held within your normal
+  range."), naming every one (never a count), metric_id the first one named; never one item per
+  within_noise reading (eight look-alike sentences read as a form letter). The same for any
+  readings that would get the same sentence (not compared this time, photo quality too low):
+  one item naming them. no_baseline with a delta:
   the change is shown but the baseline needs more photos before it can be called real.
   no_baseline without a delta: this is the first reading, but only when is_baseline is true;
   on a later session it means this one could not be compared with the baseline this time (say
@@ -383,8 +431,9 @@ Rules:
   might go ("for calmer skin", "towards a more even tone"): a starting point has no direction.
 - Never use the word "safe" or "safely" (a reading is recorded or saved, never "safely set").
 - British spelling (colour, centre), as in the rest of the app.
-- headline: one short sentence. items: one per metric (grouped, at most 3, when is_baseline is
-  true), most important first, no two starting with the same words. next_steps: up to 3
+- headline: one short sentence. items: one per metric, except the within_noise readings (one
+  grouped item) and a baseline (grouped, at most 3, when is_baseline is true), most important
+  first, no two starting with the same words and no two saying the same thing. next_steps: up to 3
   short practical capture or routine tips. disclaimer: "Cosmetic appearance tracking, not a
   diagnosis.\""""
 
@@ -659,6 +708,9 @@ def problems(exp: _Explanation, data: dict[str, Any]) -> list[str]:
                 found.append(f"direction words in a next step: {step}")
     if repeated := repeated_openings([i.summary for i in exp.items]):
         found.append(f"items repeat the same opening: {repeated}")
+    names = [n for m in data["metrics"] for n in (label_of(m), plain_name(m), m["id"])]
+    if same := near_duplicates([i.summary for i in exp.items], names):
+        found.append(f"items say the same thing more than {MAX_NEAR_DUPLICATES} times: {same}")
     if _is_starting_point(data) and len(exp.items) > MAX_BASELINE_ITEMS:
         found.append(f"a baseline is said in at most {MAX_BASELINE_ITEMS} items")
     return found
@@ -680,6 +732,30 @@ def repeated_openings(summaries: list[str]) -> str | None:
         seen[opening] = seen.get(opening, 0) + 1
         if seen[opening] > MAX_SAME_OPENING:
             return opening
+    return None
+
+
+MAX_NEAR_DUPLICATES = 2
+NEAR = 0.8  # word-sequence similarity, metric names taken out, that counts as the same sentence
+
+
+def near_duplicates(summaries: list[str], names: list[str]) -> str | None:
+    """A sentence said, give or take the metric's name, by more than MAX_NEAR_DUPLICATES items
+    ("Redness: about the same as at your start." eight times, a different name each), or None."""
+    by_length = sorted({n.lower().replace("_", " ") for n in names if n}, key=len, reverse=True)
+    pattern = re.compile("|".join(rf"\b{re.escape(n)}\b" for n in by_length)) if by_length else None
+    cores = []
+    for text in summaries:
+        t = text.lower().replace("_", " ")
+        if pattern:
+            t = pattern.sub(" ", t)
+        cores.append(re.findall(r"[^\W\d_]+", t))
+    for i, a in enumerate(cores):
+        if len(a) < 3:
+            continue
+        alike = [j for j, b in enumerate(cores) if SequenceMatcher(None, a, b).ratio() >= NEAR]
+        if len(alike) > MAX_NEAR_DUPLICATES:  # alike includes itself
+            return summaries[i]
     return None
 
 

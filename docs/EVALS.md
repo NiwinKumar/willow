@@ -105,6 +105,25 @@ metric story, retailer brief, Proof next steps and the two agents; image input f
 Gen AI evaluation service rubric scores (07 §B1 suggested them; not done, Willow's own validators
 only); the production pair (main model with Flash-Lite hedge) as one configuration.
 
+## Explanations: readings that held, said once (Nov 29)
+
+A finale judge saw a check-in explanation repeat "about the same as at your start" for each of
+eight readings. `api/app/explain.py` now says the readings that held in one sentence ("Redness,
+dark spots and 6 more held within your normal range." in the template; Gemini names them all,
+since a count is not in its input), groups any other readings that would get the same sentence
+("Lines, shine and glow: not compared with your baseline this time."), and the validator rejects
+an answer where more than 2 items say the same thing once the metric names are taken out
+(`near_duplicates`, word-sequence similarity 0.8).
+
+Rerun of the explanation set on `gemini-3.8-flash` (21 model calls, results
+`api/evals/results/explanation-2026-11-29.json`): the first run rejected 4 of 10 answers, each
+for three look-alike "could not be compared" lines, so the prompt and template grouped those
+too and the 4 were re-run. Final: **first-try validator pass 9 of 10, final pass 10 of 10, 0
+fallbacks, 0 invented numbers**, p50 3.4 s / p95 7.6 s (Nov 27: 90%, 100%, 0%, 4.7 / 7.7 s).
+Every answer now has one "held within your normal range" sentence. Six of the ten passing answers
+come from the first run, whose prompt lacked the last grouping sentence; the table under
+Results is the Nov 27 run and is unchanged.
+
 ## How it works
 
 ```
