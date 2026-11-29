@@ -35,6 +35,8 @@ export type SessionView = {
     id: string
     site: Site
     capture_mode: CaptureMode
+    /** The light a close-up was taken in; torch close-ups are their own series. Absent on older api builds (room). */
+    light?: 'torch' | 'room'
     n_frames: number
     created_at: string
     status: 'uploading' | 'processing' | 'done' | 'failed'
@@ -672,6 +674,8 @@ export const api = {
   pushSubscribe: (token: string, subscription: PushSubscriptionJSON) => request<{ id: string; enabled: boolean }>(token, '/v1/me/push', { method: 'POST', ...json(subscription) }),
   pushUnsubscribe: (token: string, endpoint: string) => request<void>(token, '/v1/me/push', { method: 'DELETE', ...json({ endpoint }) }),
   pushTest: (token: string) => request<{ sent: number; removed: number; failed: number }>(token, '/v1/me/push/test', { method: 'POST' }),
+  /** This week's Gemini-written recap line (api reminder_text.py); recap is null when none passed its checks. */
+  weeklyRecap: (token: string) => request<{ body: string | null; recap: string | null }>(token, '/v1/me/recap'),
   /** Today's counts for the paid actions (read without counting). */
   usage: (token: string) => request<Usage>(token, '/v1/me/usage'),
   /** Wisp on the demo journey: Mei's stored chat, and questions answered from her data (never stored, no sign-in). */
