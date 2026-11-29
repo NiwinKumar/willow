@@ -259,8 +259,9 @@ SKIN_AGE_REPLY = (
 SKIN_AGE_ASK = re.compile(
     r"\bskin[- ]?age\b|\bage of (?:my|your|the) (?:skin|face)\b"
     r"|\b(?:my|your) (?:skin|face)'?s age\b"
-    r"|\bhow old (?:does |do )?(?:my |your )?(?:skin|face) (?:look|looks|seem)\b"
-    r"|\bskin (?:score|rating|grade)\b|\b(?:rate|score|grade) (?:my|your) (?:skin|face)\b",
+    r"|\bhow old (?:does |do )?(?:it|(?:my |your )?(?:skin|face)) (?:look|looks|seem|seems)\b"
+    r"|\bskin (?:score|rating|grade)\b|\b(?:rate|score|grade) (?:my|your) (?:skin|face)\b"
+    r"|\bscore (?:out of|/) ?\d+\b|\bscore (?:for|of) (?:my|your|the) (?:skin|face)\b",
     re.I,
 )
 SKIN_AGE_FOLLOW_UPS = ["What did my last check-in measure?", "What has changed since my start?"]
