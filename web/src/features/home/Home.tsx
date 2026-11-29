@@ -12,7 +12,7 @@ import { useCheckin, useCheckinDue } from '../../data/useCheckin'
 import type { RoutineEntry, Session, Site } from '../../data/types'
 import { demoUnavailable } from '../../data/demoSource'
 import { leaveDemo, useData } from '../../data/useData'
-import { localDay } from '../../lib/api'
+import { api, localDay } from '../../lib/api'
 import { parseDate, plural } from '../../lib/format'
 import { identity } from '../../lib/identity'
 import { placesOf } from '../../lib/profile'
@@ -25,7 +25,7 @@ import { useAuth } from '../../lib/useAuth'
 import { useMediaQuery } from '../../lib/useMediaQuery'
 import { CHANGE_WORDS, VERDICT_WORDS, changeLines, changeTitle, changeWay, type VerdictKind } from '../../lib/verdict'
 import { ChangedCard, GoalsCard, RoutineEffectCard, SetupCard, WeekBand, type SetupRow } from './cards'
-import { article, distinctNames, BAND_FRAMES, cap, clock, countWord, dayOf, daysSince, latest, listOf, lowerFirst, readHome, runOf, SITE_SHORT, shortDay, shortName, splitVerdicts, today, usable, verdictSentence, type HomeRead, type Place } from './derive'
+import { article, distinctNames, BAND_FRAMES, cap, clock, countWord, dayOf, daysSince, latest, listOf, lowerFirst, readHome, recapLine, runOf, SITE_SHORT, shortDay, shortName, splitVerdicts, today, usable, verdictSentence, type HomeRead, type Place } from './derive'
 import { useProductTests } from '../routine/productTests'
 import { useOutcomeSessions } from '../routine/routineModel'
 import { useSessionView } from '../progress/useSessionView'
@@ -248,6 +248,19 @@ function HomeBody() {
   const shell = useShell()
   const navigate = useNavigate()
   const demo = data.mode === 'demo'
+  // The week's Gemini recap line: own account only (the demo journey has no recap endpoint); hidden when absent or on any failure.
+  const [recap, setRecap] = useState<string | null>(null)
+  useEffect(() => {
+    if (demo) return
+    let live = true
+    getIdToken()
+      .then((t) => api.weeklyRecap(t))
+      .then((r) => live && setRecap(recapLine(r.recap)))
+      .catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [demo])
   // A check-in left while measuring (closed, or a several-place walk) says so here when its result lands.
   // Goals live on this device (You writes them); read fresh so a change there reorders Home at once.
   const goals = data.goals
@@ -498,6 +511,7 @@ function HomeBody() {
           <HeroCard
             name={me.guest ? null : me.first}
             next={heroNext}
+            recap={recap}
             lines={heroLines}
             onAsk={heroAsk.run}
             askLabel={heroAsk.label}
