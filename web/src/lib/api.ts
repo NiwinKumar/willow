@@ -245,8 +245,13 @@ export type WhyChanged = {
   supported: { kind: string; text: string; checked_by: string; also: string[] }[]
   /** Every explanation tested, in plain words written by code, supported first (older kept answers have none).
    * `improved_since`: this reading improved after the product started, but the timing test could not single it out. */
-  tested?: { kind: string; text: string; outcome: 'supported' | 'not_significant' | 'no_link' | 'not_enough_data'; improved_since: boolean }[]
+  tested?: { kind: string; text: string; outcome: 'supported' | 'not_significant' | 'no_link' | 'not_enough_data'; improved_since: boolean; trial?: WhyTrialOffer }[]
 }
+
+/** A product started before this reading moved that statistics could not single out, and that can be used on one
+ * side of the face for this reading (api app/hypotheses.py trial_offer): a split-face trial can tell. `reason` is
+ * code's words ("timing test: p 0.04, not significant once corrected for 4 tests"). */
+export type WhyTrialOffer = { entry_id: string; metric_id: string; label: string; name: string; reason: string }
 
 /** The tags a person can note at a check-in (api app/changes.py TAGS). */
 export type ChangeTag =
