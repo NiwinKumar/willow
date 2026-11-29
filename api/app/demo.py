@@ -235,6 +235,55 @@ def create_sample_session(store: Store, uid: str, s: Sample) -> str:
     return session_id
 
 
+# "Try it on yourself": the judge's own selfies, three that give the normal range and one later
+# photo compared with it, run through the real engine as a sample-style series of their own
+# (analysis.TRY_PERSON). `no_ai`: nothing of it goes to Gemini (analysis.run). Photos are stored
+# like any session's (the bucket's 30-day lifecycle, "delete my data").
+TRY_FRAMES = {"baseline": 3, "later": 1}
+
+
+class TryNotReady(Exception):
+    """The later photo needs the three that make the normal range measured first."""
+
+
+def create_try_session(
+    store: Store, uid: str, part: str, content_types: list[str]
+) -> tuple[str, dict[str, Any]]:
+    """A new session for the noise try, ready for uploads. `baseline` starts the try over (the
+    earlier try's normal range is dropped); `later` needs a measured `baseline` first."""
+    from app import analysis
+
+    n = TRY_FRAMES[part]
+    if len(content_types) != n or not set(content_types) <= set(CONTENT_TYPES["uncalibrated"]):
+        raise ValueError(f"the {part} photos are {n} JPEG or HEIC files")
+    probe = {"site": "face_full", "capture_mode": "uncalibrated", "sample_id": f"try_{part}"}
+    key = analysis.baseline_key(probe)
+    if part == "baseline":
+        store.baseline_delete(uid, key)
+    else:
+        base = store.baseline_get(uid, key)
+        if not base or store.session_get(uid, base["session_id"]) is None:
+            raise TryNotReady
+    session_id = sessions.new_session_id()
+    ext = CONTENT_TYPES["uncalibrated"]
+    doc = sessions.new_doc(
+        {
+            "site": "face_full",
+            "capture_mode": "uncalibrated",
+            "n_frames": n,
+            "frame_uris": [
+                storage.object_uri(sessions.frame_object_name(uid, session_id, i, ext[ct]))
+                for i, ct in enumerate(content_types, start=1)
+            ],
+            "content_types": content_types,
+            "sample_id": f"try_{part}",
+            "no_ai": True,
+        }
+    )
+    store.session_set(uid, session_id, doc)
+    return session_id, doc
+
+
 # A new guest's starter check-ins: Mei's first week (face, then the cheek close-up), already
 # measured, copied with their photos and results so the app is not empty on day one. They are
 # sample sessions (sample_id): never this person's own baseline, hidden from Home once the

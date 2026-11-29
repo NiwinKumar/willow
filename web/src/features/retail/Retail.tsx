@@ -44,6 +44,7 @@ const Market = lazy(() => import('./sections/Market'))
 const Campaigns = lazy(() => import('./sections/Promote'))
 const CampaignDashboard = lazy(() => import('./sections/CampaignDashboard'))
 const Explore = lazy(() => import('./sections/Explore'))
+const Worth = lazy(() => import('./sections/Worth'))
 
 /* ───────────────────────────── theme ───────────────────────────── */
 
@@ -220,6 +221,7 @@ function Shell({ theme, onTheme }: { theme: ThemePref; onTheme: (t: ThemePref) =
                   <Route path="campaigns" element={<Campaigns />} />
                   <Route path="campaigns/:campaignId" element={<CampaignDashboard />} />
                   <Route path="explore" element={<Explore />} />
+                  <Route path="worth" element={<Worth />} />
                   <Route path=":legacy/*" element={<Legacy />} />
                 </Routes>
               </div>
