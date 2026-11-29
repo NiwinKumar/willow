@@ -22,6 +22,7 @@ import { FeelAndClicks } from './StoreClicks'
 import { NamesHidden } from './NamesHidden'
 import { RequestEvidence } from './RequestEvidence'
 import { NextSteps } from './NextSteps'
+import { PeopleSay } from './PeopleSay'
 import { ProductJourney } from './ProductJourney'
 import { InsightsGate, YoursTag } from './shared'
 import { CategoryStrip, OutcomePanel, ProductVerdict } from './ProductLead'
@@ -263,6 +264,8 @@ function Page({ x, weeksN, brandView, filters }: { x: Detail; weeksN: number; br
       </div>
 
       <ClaimStudio key={p.product_id} x={x} filters={filters} channel={channel} onChannel={(c) => setParam({ claim: c === DEFAULT_CHANNEL ? null : c })} onNextSteps={hasSteps ? () => goTo(ANCHOR.next) : null} />
+
+      <PeopleSay productId={p.product_id} filters={filters} />
 
       <FeelAndClicks x={x} />
     </div>

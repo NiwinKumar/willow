@@ -1,4 +1,4 @@
-import { AlertCircle, ExternalLink, FlaskConical, Trash2 } from 'lucide-react'
+import { AlertCircle, Camera, ExternalLink, FlaskConical, MessageSquareQuote, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
@@ -11,7 +11,7 @@ import { imageCredit } from '../../components/willow/productVisual'
 import { VerdictGlyph } from '../../components/willow/Verdict'
 import { useOwner, useRoutine } from '../../data/hooks'
 import type { Product, RoutineEntry, RoutineSchedule, StorePrice } from '../../data/types'
-import { api, localDay } from '../../lib/api'
+import { api, localDay, retailerSaid } from '../../lib/api'
 import { CONCERN_LABEL, hasFullFacts, NO_PRICE } from '../../lib/catalog'
 import { aNum, fmtDate, fmtPrice, plural } from '../../lib/format'
 import { outcomeFor, type Outcome } from '../../lib/outcome'
@@ -72,6 +72,9 @@ function Body({ target, onClose, onAdd, surface }: { target: ProductTarget; onCl
   const productId = 'entry' in target ? target.entry.product_id : 'product' in target ? target.product.product_id : target.productId
   const fetched = useQuery(['catalog-product', productId], (t) => api.catalogProduct(t, productId!), { enabled: Boolean(uid && productId) && !('product' in target), staleMs: 30 * 60_000 })
   const product: Product | null = 'product' in target ? target.product : (fetched.data ?? null)
+  // "What people say" (api proof_ai.said): checked highlights of the cohort's counts; hidden when absent
+  const said = useQuery(['proof-said', product?.product_id], () => retailerSaid(product!.product_id), { enabled: Boolean(product), staleMs: 30 * 60_000, public: true })
+  const sayLines = said.data?.lines ?? []
   // The routine entry for this product, if it is in use (by id for an entry, by catalog id otherwise).
   const entry = 'entry' in target ? (routine.data?.find((e) => e.id === target.entry.id) ?? target.entry) : (routine.data?.find((e) => e.product_id === productId && !e.ended_at) ?? null)
   const inUse = entry !== null && !entry.ended_at
@@ -421,6 +424,28 @@ function Body({ target, onClose, onAdd, surface }: { target: ProductTarget; onCl
           ) : (
             <span className="text-[15px] leading-[1.5]">{outcomes ? 'No outcome data shown. Fewer than 10 people in the cohort used this, or outcomes aren’t tracked for this category.' : 'Cohort outcomes are not available right now.'}</span>
           )}
+        </div>
+      ) : null}
+
+      {sayLines.length ? (
+        <div className="card flex flex-col gap-2.5 bg-sunken px-5 py-4">
+          <span className="flex flex-wrap items-center justify-between gap-2">
+            <h4 className="text-[17px] font-normal">What people say</h4>
+            {/* simulated data is always labelled (DESIGN.md "Synthetic & demo data") */}
+            {said.data?.cohort.kind !== 'real' ? <span className="rounded-pill bg-[var(--synthetic-bg)] px-2.5 py-0.5 font-mono text-[11px] tracking-[.06em] text-[var(--synthetic-fg)]">SIMULATED · SYNTHETIC DATA</span> : null}
+          </span>
+          <ul className="m-0 flex list-none flex-col gap-2 p-0">
+            {sayLines.map((l) => (
+              <li key={l.text} className="flex items-start gap-2.5">
+                {l.kind === 'said' ? <MessageSquareQuote size={16} strokeWidth={1.5} aria-hidden className="mt-1 shrink-0 text-ink-2" /> : <Camera size={16} strokeWidth={1.5} aria-hidden className="mt-1 shrink-0 text-ink-2" />}
+                <span className="flex flex-col">
+                  <span className="text-[15px] leading-[1.5]">{l.text}</span>
+                  <span className="text-[12px] text-ink-2">{l.kind === 'said' ? 'Said by people using it' : 'Measured from photos'}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <span className="text-[12px] leading-[1.5] text-ink-2">Summarised by Gemini from the cohort’s counts; every number is checked against them. Not a medical assessment.</span>
         </div>
       ) : null}
 
