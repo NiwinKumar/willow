@@ -193,7 +193,7 @@ export default function BrandJourney() {
         <div className="flex items-center justify-between gap-3">
           <span className="flex min-w-0 items-center gap-2.5">
             <span className="font-serif text-[22px]">willow</span>
-            <span className="hidden rounded-pill bg-ink/[.06] px-3 py-1 text-[12.5px] text-ink-2 sm:inline">Proof by Willow · a real brand, a synthetic cohort</span>
+            <span className="hidden rounded-pill bg-ink/[.06] px-3 py-1 text-[12.5px] text-ink-2 sm:inline">Proof by Willow · a real brand, a simulated cohort</span>
           </span>
           <span className="flex items-center gap-1.5">
             <VoiceToggle />
@@ -295,7 +295,7 @@ function CohortNote({ d }: { d: Data }) {
   const c = d.brand.cohort
   return (
     <p className="m-0 max-w-[560px] text-[12.5px] leading-[1.5] text-ink-2">
-      Synthetic cohort: {int(c.synthetic)} simulated people{c.real ? ` and ${int(c.real)} real, consented ${c.real === 1 ? 'person' : 'people'}, counted together` : ''}. Observational, not a clinical trial; groups under {MIN_GROUP} people are hidden.
+      Simulated cohort: {int(c.synthetic)} simulated people{c.real ? ` and ${int(c.real)} real, consented ${c.real === 1 ? 'person' : 'people'}, counted together` : ''}. Observational, not a clinical trial; groups under {MIN_GROUP} people are hidden.
     </p>
   )
 }
@@ -396,7 +396,7 @@ function Intro({ d }: { d: Data }) {
         </Lead>
         <Lead>Proof by Willow reads the check-ins people take in the Willow app, each against their own baseline, and shows the brand what changed.</Lead>
         <p className="m-0 max-w-[540px] text-[14px] leading-[1.5] text-ink-2">
-          {BRAND} is a real catalog brand{d.summary ? ` with ${d.summary.products} products in Willow` : ''}. The people are Willow’s synthetic cohort, generated from measured photo noise, not its customers. It plays by itself; tap or use the arrow keys to move faster.
+          {BRAND} is a real catalog brand{d.summary ? ` with ${d.summary.products} products in Willow` : ''}. The people are Willow’s simulated cohort, generated from measured normal ranges, not its customers. It plays by itself; tap or use the arrow keys to move faster.
         </p>
       </div>
     </div>

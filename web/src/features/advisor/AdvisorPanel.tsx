@@ -21,6 +21,7 @@ import { findingsOf } from '../routine/routineModel'
 import './advisor.css'
 import { ask, DEMO_OWNER, newChat, regenerate, setTokenSource, stopWaiting, takeSeed, useChat, type Attachment, type ChatMessage } from './chatStore'
 import { Answer, ErrorBubble, StandardCard, UserBubble, type AnswerActions } from './Messages'
+import { formatBytes } from '../../lib/upload'
 import { openVoice } from '../voice/openVoice'
 import { noteThinking } from './motion'
 import { useComposing, WispMark, wispState } from './Wisp'
@@ -500,7 +501,7 @@ async function toAttachment(file: File): Promise<Attachment> {
   let img = await toJpegBase64(file)
   if (img.data_base64.length > MAX_B64) img = await toJpegBase64(file, 1100, 0.75)
   if (img.data_base64.length > MAX_B64) throw new Error('This photo is too large to send.')
-  return { ...img, name: file.name || 'photo.jpg', meta: `${file.size < 1e6 ? `${Math.max(1, Math.round(file.size / 1e3))} KB` : `${(file.size / 1e6).toFixed(1)} MB`} · photo`, thumb: URL.createObjectURL(file) }
+  return { ...img, name: file.name || 'photo.jpg', meta: `${formatBytes(file.size)} · photo`, thumb: URL.createObjectURL(file) }
 }
 
 function Composer({ busy, thinking, capped }: { busy: boolean; thinking: boolean; capped: boolean }) {

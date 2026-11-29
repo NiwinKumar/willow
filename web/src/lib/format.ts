@@ -40,6 +40,11 @@ export function aNum(n: number): 'a' | 'an' {
   return s.startsWith('8') || ((s.startsWith('11') || s.startsWith('18')) && s.length % 3 === 2) ? 'an' : 'a'
 }
 
+/** A count with thousands separators ("1,692"): the one way a whole number over 999 is shown (Proof's `int` is the same). */
+export function fmtInt(n: number): string {
+  return n.toLocaleString('en-GB')
+}
+
 export function plural(n: number, one: string, many = `${one}s`): string {
   return `${n} ${n === 1 ? one : many}`
 }

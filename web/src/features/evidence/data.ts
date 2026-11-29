@@ -1,5 +1,5 @@
 import raw from '../../data/evidence.json'
-
+import { fmtInt } from '../../lib/format'
 /**
  * web/src/data/evidence.json, typed. Each key is written by a script from real results and may be missing:
  * `evals` and `armor` by api/scripts/evidence_export.py (the latest api/evals/results file), `cost` by
@@ -59,5 +59,5 @@ export const money = (usd: number) => (usd >= 1 ? `$${usd.toFixed(2)}` : `${(usd
 export function partLine(p: CostPart): string {
   if (p.engine_site) return `${p.runs_seen} engine runs, median ${p.median_seconds} s`
   const times = p.per_unit && p.per_unit > 1 ? `, ${p.per_unit} per unit` : ''
-  return `${p.job}: ${p.calls_seen} calls, median ${p.median_input_tokens?.toLocaleString('en')} tokens in and ${p.median_output_tokens?.toLocaleString('en')} out${times}`
+  return `${p.job}: ${p.calls_seen} calls, median ${fmtInt(p.median_input_tokens ?? 0)} tokens in and ${fmtInt(p.median_output_tokens ?? 0)} out${times}`
 }
