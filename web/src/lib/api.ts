@@ -565,6 +565,13 @@ export type DemoStatus = {
 /** Retailer reads give up after this, so a stalled request shows the error state (with Retry) instead of a skeleton forever. A cold api plus BigQuery answers well inside it. */
 const RETAILER_TIMEOUT_MS = 30_000
 
+export type ProactiveKind = 'retake_photo' | 'fix_conflict' | 'add_missing_step' | 'trial_checkin_due' | 'verdict_due' | 'checkin_due' | 'explain_change' | 'celebrate' | 'try_split_face'
+/** One next best action: the line, its one-tap button (`to`: a path, `checkin` or `wisp`) and the question Wisp gets. */
+export type ProactiveAction = { key: string; kind: ProactiveKind; ref: string; line: string; cta: string; to: string; ask: string }
+export type ProactiveOut = { actions: ProactiveAction[]; source: 'gemini' | 'rules'; computed_at: string; read_only: boolean }
+export type WatchlistItem = { key: string; kind: 'result_matured' | 'tier_changed' | 'proven_no_campaign'; ref: string; line: string; people: number; product: { id: string; name: string; brand: string; image_url: string | null; category: string } }
+export type WatchlistOut = { items: WatchlistItem[]; source: 'gemini' | 'rules'; computed_at: string }
+
 async function publicGet<T>(path: string): Promise<T> {
   const res = await timedFetch(`${API_URL}${path}`, undefined, TIMEOUT_MS)
   if (!res.ok) throw new ApiError(res.status, `${path} unavailable`)
@@ -712,6 +719,13 @@ export const api = {
   pushTest: (token: string) => request<{ sent: number; removed: number; failed: number }>(token, '/v1/me/push/test', { method: 'POST' }),
   /** This week's Gemini-written recap line (api reminder_text.py); recap is null when none passed its checks. */
   weeklyRecap: (token: string) => request<{ body: string | null; recap: string | null }>(token, '/v1/me/recap'),
+  /** Next best actions (api proactive.py): up to 3, picked by Gemini from code's candidates and checked; rules when it fails. */
+  proactive: (token: string) => request<ProactiveOut>(token, `/v1/me/proactive?today=${localDay()}`),
+  dismissProactive: (token: string, key: string) => request<void>(token, `/v1/me/proactive/dismiss?today=${localDay()}`, { method: 'POST', ...json({ key }) }),
+  /** The demo journey's actions, read-only, as of Mei's last check-in. */
+  demoProactive: () => publicGet<ProactiveOut>('/v1/demo/proactive'),
+  /** Proof's overnight watchlist for this account (api watchlist.py). */
+  proofWatchlist: (token: string, brand: string | null) => request<WatchlistOut>(token, `/v1/proof/watchlist${brand ? `?brand=${encodeURIComponent(brand)}` : ''}`),
   /** Today's counts for the paid actions (read without counting). */
   usage: (token: string) => request<Usage>(token, '/v1/me/usage'),
   /** Wisp on the demo journey: Mei's stored chat, and questions answered from her data (never stored, no sign-in). */

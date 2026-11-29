@@ -4,7 +4,8 @@ import { greetingAt } from './derive'
 import { useHomeFit } from './fit'
 import { ArrowCircle, Glyph } from './parts'
 
-export type HeroLine = { g: string; t: string }
+/** A line; a proactive one (api proactive.py) carries its one-tap action and a dismiss. */
+export type HeroLine = { g: string; t: string; action?: { label: string; run: () => void }; onDismiss?: () => void }
 
 /**
  * The sunrise greeting card: serif greeting, two or three glyph lines built from real verdicts, and the
@@ -76,12 +77,16 @@ export function HeroCard({ name, lines, onAsk, askLabel = 'Ask about today', nex
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
           {lines.length ? (
             <div className="flex max-w-[560px] min-w-0 flex-1 basis-[300px] flex-col gap-1">
-              {lines.map((l, i) => (
-                <p key={l.t} className="m-0 flex animate-[wWord_.9s_both] items-baseline gap-3 text-[15px] leading-[1.45] font-light tracking-[-0.005em]" style={{ animationDelay: `${200 + i * 140}ms` }}>
-                  <Glyph g={l.g} />
-                  <span>{l.t}</span>
-                </p>
-              ))}
+              {lines.map((l, i) =>
+                l.action ? (
+                  <ActionLine key={l.t} line={l} delay={200 + i * 140} />
+                ) : (
+                  <p key={l.t} className="m-0 flex animate-[wWord_.9s_both] items-baseline gap-3 text-[15px] leading-[1.45] font-light tracking-[-0.005em]" style={{ animationDelay: `${200 + i * 140}ms` }}>
+                    <Glyph g={l.g} />
+                    <span>{l.t}</span>
+                  </p>
+                ),
+              )}
             </div>
           ) : null}
           {onAsk ? (
@@ -97,6 +102,42 @@ export function HeroCard({ name, lines, onAsk, askLabel = 'Ask about today', nex
         </div>
       </div>
     </section>
+  )
+}
+
+/**
+ * Willow's own suggestion as a greeting line: the sentence, then a small glass pill for its one-tap action and a
+ * quiet dismiss. Dismissed, it fades out (200ms) before the line under it takes its place; the next one fades in.
+ */
+function ActionLine({ line, delay }: { line: HeroLine; delay: number }) {
+  const [leaving, setLeaving] = useState(false)
+  const dismiss = () => {
+    if (leaving) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return line.onDismiss?.()
+    setLeaving(true)
+    window.setTimeout(() => line.onDismiss?.(), 200)
+  }
+  return (
+    <p
+      className="m-0 flex animate-[wWord_.9s_both] flex-wrap items-baseline gap-x-3 gap-y-1 text-[15px] leading-[1.45] font-light tracking-[-0.005em] transition-[opacity,translate] duration-200 ease-out"
+      style={{ animationDelay: `${delay}ms`, opacity: leaving ? 0 : undefined, translate: leaving ? '0 -4px' : undefined }}
+      title="Suggested by Willow from your own check-ins and routine, and checked"
+    >
+      <Glyph g={line.g} />
+      <span className="min-w-0 flex-1">{line.t}</span>
+      <span className="ml-6.5 flex items-center gap-1">
+        <button type="button" onClick={line.action!.run} className="min-h-8 rounded-pill bg-white/60 px-3 text-[12.5px] shadow-[inset_0_0_0_1px_rgba(255,255,255,.7)] backdrop-blur-[12px] transition-[background,translate] duration-200 hover:-translate-y-px hover:bg-white/85">
+          {line.action!.label}
+        </button>
+        {line.onDismiss ? (
+          <button type="button" onClick={dismiss} aria-label={`Dismiss: ${line.t}`} className="grid size-8 place-items-center rounded-full text-ink/55 transition-colors duration-200 hover:bg-white/50 hover:text-ink">
+            <svg aria-hidden viewBox="0 0 16 16" className="size-3" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+              <path d="M4 4l8 8M12 4l-8 8" />
+            </svg>
+          </button>
+        ) : null}
+      </span>
+    </p>
   )
 }
 

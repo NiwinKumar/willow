@@ -33,6 +33,8 @@ import { restsOn } from '../routine/schedule'
 import { readForearm } from './forearm'
 import { TrialChip } from '../trial/TrialChip'
 import { HeroCard, type HeroLine } from './HeroCard'
+import { useProactive } from '../../lib/proactive'
+import type { ProactiveAction } from '../../lib/api'
 import { goalTrends } from './goals'
 import { HomeFit } from './fit'
 import { LeadCard, type Lead } from './LeadCard'
@@ -273,7 +275,12 @@ function HomeBody() {
   const names = tracked.map((p) => SITE_SHORT[p].toLowerCase())
   const todayLine = `${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]}, about ${minutesFor(tracked)} min`
   const lead = leadFor({ read, goals, demo, checkIn, openResult, placeChips, todayLine })
-  const heroLinesAll = withTonight(heroLinesFor(read, goals, demo, due), tonightLine(activeIn(entries, 'pm')))
+  // Willow's own next best action (api proactive.py) takes the generic line's place; a demo one only asks Wisp.
+  const pro = useProactive()
+  const runAction = (a: ProactiveAction) => (pro.readOnly || a.to === 'wisp' ? ask(a.ask, 'Suggested by Willow') : a.to === 'checkin' ? checkIn() : navigate(a.to))
+  const nextAction = pro.actions[0]
+  const proLine: HeroLine | null = nextAction ? { g: '✦', t: nextAction.line, action: { label: pro.readOnly ? 'Ask Wisp' : nextAction.cta, run: () => runAction(nextAction) }, onDismiss: () => pro.dismiss(nextAction.key) } : null
+  const heroLinesAll = withProactive(withTonight(heroLinesFor(read, goals, demo, due), tonightLine(activeIn(entries, 'pm'))), proLine)
   // The schedule chip, unless a hero line already says when the next check-in is.
   const heroNext = demo || read.todayKind === 'done' ? null : read.person === 'new' ? 'No check-ins yet' : (due?.label ?? null)
   const saveCalendar = (c: Checkin) => addToCalendar(getIdToken, c).catch(() => toast.error("Couldn't make the calendar file. Try again."))
@@ -729,6 +736,16 @@ function tonightLine(pm: RoutineEntry[]): HeroLine | null {
   if (!on || !pm.some((e) => restsOn(e))) return null
   const name = shortName(on).toLowerCase()
   return /\d/.test(name) ? null : { g: '☾', t: `Tonight is ${article(name)} ${name} night.` }
+}
+
+/**
+ * A proactive line replaces the generic hint ("→") and sits second, so it stays when Home is fitted to the
+ * screen (two lines); never more than three lines.
+ */
+function withProactive(lines: HeroLine[], pro: HeroLine | null): HeroLine[] {
+  if (!pro) return lines
+  const rest = lines.filter((l) => l.g !== '→')
+  return [...rest.slice(0, 1), pro, ...rest.slice(1)].slice(0, 3)
 }
 
 /** The tonight line goes last, in place of a "→" hint when the three lines are taken. */

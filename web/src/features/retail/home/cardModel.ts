@@ -21,6 +21,7 @@ export const KIND_ICON: Record<CardKind, { icon: LucideIcon; tone: string }> = {
   campaign_result: { icon: Sparkles, tone: 'bg-proof-leaf-soft text-proof-leaf' },
   auto_proposal: { icon: Megaphone, tone: 'bg-sunken text-ink' },
   range_call: { icon: Boxes, tone: 'bg-sunken text-ink' },
+  watchlist: { icon: Sparkles, tone: 'bg-pf-amber-soft text-pf-amber' },
 }
 
 
