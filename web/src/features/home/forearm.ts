@@ -30,7 +30,7 @@ export function readForearm(treated: Session[], controls: Session[], test: Produ
     const d = testDay(test)
     const since = treated.filter((s) => dayOf(s.created_at) >= test.started_at.slice(0, 10))
     const standing = !since.some((s) => s.status === 'done')
-      ? { g: '·', t: 'Photograph both arms to set the starting point' }
+      ? { g: '·', t: 'Photograph both arms to set the baseline' }
       : d.ready
         ? standingOf(treated, controls)
         : { g: '◌', t: `Too early: verdict after day ${VERDICT_AFTER_DAYS}` }

@@ -1,0 +1,120 @@
+/**
+ * Split-face trials (api app/routes/trial_routes.py, docs/CONTRACT.md "Split-face trials"): one product on one
+ * side of the face, the other side as the comparison. The api works every verdict out from the person's
+ * ordinary face check-ins; this module only reads and writes.
+ */
+import { useCallback } from 'react'
+
+import { useOwner } from '../../data/hooks'
+import { request } from '../../lib/api'
+import { invalidate, setQueryData, useQuery } from '../../lib/query'
+import { useAuth } from '../../lib/useAuth'
+
+export type TrialSide = 'right' | 'left'
+export type TrialVerdict = 'changed_more' | 'no_difference' | 'not_enough'
+
+export type TrialPoint = {
+  session_id: string
+  day: string
+  week: number
+  treated_change: number
+  treated_band: number
+  control_change: number
+  control_band: number
+  difference: number
+  band: number
+}
+
+export type TrialReading = {
+  id: string
+  label: string
+  verdict: TrialVerdict
+  words: string
+  direction?: 'higher' | 'lower'
+  way?: 'improved' | 'other_way'
+  treated_zone?: string
+  control_zone?: string
+  points: TrialPoint[]
+}
+
+export type TrialAnalysis = {
+  weeks_in: number
+  due: boolean
+  min_checkins: number
+  caveat: string
+  baseline: { session_id: string; day: string } | null
+  checkins: number
+  readings: TrialReading[]
+}
+
+export type Trial = {
+  id: string
+  entry_id?: string
+  product_id?: string
+  name: string
+  brand?: string | null
+  side: TrialSide
+  started_at: string
+  ended_at: string | null
+  weeks: number
+  readings: string[]
+  status: 'active' | 'ended'
+  protocol?: {
+    steps: string[]
+    keep_same: string[]
+    invalid_if: string[]
+    rules: string[]
+    patch_test: string | null
+    caveats: string[]
+    source: 'gemini' | 'template'
+  }
+  /** The worked example only: simulated numbers, never a measurement. */
+  simulated?: boolean
+  analysis: TrialAnalysis
+}
+
+const key = (uid: string | null) => ['trials', uid]
+
+export function useTrials() {
+  const uid = useOwner()
+  const q = useQuery(key(uid), (t) => request<{ trials: Trial[] }>(t, '/v1/trials').then((r) => r.trials), { enabled: Boolean(uid), staleMs: 5 * 60_000 })
+  return { ...q, active: q.data?.find((t) => t.status === 'active') ?? null }
+}
+
+export function useTrial(id: string | null) {
+  const uid = useOwner()
+  const path = id === 'example' ? '/v1/trials/example' : `/v1/trials/${id}`
+  return useQuery(['trial', uid, id], (t) => request<Trial>(t, path), { enabled: Boolean(uid && id), staleMs: 60_000 })
+}
+
+export function useTrialWrites() {
+  const uid = useOwner()
+  const { getIdToken } = useAuth()
+  const put = useCallback(
+    (t: Trial) => {
+      setQueryData(['trial', uid, t.id], t)
+      invalidate(key(uid))
+    },
+    [uid],
+  )
+  const start = useCallback(
+    async (entryId: string, startedAt: string) => {
+      const t = await request<Trial>(await getIdToken(), '/v1/trials', { method: 'POST', body: JSON.stringify({ entry_id: entryId, started_at: startedAt }) })
+      put(t)
+      return t
+    },
+    [getIdToken, put],
+  )
+  const end = useCallback(
+    async (id: string) => {
+      const t = await request<Trial>(await getIdToken(), `/v1/trials/${id}/end`, { method: 'POST' })
+      put(t)
+      return t
+    },
+    [getIdToken, put],
+  )
+  return { start, end }
+}
+
+export const sideWords = (s: TrialSide) => (s === 'right' ? 'your right cheek' : 'your left cheek')
+export const otherSide = (s: TrialSide): TrialSide => (s === 'right' ? 'left' : 'right')

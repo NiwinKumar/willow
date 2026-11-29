@@ -37,7 +37,7 @@ const LINES = [
   'hydration · barrier · calm · even · smooth · glow · ',
   'small changes, seen early · your routine, with receipts · ',
   'photos stay yours · delete anytime · willow · ',
-  '/check-in · baseline · noise band · real change · ',
+  '/check-in · baseline · normal range · real change · ',
   'JOIN THE WAITLIST · WILLOW · EARLY ACCESS · ',
   'YOU\'RE ON THE LIST · WELCOME TO WILLOW · ',
   'willow · willow · willow · ',

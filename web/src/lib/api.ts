@@ -27,7 +27,7 @@ export type AddFramesResponse = { session_id: string; n_frames: number; upload_u
 /** Live analysis stage while a session is processing (api analysis.run); "queued": in line for the engine. */
 export type AnalysisStage = 'received' | 'queued' | 'engine' | 'explaining'
 /** A place in the api's line for the engine (api engine_gate.py): 1 = next, eta_s = seconds until it starts. */
-export type QueuePlace = { position: number; eta_s: number }
+export type QueuePlace = { position: number; eta_s: number; /** The api's Cloud Tasks queue holds the place: the person can close the app. */ durable?: boolean }
 
 /** SessionView as the api returns it: {session, result, labels, explanation}. */
 export type SessionView = {
@@ -234,6 +234,17 @@ export type MetricStory = {
   spots?: { check_ins: number; days_covered: number; areas: StorySpotArea[] } | null
 }
 
+/** GET /v1/sessions/{id}/why/{metric_id} (api app/hypotheses.py): Gemini proposed explanations from a fixed set of
+ * kinds, code tested each on the person's own series; only `supported` ones are shown, each with its test. */
+export type WhyChanged = {
+  metric_id: string
+  session_id: string
+  n_check_ins: number
+  enough: boolean
+  source: 'gemini' | 'rules' | 'none'
+  supported: { kind: string; text: string; checked_by: string; also: string[] }[]
+}
+
 /** The tags a person can note at a check-in (api app/changes.py TAGS). */
 export type ChangeTag =
   | 'period'
@@ -325,7 +336,7 @@ export type ShelfScanResponse = { refused: boolean; message: string | null; item
 export type AnswerBlock =
   | { type: 'answer' | 'note'; text: string }
   | { type: 'bullets'; items: string[] }
-  | { type: 'widget'; widget: { kind: 'metric_trend' | 'session_summary' | 'routine' | 'product' | 'spot_diary' | 'product_test'; params: Record<string, string | undefined> } }
+  | { type: 'widget'; widget: { kind: 'metric_trend' | 'session_summary' | 'routine' | 'product' | 'spot_diary' | 'product_test' | 'why_changed'; params: Record<string, string | undefined> } }
   | { type: 'products'; product_ids: string[] }
 
 export type AdvisorReply = {
@@ -554,6 +565,13 @@ export type DemoStatus = {
 /** Retailer reads give up after this, so a stalled request shows the error state (with Retry) instead of a skeleton forever. A cold api plus BigQuery answers well inside it. */
 const RETAILER_TIMEOUT_MS = 30_000
 
+export type ProactiveKind = 'retake_photo' | 'fix_conflict' | 'add_missing_step' | 'trial_checkin_due' | 'verdict_due' | 'checkin_due' | 'explain_change' | 'celebrate' | 'try_split_face'
+/** One next best action: the line, its one-tap button (`to`: a path, `checkin` or `wisp`) and the question Wisp gets. */
+export type ProactiveAction = { key: string; kind: ProactiveKind; ref: string; line: string; cta: string; to: string; ask: string }
+export type ProactiveOut = { actions: ProactiveAction[]; source: 'gemini' | 'rules'; computed_at: string; read_only: boolean }
+export type WatchlistItem = { key: string; kind: 'result_matured' | 'tier_changed' | 'proven_no_campaign'; ref: string; line: string; people: number; product: { id: string; name: string; brand: string; image_url: string | null; category: string } }
+export type WatchlistOut = { items: WatchlistItem[]; source: 'gemini' | 'rules'; computed_at: string }
+
 async function publicGet<T>(path: string): Promise<T> {
   const res = await timedFetch(`${API_URL}${path}`, undefined, TIMEOUT_MS)
   if (!res.ok) throw new ApiError(res.status, `${path} unavailable`)
@@ -581,9 +599,13 @@ export const api = {
   sessionObjects: (token: string, sessionId: string) =>
     request<{ session_id: string; objects: ObjectStatus[] }>(token, `/v1/sessions/${sessionId}/objects`),
   listSessions: (token: string, site?: Site) =>
-    request<{ sessions: SessionView[] }>(token, `/v1/sessions${site ? `?site=${site}` : ''}`),
+    request<{ sessions: SessionView[] }>(token, `/v1/sessions${site ? `?site=${site}` : ''}`), // glossary-ok: api path
   getSession: (token: string, sessionId: string) => request<SessionView>(token, `/v1/sessions/${sessionId}`),
   /** What changed for one metric since the previous check-in, in points (api app/metric_story.py). */
+  /** What might explain a reading's change: Gemini proposes, statistics test (api app/hypotheses.py). */
+  whyChanged: (token: string, sessionId: string, metricId: string) => request<WhyChanged>(token, `/v1/sessions/${sessionId}/why/${metricId}`, undefined, LONG_TIMEOUT_MS),
+  /** The same on the demo journey (Mei), public and read-only. */
+  demoWhyChanged: (sessionId: string, metricId: string) => publicGet<WhyChanged>(`/v1/demo/why/${sessionId}/${metricId}`),
   metricStory: (token: string, sessionId: string, metricId: string) => request<MetricStory>(token, `/v1/sessions/${sessionId}/story/${metricId}`, undefined, LONG_TIMEOUT_MS),
   patchSession: (token: string, sessionId: string, body: { note?: string | null; deviation?: boolean; changes?: { tags: ChangeTag[]; other: string | null; nothing: boolean } | null }) =>
     request<SessionView>(token, `/v1/sessions/${sessionId}`, { method: 'PATCH', ...json(body) }),
@@ -697,6 +719,13 @@ export const api = {
   pushTest: (token: string) => request<{ sent: number; removed: number; failed: number }>(token, '/v1/me/push/test', { method: 'POST' }),
   /** This week's Gemini-written recap line (api reminder_text.py); recap is null when none passed its checks. */
   weeklyRecap: (token: string) => request<{ body: string | null; recap: string | null }>(token, '/v1/me/recap'),
+  /** Next best actions (api proactive.py): up to 3, picked by Gemini from code's candidates and checked; rules when it fails. */
+  proactive: (token: string) => request<ProactiveOut>(token, `/v1/me/proactive?today=${localDay()}`),
+  dismissProactive: (token: string, key: string) => request<void>(token, `/v1/me/proactive/dismiss?today=${localDay()}`, { method: 'POST', ...json({ key }) }),
+  /** The demo journey's actions, read-only, as of Mei's last check-in. */
+  demoProactive: () => publicGet<ProactiveOut>('/v1/demo/proactive'),
+  /** Proof's overnight watchlist for this account (api watchlist.py). */
+  proofWatchlist: (token: string, brand: string | null) => request<WatchlistOut>(token, `/v1/proof/watchlist${brand ? `?brand=${encodeURIComponent(brand)}` : ''}`),
   /** Today's counts for the paid actions (read without counting). */
   usage: (token: string) => request<Usage>(token, '/v1/me/usage'),
   /** Wisp on the demo journey: Mei's stored chat, and questions answered from her data (never stored, no sign-in). */

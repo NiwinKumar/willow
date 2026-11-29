@@ -21,9 +21,11 @@ import { findingsOf } from '../routine/routineModel'
 import './advisor.css'
 import { ask, DEMO_OWNER, newChat, regenerate, setTokenSource, stopWaiting, takeSeed, useChat, type Attachment, type ChatMessage } from './chatStore'
 import { Answer, ErrorBubble, StandardCard, UserBubble, type AnswerActions } from './Messages'
+import { formatBytes } from '../../lib/upload'
 import { openVoice } from '../voice/openVoice'
 import { noteThinking } from './motion'
 import { useComposing, WispMark, wispState } from './Wisp'
+import { useProactive } from '../../lib/proactive'
 
 const usable = (s: Session) => s.status === 'done' && s.measured !== false && Boolean(s.result?.quality.passed)
 
@@ -158,12 +160,15 @@ function ContextRows({ dots, latest, products }: { dots: string[]; latest: Sessi
  * the reading that moved most beyond its normal range, the routine check's clash and gap, a product being
  * judged, and their goals. Shown in one scrolling row (SuggestionRow), up to six.
  */
-function useStarters(): string[] {
+function useStarters(): { items: string[]; proactive: Map<string, () => void> } {
   const data = useData()
   const routine = useRoutine()
   const check = useRoutineCheck(routine.data)
+  // Willow's own next best actions (api proactive.py) come first, each dismissable.
+  const pro = useProactive()
   return useMemo(() => {
-    const out: string[] = []
+    const proactive = new Map(pro.actions.map((a) => [a.ask, () => pro.dismiss(a.key)]))
+    const out: string[] = [...proactive.keys()]
     const face = data.series('face_full')?.sessions.filter(usable).at(-1)
     if (face && !face.is_baseline) out.push(verdictCounts(face).changed > 0 ? `What changed in my ${fmtDate(face.created_at)} check-in?` : `What does my ${fmtDate(face.created_at)} check-in show?`)
     // the reading that moved most beyond its own normal range, in words
@@ -184,8 +189,8 @@ function useStarters(): string[] {
     if (goal) out.push(`What helps most with ${goal.label.toLowerCase()}?`)
     out.push('How should I take my next photos?')
     if (out.length < 4) out.push('What can you help me with?')
-    return [...new Set(out)].slice(0, 6)
-  }, [data, routine.data, check.data])
+    return { items: [...new Set(out)].slice(0, 6), proactive }
+  }, [data, routine.data, check.data, pro])
 }
 
 /**
@@ -193,7 +198,7 @@ function useStarters(): string[] {
  * more than one line: a new chat's starters, or the latest answer's follow-ups. The row keeps its place while
  * a question is out (its chips fade away and the next set rises in), so the composer below never jumps.
  */
-function SuggestionRow({ items, setKey, live, label }: { items: string[]; setKey: string; live: boolean; label: string }) {
+function SuggestionRow({ items, setKey, live, label, proactive }: { items: string[]; setKey: string; live: boolean; label: string; /** Willow's own suggestions: marked, and each with a dismiss */ proactive?: Map<string, () => void> }) {
   // what the row last showed, kept (faded) while nothing new is offered
   const [shown, setShown] = useState({ key: setKey, items })
   if (live && items.length && (shown.key !== setKey || shown.items !== items)) setShown({ key: setKey, items })
@@ -201,11 +206,28 @@ function SuggestionRow({ items, setKey, live, label }: { items: string[]; setKey
   return (
     <div role="group" aria-label={label} aria-hidden={!visible || undefined} inert={!visible || undefined} className="w-full max-w-[756px] transition-opacity duration-200 ease-out" style={{ opacity: visible ? 1 : 0 }}>
       <div key={shown.key} className="no-scrollbar flex min-h-[44px] snap-x snap-proximity gap-2 overflow-x-auto overscroll-x-contain px-1.5 py-0.5 [mask-image:linear-gradient(90deg,transparent_0,#000_14px,#000_calc(100%-24px),transparent)]">
-        {shown.items.map((t, i) => (
-          <button key={t} type="button" onClick={() => ask(t)} className="min-h-10 shrink-0 snap-start whitespace-nowrap rounded-pill border border-ink/[.08] bg-surface/90 px-4 text-[13px] backdrop-blur-[12px] transition-[transform,background-color] duration-200 hover:-translate-y-0.5 hover:bg-white" style={{ animation: `wRise .45s cubic-bezier(.32,.72,0,1) ${Math.min(i, 5) * 45}ms both` }}>
-            {t}
-          </button>
-        ))}
+        {shown.items.map((t, i) => {
+          const dismiss = proactive?.get(t)
+          const style = { animation: `wRise .45s cubic-bezier(.32,.72,0,1) ${Math.min(i, 5) * 45}ms both` }
+          const chip = 'min-h-10 shrink-0 snap-start whitespace-nowrap rounded-pill border border-ink/[.08] bg-surface/90 text-[13px] backdrop-blur-[12px] transition-[transform,background-color] duration-200 hover:-translate-y-0.5 hover:bg-white'
+          return dismiss ? (
+            <span key={t} className={`${chip} flex items-center pr-1 pl-3.5`} style={style} title="Suggested by Willow from your own data, and checked">
+              <button type="button" onClick={() => ask(t)} className="flex min-h-10 items-center gap-1.5">
+                <span aria-hidden className="text-[11px] text-ink/60">✦</span>
+                {t}
+              </button>
+              <button type="button" onClick={dismiss} aria-label={`Dismiss: ${t}`} className="ml-1 grid size-8 place-items-center rounded-full text-ink/50 transition-colors hover:bg-ink/5 hover:text-ink">
+                <svg aria-hidden viewBox="0 0 16 16" className="size-3" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+                  <path d="M4 4l8 8M12 4l-8 8" />
+                </svg>
+              </button>
+            </span>
+          ) : (
+            <button key={t} type="button" onClick={() => ask(t)} className={`${chip} px-4`} style={style}>
+              {t}
+            </button>
+          )
+        })}
       </div>
     </div>
   )
@@ -416,7 +438,8 @@ function Chat({ seed, full, onExitFull }: { seed: AdvisorSeed | null; full: bool
         {!capped ? (
           // a new chat's starters, or the latest answer's follow-ups (Gemini writes them to build on that answer)
           <SuggestionRow
-            items={!started ? starters : last?.role === 'willow' ? last.reply.follow_up_suggestions : []}
+            items={!started ? starters.items : last?.role === 'willow' ? last.reply.follow_up_suggestions : []}
+            proactive={!started ? starters.proactive : undefined}
             setKey={!started ? 'starters' : String(last?.id ?? '')}
             live={!busy && !leaving && (!started || last?.role === 'willow')}
             label={started ? 'Follow-up questions' : 'Suggested questions'}
@@ -500,7 +523,7 @@ async function toAttachment(file: File): Promise<Attachment> {
   let img = await toJpegBase64(file)
   if (img.data_base64.length > MAX_B64) img = await toJpegBase64(file, 1100, 0.75)
   if (img.data_base64.length > MAX_B64) throw new Error('This photo is too large to send.')
-  return { ...img, name: file.name || 'photo.jpg', meta: `${file.size < 1e6 ? `${Math.max(1, Math.round(file.size / 1e3))} KB` : `${(file.size / 1e6).toFixed(1)} MB`} · photo`, thumb: URL.createObjectURL(file) }
+  return { ...img, name: file.name || 'photo.jpg', meta: `${formatBytes(file.size)} · photo`, thumb: URL.createObjectURL(file) }
 }
 
 function Composer({ busy, thinking, capped }: { busy: boolean; thinking: boolean; capped: boolean }) {

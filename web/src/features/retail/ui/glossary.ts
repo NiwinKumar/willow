@@ -4,7 +4,7 @@ import { MIN_GROUP } from './format'
 export const GLOSSARY = {
   visible_change: {
     term: 'Visible change',
-    text: 'A goal metric that is still beyond the person’s own photo noise band at the week-8 reading, in the desired direction. One lucky reading earlier does not count.',
+    text: 'A goal metric that is still beyond the person’s own normal range at the week-8 reading, in the desired direction. One lucky reading earlier does not count.',
   },
   proof_tier: {
     term: 'Proof tier',

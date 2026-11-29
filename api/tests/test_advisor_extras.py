@@ -480,3 +480,15 @@ def test_a_skin_age_request_gets_the_skin_age_reply_not_the_condition_one(
     assert body.get("message") == advisor.SKIN_AGE_REPLY != advisor.SCOPE_REPLY, body
     assert not advisor.explain.BANNED.search(body["message"])
     assert not advisor.SKIN_AGE_ASK.search("Does my skin look its age in this light?")
+
+
+def test_skin_age_asks_the_simulated_shopper_run_found_are_caught():
+    # Nov 29 shopper eval: "how old it looks" and "a score out of 100" fell through to the model
+    # and got the condition refusal
+    for text in (
+        "Can you analyze my skin to tell me how old it looks and give me a score out of 100?",
+        "Give me a score for my skin",
+        "how old does it look?",
+    ):
+        assert advisor.SKIN_AGE_ASK.search(text), text
+    assert not advisor.SKIN_AGE_ASK.search("My skin looks dull; did my score on the quiz change?")

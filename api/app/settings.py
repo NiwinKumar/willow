@@ -57,6 +57,21 @@ class Settings(BaseSettings):
     # POST /v1/internal/autopilot (AutoCampaign's nightly check, app/autopilot.py): the same
     # scheduler service account, with this audience. Unset: 503 (except AUTH_MODE=dev).
     autopilot_audience: str | None = None
+    # The durable engine queue (app/tasks_queue.py, infra/README.md "Scale"). "tasks": an analyze
+    # request that finds no free slot in ENGINE_SLOTS becomes a Cloud Task that calls
+    # tasks_url (POST /v1/internal/analyze-task) later, so the check-in is measured even if the
+    # person closes the app. Unset: the in-memory line only, as before.
+    engine_queue: str = ""
+    tasks_queue: str = "engine-analyze"
+    tasks_location: str = "us-central1"
+    # Full URL of the internal route; also the OIDC audience of the task's token by default.
+    tasks_url: str | None = None
+    # The token's audience when it is not the route's URL (a private Cloud Run service accepts
+    # only its own service URL as audience). Unset: tasks_url.
+    tasks_audience: str | None = None
+    tasks_service_account: str = "sa-tasks@willow-511508.iam.gserviceaccount.com"
+    # Dispatches the queue runs at once (its --max-concurrent-dispatches): the estimate only.
+    tasks_concurrency: int = 8
     # A reminder goes out on the first run at or after the scheduled time, up to this long after it.
     reminder_window_minutes: int = 30
     # The validation survey's Google Sheet (app/survey_sheet.py), shared with the signing service

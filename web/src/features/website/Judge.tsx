@@ -6,7 +6,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import type { Session } from '../../data/types'
 import { enterDemo, leaveDemo, useActivateData, useData } from '../../data/useData'
 import { api } from '../../lib/api'
-import { aNum } from '../../lib/format'
+import { aNum, fmtInt } from '../../lib/format'
 import { identity } from '../../lib/identity'
 import { judge, JUDGE_STOPS, type JudgeStop } from '../../lib/judge'
 import { LANGUAGES } from '../../lib/language'
@@ -61,7 +61,7 @@ function faqs(): Faq[] {
   const e = evidence.evals?.headline
   return [
     { q: 'Is the data real?', a: 'The measurements are: every number is computed from a photo by the engine. Mei’s photos are generated and Proof’s cohort is simulated, and both are labelled wherever they appear.', to: '/evidence#simulated', link: 'What is simulated' },
-    { q: 'How was the measurement validated?', a: 'Against itself. Each reading is judged against the spread of your own baseline photos. It is not clinically validated. An instrument test on real photos across skin tones is done; repeat check-ins on real people over weeks are planned.', to: '/evidence#bands', link: 'The noise band' },
+    { q: 'How was the measurement validated?', a: 'Against itself. Each reading is judged against the spread of your own baseline photos. It is not clinically validated. An instrument test on real photos across skin tones is done; repeat check-ins on real people over weeks are planned.', to: '/evidence#bands', link: 'The normal range, measured' },
     {
       q: 'What does it cost to run?',
       a: checkIn && answer ? `About ${checkIn} for a face check-in and ${answer} for a Wisp answer, from medians in the production logs at list prices.` : 'Cost per check-in and per answer is measured from the production logs.',
@@ -257,8 +257,8 @@ export default function Judge() {
     {
       id: 'retailer',
       title: 'Retailer insights',
-      tag: 'SYNTHETIC COHORT',
-      body: `What ${status.status?.bigquery.synthetic ? `${status.status.bigquery.synthetic.toLocaleString('en')} simulated people` : 'a simulated cohort'} were trying to change, which products reached real change, and where the gaps are. Groups under 10 people are never shown.`,
+      tag: 'SIMULATED COHORT',
+      body: `What ${status.status?.bigquery.synthetic ? `${fmtInt(status.status.bigquery.synthetic)} simulated people` : 'a simulated cohort'} were trying to change, which products reached real change, and where the gaps are. Groups under 10 people are never shown.`,
       cta: 'Open dashboard',
       act: () => go('retailer', PROOF_PATH),
     },
@@ -289,7 +289,7 @@ export default function Judge() {
       <main className="relative mx-auto flex w-full max-w-[1180px] animate-[wRiseLg_.6s_cubic-bezier(.2,.7,.2,1)_both] flex-col gap-[18px]">
         <div className="flex flex-wrap items-end justify-between gap-5 pt-[clamp(8px,3vw,32px)]">
           <h1 className="m-0 font-serif text-[clamp(46px,6.4vw,92px)] font-normal leading-[.92]">{count} stops through Willow</h1>
-          <p className="m-0 max-w-[420px] leading-normal text-[#3E3C38]">Each stop says what kind of evidence it shows: actual processing, our team’s measured journey, live AI, or a synthetic cohort.</p>
+          <p className="m-0 max-w-[420px] leading-normal text-[#3E3C38]">Each stop says what kind of evidence it shows: actual processing, our team’s measured journey, live AI, or a simulated cohort.</p>
         </div>
 
         <div className="flex flex-wrap gap-3">

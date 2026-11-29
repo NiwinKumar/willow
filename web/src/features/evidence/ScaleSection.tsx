@@ -1,3 +1,4 @@
+import { fmtInt } from '../../lib/format'
 import { dayOf, evidence, REPO_BLOB } from './data'
 import { Ext, Section, tile } from './parts'
 
@@ -58,6 +59,7 @@ export type Scale = {
     max_instances: number
     as_deployed: { succeeded: number }
     with_retry: { succeeded: number; wall_s: number; e2e_s: { p50: number; p95: number } }
+    queue_burst?: { people: number; engine_max_instances: number; succeeded: number; queued_closed_and_measured: number; wall_s: number; e2e_s: { p50: number } }
   }
 }
 
@@ -122,6 +124,12 @@ export function ScaleSection() {
         </p>
       ) : null}
 
+      {scale.cloud_run?.queue_burst ? (
+        <p className="m-0 max-w-[640px] text-[13.5px] leading-[1.5] text-ink-2">
+          With the durable queue (Cloud Tasks): {scale.cloud_run.queue_burst.people} at once on up to {scale.cloud_run.queue_burst.engine_max_instances} engine instances, {scale.cloud_run.queue_burst.succeeded} of {scale.cloud_run.queue_burst.people} measured, {scale.cloud_run.queue_burst.queued_closed_and_measured} of them after the app was closed (half done in {span(scale.cloud_run.queue_burst.e2e_s.p50)}, all in {span(scale.cloud_run.queue_burst.wall_s)}).
+        </p>
+      ) : null}
+
       <h3 className="m-0 pt-1 text-[17px] font-normal">In production, projected</h3>
       <p className="m-0 max-w-[640px] text-[13.5px] leading-[1.5] text-ink-2">
         A projection, not measured on Cloud Run: production’s median of {p.engine_s_median} s per face check-in ({p.runs_seen} runs in the logs) put through the same line, which is on in production (3 engine slots per api instance). Each instance measures one check-in at a time.
@@ -158,7 +166,7 @@ export function ScaleSection() {
                 </td>
                 <td className="py-2 pr-3">{span(r.done_p50_s)}</td>
                 <td className="py-2 pr-3">{span(r.last_done_s)}</td>
-                <td className="hidden py-2 sm:table-cell">{r.per_hour.toLocaleString('en')}</td>
+                <td className="hidden py-2 sm:table-cell">{fmtInt(r.per_hour)}</td>
               </tr>
             ))}
           </tbody>

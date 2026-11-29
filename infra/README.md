@@ -101,8 +101,8 @@ again every 3 s within the same wait. Nothing is marked failed and no daily anal
 
 Limits, said plainly: the line lives in each api instance's memory and inside the person's request, so the order is
 oldest-first per instance (roughly fair across 3 instances), and someone who closes the app while in line leaves the
-check-in unmeasured (photos kept, status back to `uploading`). A durable queue (Cloud Tasks in front of the engine,
-dispatch rate = engine instances) removes both; it needs a new queue, an internal route and IAM, so it is not built.
+check-in unmeasured (photos kept, status back to `uploading`). The durable queue below (Cloud Tasks) removes both;
+it is built and measured (Nov 29) but **off in production** until `ENGINE_QUEUE=tasks` is deployed.
 The check-in screen does not yet word the `queued` stage ("In line, about N s"); it shows its generic engine line.
 
 Load test (`api/scripts/loadtest/`; photos: the bucket's `demo/samples/mei_face_week1` and `mei_cheek_week1`, copied
@@ -161,6 +161,57 @@ raw rows: `results/2026-11-29-cloudrun-burst50.json`.
   cost the first wave about 10 s, not the 35 s the api's comment assumes.
 - Engine time per analysis on Cloud Run was 27-28 s (median), under the 40.8 s the projection uses (production logs of real check-ins, including cold and busy instances); with 7 instances 50 people finished in 227 s: 50 x 27.1 s / 7 = 194 s of work plus rounding and the 3 s retry gaps.
 - Cost of this test: about $0.10 at list prices (about 2,000 instance-seconds of 2 vCPU / 4 GiB, request-based billing).
+
+### Durable queue: Cloud Tasks in front of the engine (Nov 29, built, off in production)
+
+`api/app/tasks_queue.py`, off until `ENGINE_QUEUE=tasks` and `TASKS_URL` are set (commands: `infra/setup.sh`, last block; the queue
+`engine-analyze`, the service account `sa-tasks` and the IAM below already exist in willow-511508).
+
+```
+person presses Measure -> POST /analyze -> claim session ("processing") -> slot free in this instance? yes: measure here, as before
+                                                                            no (ENGINE_SLOTS full, nothing waits in memory):
+  session stage "queued" + place -> Cloud Task (OIDC, sa-tasks) -> answer 409 {queued:true}; the person may close the app
+  Cloud Tasks (max-concurrent-dispatches) -> POST /v1/internal/analyze-task -> analysis.run(queued=True) -> session "done"
+```
+
+- The place shown (`queue.position`, `eta_s`) is the queue's own count of waiting tasks + 1 at the moment of queueing (Cloud Tasks'
+  `stats.tasksCount`, v2beta3, which lags a few seconds): in the 200 burst it read 1 for almost everyone, so it is "about", not exact, and
+  it is not updated while waiting. Exact places would need a counter of our own; not built.
+- The route checks the task's OIDC token itself (audience = `TASKS_AUDIENCE`, else `TASKS_URL`; email = `sa-tasks`), with no dev shortcut.
+- Failure paths: engine busy everywhere for 150 s -> 503, the queue retries (10 attempts, 10-60 s backoff); a transient engine failure (a
+  500 that is not the engine's JSON, a timeout) -> 503 for the first 3 retries, then the check-in fails and the daily analysis is refunded;
+  any other engine failure -> failed at once; a task delivered twice finds the session done and does nothing (two at the same instant would
+  both measure it and write the same result); the session deleted meanwhile -> nothing to do; Cloud Tasks unreachable at queueing -> the
+  in-memory line answers as before.
+- Sizing rule: queue `--max-concurrent-dispatches` = engine max instances - (api instances x `ENGINE_SLOTS`). Production now: 8 engine instances,
+  3 x 3 inline, so the queue is created with 8 and the worker asks a busy engine again for 150 s before giving the task back.
+- IAM, minimal: sa-api has `roles/cloudtasks.enqueuer` on that one queue, and `roles/iam.serviceAccountUser` on `sa-tasks` only (to name it in
+  the token). `sa-tasks` has no role on public willow-api (the route verifies the token); a private api also needs `roles/run.invoker` for it.
+- No new dependency: Cloud Tasks is called over REST with the api's own credentials.
+
+**Quota**: asked to raise Cloud Run "Total CPU allocation" in us-central1 from 20 to 100 vCPU. The Cloud Quotas API
+(`cloudquotas.googleapis.com`, enabled today) reports `CpuAllocPerProjectRegion` = 200,000 milli-vCPU = **200 vCPU** for us-central1 and
+no quota preference exists, so no request was filed; the 20 vCPU in the notes above was not the project's value. The burst below ran 40
+engine instances (80 vCPU) plus the api and production's own, with no quota error. Memory quota is 400 GiB.
+
+Measured on Cloud Run on 2026-11-29, 200 at once (`api/scripts/loadtest/queue_burst.py`; raw rows `results/2026-11-29-queue-burst200.json`): temporary
+**private** `willow-api-burst` (3 instances, min 3, `ENGINE_SLOTS=1`, `ENGINE_QUEUE=tasks`; AUTH_MODE=dev, called with an identity token, never
+public) -> temporary `willow-engine-burst2` (the live image `engine:da90678`, 2 vCPU / 4 GiB, concurrency 1, min 0, **max 40**) and queue
+`engine-analyze-burst` (37 concurrent dispatches). The real Firestore and bucket, 200 test people `lt_qb_NNNN`, the demo sample's five face
+photos (read only), `no_ai` set (no Gemini; it scales on Vertex, not on the engine). A person whose request was answered "in line" never asked again.
+
+| Run (200 at once) | Measured | Closed after queueing, then measured | End to end p50 / p95 / max | Why |
+|---|---|---|---|---|
+| 1: queue, api at 0 minimum instances | 161 | n/a | 144 / 213 / 224 s | 29 requests refused by Cloud Run before reaching the api ("no available instance" 500: a cold api); 10 engine 500s (Cloud Run "Server Error" page) failed the check-in |
+| 2: min 3, engine 500s retried | 153 | 149 of 193 | 197 / 265 / 281 s | 44 were not queued: they waited in the instance's memory line (decided before the slot was taken) and were dropped when the client closed. **Fixed**: with the queue on, the gate does not wait; no slot -> task, decided under its lock |
+| 3: the fix | **200/200** | **197 of 197** | **223 / 311 / 329 s** | 3 ran inline (one per api instance); 3 engine 500s not seen |
+
+- Throughput 2,189 check-ins/hour (200 in 329 s). At the 27-28 s per analysis measured earlier on Cloud Run that is an average of about 17 busy
+  engine instances (an inference, not read from Cloud Run), not the 40 allowed: the first minute of autoscaling, not the quota or the queue, was the limit.
+- Run 1's lesson stands for production: the api needs warm instances for a burst (finale: `--min-instances 3`; 3 x concurrency 80 = 240 open requests).
+- Global analyze counter: the test used the real `users/_global/usage` counter (cap 2000 a day); it was set back to its pre-test value afterwards.
+- Everything temporary was deleted: `willow-api-burst`, `willow-engine-burst2`, queue `engine-analyze-burst`, the burst api's source image, the 200
+  test users in Firestore (recursive), `results/lt_qb_*` in the bucket. Production `willow-api`, `willow-engine` and the queue `engine-analyze` were not touched.
 
 Cost per use, medians of 30 days of production logs at list prices read on 2026-11-28 (idle minimum instances, storage, Firestore and BigQuery not included):
 

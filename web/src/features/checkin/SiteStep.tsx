@@ -56,7 +56,7 @@ export function SiteStep({ site, mode, sessionsOf, known, onSite, onContinue }: 
         <span className="flex items-center gap-3.5">
           <span className="font-dot text-[36px] leading-none sm:text-[44px]">{n === null ? '··' : pad2(n)}</span>
           <span className="flex flex-col gap-0.5">
-            <span className="text-[15px] sm:text-[17px]">{n === null ? 'Checking your baselines…' : first ? `First session · ${n} photos for a baseline` : `Later session · ${n} photos`}</span>
+            <span className="text-[15px] sm:text-[17px]">{n === null ? 'Checking your baselines…' : first ? `First check-in · ${n} photos for a baseline` : `Later check-in · ${n} photos`}</span>
             <span className="text-[14px] text-ink-2">
               {SITE_NAME[site]}
             </span>

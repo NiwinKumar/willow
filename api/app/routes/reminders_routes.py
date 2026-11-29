@@ -10,12 +10,14 @@ from typing import Any
 from fastapi import APIRouter, Body, Depends, Header, HTTPException, Response
 from pydantic import BaseModel, Field
 
-from app import reminder_text, reminders
+from app import proactive, reminder_text, reminders, watchlist
 from app.auth import AuthUser, current_user
+from app.routes.proactive_routes import router as proactive_router
 from app.settings import Settings, get_settings
 from app.store import Store, get_store
 
 router = APIRouter(prefix="/v1", tags=["reminders"])
+router.include_router(proactive_router)
 log = logging.getLogger("willow.reminders")
 
 
@@ -196,13 +198,25 @@ def _scheduler(
         raise HTTPException(403, {"code": "forbidden", "message": "Not the reminder scheduler"})
 
 
+def _overnight(store: Store) -> None:
+    """Next best actions and watchlists for whoever's night it is; never fails the reminders."""
+    now = datetime.now(UTC)
+    try:
+        log.info("proactive overnight: %s", proactive.refresh_due(store, now))
+        log.info("watchlist overnight: %s", watchlist.refresh_due(store, now))
+    except Exception:
+        log.exception("overnight refresh failed")
+
+
 @router.post("/internal/reminders", dependencies=[Depends(_scheduler)])
 def run_reminders(
     store: Store = Depends(get_store),
     settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     """Cloud Scheduler, every 15 minutes: one push to each person whose check-in time has just
-    come on a scheduled day and who has not checked in yet that (local) day. At most one per day."""
+    come on a scheduled day and who has not checked in yet that (local) day. At most one per day.
+    The same run prepares the next best actions and Proof's watchlist overnight (no other job)."""
+    _overnight(store)
     if not reminders.push_enabled(settings):
         return {"enabled": False, "due": 0, "sent": 0, "skipped": 0, "removed": 0, "failed": 0}
     now = datetime.now(UTC)

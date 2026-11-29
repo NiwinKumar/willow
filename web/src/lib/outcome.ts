@@ -40,7 +40,7 @@ export function outcomeFor(entry: RoutineEntry, sessions: Session[]): Outcome {
     const closeUpTargets = targets.filter((t) => !sitesOf(t).includes('face_full') && sitesOf(t).length > 0)
     const faceDone = measured.some((s) => s.site === 'face_full')
     if (faceTargets.length && !faceDone)
-      return { kind: 'unmeasured', text: 'Not measured yet', detail: 'No face photo has been measured yet. Take a face session to see whether this product changed anything.' }
+      return { kind: 'unmeasured', text: 'Not measured yet', detail: 'No face photo has been measured yet. Take a face check-in to see whether this product changed anything.' }
     if (closeUpTargets.length)
       return { kind: 'unmeasured', text: 'Not measured yet', detail: `This product targets ${names(closeUpTargets)}, which a cheek close-up measures. Take one to see whether this product changed anything.` }
     return { kind: 'unmeasured', text: 'Not measured yet', detail: `This product targets ${names(targets)}, which Willow does not measure yet.` }

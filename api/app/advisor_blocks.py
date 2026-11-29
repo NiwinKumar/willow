@@ -10,7 +10,9 @@ and wording validators; every product id must come from a tool result or the rou
 import re
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
+
+from app import glossary
 
 METRIC_IDS = (
     "tone_ita",
@@ -56,6 +58,7 @@ WIDGET_KINDS = (
     "routine",
     "product",
     "product_test",
+    "why_changed",
 )
 MAX_WIDGETS = 2
 
@@ -68,11 +71,12 @@ class WidgetSpec(BaseModel):
     """Which widget and its parameters; the app fills it from the person's own data."""
 
     kind: Literal[
-        "metric_trend", "session_summary", "routine", "product", "spot_diary", "product_test"
-    ]
-    metric_id: str | None = None  # metric_trend
+        "metric_trend", "session_summary", "routine", "product", "spot_diary", "product_test",
+        "why_changed",
+    ]  # fmt: skip
+    metric_id: str | None = None  # metric_trend, why_changed
     site: str | None = None  # metric_trend, session_summary (optional)
-    session_id: str | None = None  # session_summary: an id from CONTEXT or "latest"
+    session_id: str | None = None  # session_summary, why_changed: an id from CONTEXT or "latest"
     slot: Literal["am", "pm"] | None = None  # routine (optional)
     product_id: str | None = None  # product
 
@@ -83,6 +87,14 @@ class Block(BaseModel):
     items: list[str] = Field(default_factory=list, max_length=6)  # bullets
     widget: WidgetSpec | None = None  # widget
     product_ids: list[str] = Field(default_factory=list, max_length=4)  # products
+
+    @model_validator(mode="after")
+    def _house_words(self) -> "Block":
+        """One vocabulary (glossary.py): a synonym the model wrote is rewritten to Willow's word."""
+        if self.text:
+            self.text = glossary.normalise(self.text)
+        self.items = [glossary.normalise(i) for i in self.items]
+        return self
 
 
 def strip(text: str) -> str:
@@ -135,6 +147,11 @@ def widget_params(w: WidgetSpec, session_ids: set[str], product_ids: set[str]) -
         if w.metric_id not in METRIC_IDS:
             return None
         return {"metric_id": w.metric_id, **({"site": w.site} if w.site else {})}
+    if w.kind == "why_changed":  # the app asks the why route; only tested explanations show
+        sid = w.session_id or "latest"
+        if w.metric_id not in METRIC_IDS or (sid != "latest" and sid not in session_ids):
+            return None
+        return {"metric_id": w.metric_id, "session_id": sid}
     if w.kind == "session_summary":
         sid = w.session_id or "latest"
         if sid != "latest" and sid not in session_ids:

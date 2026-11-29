@@ -407,7 +407,7 @@ function Body({ target, onClose, onAdd, surface }: { target: ProductTarget; onCl
           <span className="flex flex-wrap items-center justify-between gap-2">
             <h4 className="text-[17px] font-normal">Cohort outcomes</h4>
             {/* simulated data is always labelled (DESIGN.md "Synthetic & demo data") */}
-            {outcomes?.synthetic ? <span className="rounded-pill bg-[var(--synthetic-bg)] px-2.5 py-0.5 font-mono text-[11px] tracking-[.06em] text-[var(--synthetic-fg)]">SIMULATED · SYNTHETIC DATA</span> : null}
+            {outcomes?.synthetic ? <span className="rounded-pill bg-[var(--synthetic-bg)] px-2.5 py-0.5 font-mono text-[11px] tracking-[.06em] text-[var(--synthetic-fg)]">SIMULATED DATA</span> : null}
           </span>
           {cohort ? (
             <>
@@ -419,7 +419,7 @@ function Body({ target, onClose, onAdd, surface }: { target: ProductTarget; onCl
                 <span className="block h-full origin-left rounded-[10px] motion-safe:animate-[wFill_.9s_var(--ease-standard)_.2s_both]" style={{ width: `${Math.round(cohort.rate * 100)}%`, background: 'linear-gradient(90deg, var(--aura-violet), var(--aura-pink), var(--aura-coral))' }} />
               </span>
               <span className="text-[14px] leading-[1.5] text-[#E4E1DB]">
-                were still improved beyond photo noise at week 8 on what it targets.{cohort.weeks !== null ? ` The improvement typically began around week ${cohort.weeks}.` : ''}
+                were still improved beyond their normal range at week 8 on what it targets.{cohort.weeks !== null ? ` The improvement typically began around week ${cohort.weeks}.` : ''}
               </span>
             </>
           ) : (
@@ -433,7 +433,7 @@ function Body({ target, onClose, onAdd, surface }: { target: ProductTarget; onCl
           <span className="flex flex-wrap items-center justify-between gap-2">
             <h4 className="text-[17px] font-normal">What people say</h4>
             {/* simulated data is always labelled (DESIGN.md "Synthetic & demo data") */}
-            {said.data?.cohort.kind !== 'real' ? <span className="rounded-pill bg-[var(--synthetic-bg)] px-2.5 py-0.5 font-mono text-[11px] tracking-[.06em] text-[var(--synthetic-fg)]">SIMULATED · SYNTHETIC DATA</span> : null}
+            {said.data?.cohort.kind !== 'real' ? <span className="rounded-pill bg-[var(--synthetic-bg)] px-2.5 py-0.5 font-mono text-[11px] tracking-[.06em] text-[var(--synthetic-fg)]">SIMULATED DATA</span> : null}
           </span>
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {sayLines.map((l) => (

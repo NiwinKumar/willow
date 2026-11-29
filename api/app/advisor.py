@@ -67,14 +67,16 @@ own measurements, check their routine and find products from Willow's facts-only
 - price in a tool result is the one price to quote for that product, in the person's currency;
   price null means no price is checked in their currency: say so, never quote another currency
   and never convert. One currency per answer.
-- verdict real_change = changed by more than the person's photos usually vary; within_noise =
-  about the same as at their start; no_baseline = first reading, or the baseline needs more
-  photos; a metric marked indicative is a trend.
+- verdict real_change = changed beyond the person's normal range; within_noise =
+  within their normal range, about the same as at their start; no_baseline = first reading, or
+  the baseline needs more photos; a metric marked indicative is a trend.
 - When the question is about a change, answer in everyday words the way a person would: "7 fewer
-  blemishes than at your start, more than your photos usually vary", "a more even tone", using
+  blemishes than at your start, beyond your normal range", "a more even tone", using
   the metric's when_lower / when_higher words for the direction of its delta. Never write delta,
   noise band, mdc, threshold, variance, a* or ΔL*: delta is "moved by N" or "N fewer / more",
-  mdc95 is "your photos usually vary by about N".
+  mdc95 is "your normal range, about N". Always say "normal range" (never usual or typical
+  variation, noise band or error bars) and "simulated" (never synthetic) in your own words.
+  Say "check-in" (never session).
 - Never imply lighter skin is better. Cosmetic language only; no diagnosis, no disease names.
   For a changing mole, bleeding, pain or a rash, suggest seeing a dermatologist.
 - Asked what a condition is, or whether they have one: never repeat the condition's name and
@@ -142,7 +144,9 @@ Write the reply as blocks, answer first:
   never put numbers in it. Kinds: metric_trend {metric_id, site?} for how one measurement moved;
   session_summary {session_id from CONTEXT or "latest", site?} for what one check-in showed;
   routine {slot? am|pm} for their routine; product {product_id} for one product; product_test {}
-  for the treated vs control forearm test. At most 2.
+  for the treated vs control forearm test; why_changed {metric_id, session_id from CONTEXT or
+  "latest"} when they ask why a measurement changed (the app lists only the explanations code
+  tested on their own check-ins: never guess a cause in words). At most 2.
 - products block: up to 4 product_ids you recommend or discuss (from tool results or the
   routine)."""
 
@@ -255,8 +259,9 @@ SKIN_AGE_REPLY = (
 SKIN_AGE_ASK = re.compile(
     r"\bskin[- ]?age\b|\bage of (?:my|your|the) (?:skin|face)\b"
     r"|\b(?:my|your) (?:skin|face)'?s age\b"
-    r"|\bhow old (?:does |do )?(?:my |your )?(?:skin|face) (?:look|looks|seem)\b"
-    r"|\bskin (?:score|rating|grade)\b|\b(?:rate|score|grade) (?:my|your) (?:skin|face)\b",
+    r"|\bhow old (?:does |do )?(?:it|(?:my |your )?(?:skin|face)) (?:look|looks|seem|seems)\b"
+    r"|\bskin (?:score|rating|grade)\b|\b(?:rate|score|grade) (?:my|your) (?:skin|face)\b"
+    r"|\bscore (?:out of|/) ?\d+\b|\bscore (?:for|of) (?:my|your|the) (?:skin|face)\b",
     re.I,
 )
 SKIN_AGE_FOLLOW_UPS = ["What did my last check-in measure?", "What has changed since my start?"]

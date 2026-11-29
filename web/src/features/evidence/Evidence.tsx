@@ -4,7 +4,7 @@ import { useEffect } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 
 import type { MetricId } from '../../data/types'
-import { plural } from '../../lib/format'
+import { fmtInt, plural } from '../../lib/format'
 import { METRIC_META } from '../../lib/metrics'
 import { useDemoStatus } from '../../lib/useDemoStatus'
 import { backButton, Lockup, SoftBackdrop } from '../website/Decor'
@@ -15,6 +15,8 @@ import { InstrumentRetest } from './InstrumentRetest'
 import { InvisibleAI } from './InvisibleAI'
 import { Ext, Section, tile } from './parts'
 import { ScaleSection } from './ScaleSection'
+import { Shoppers } from './Shoppers'
+import { WhyAblation } from './WhyAblation'
 
 const BACKDROP = 'radial-gradient(42% 42% at 88% 12%, rgba(156,211,255,.5), transparent 70%), radial-gradient(42% 44% at 8% 82%, rgba(216,184,255,.42), transparent 70%), var(--bg-canvas)'
 
@@ -85,6 +87,8 @@ export default function Evidence() {
         </nav>
 
         {evals ? <EvalSection e={evals} /> : null}
+        <WhyAblation />
+        <Shoppers />
 
         <Section id="checks" title="What each check does" lead="Gemini explains; it never measures. Each thing it writes passes these before a person sees it.">
           <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
@@ -209,7 +213,7 @@ export default function Evidence() {
             <div className={`flex flex-col gap-1.5 ${tile}`}>
               <h3 className="m-0 text-[15px] font-normal">Simulated</h3>
               <ul className="m-0 flex list-disc flex-col gap-1 pl-5 text-[13.5px] leading-[1.45] text-ink-2">
-                <li>Proof’s cohort{simulated ? `: ${simulated.toLocaleString('en')} simulated people` : ''}. Every Proof page says so.</li>
+                <li>Proof’s cohort{simulated ? `: ${fmtInt(simulated)} simulated people` : ''}. Every Proof page says so.</li>
                 <li>Mei. Her photos are generated and show no real person.</li>
                 <li>Sample campaigns in Proof’s demo seats.</li>
               </ul>
@@ -220,7 +224,7 @@ export default function Evidence() {
                 <li>The engine. Every number is computed from a photo by code, Mei’s included.</li>
                 <li>Every Gemini call. Each answer is written live and checked as above.</li>
                 <li>Your own account, and the sample run in the judge tour.</li>
-                {real !== undefined && real > 0 ? <li>{real.toLocaleString('en')} people who opted in to share results. Groups under 10 are never shown on their own.</li> : null}
+                {real !== undefined && real > 0 ? <li>{fmtInt(real)} people who opted in to share results. Groups under 10 are never shown on their own.</li> : null}
               </ul>
             </div>
           </div>
