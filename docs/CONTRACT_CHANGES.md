@@ -9,6 +9,15 @@ Template:
 - Impact on engine / api / web:
 - Approved by: [ ] Harshini [ ] Niwin
 
+## 2026-11-29: Why-sheet trial offer, and the voice guard's corrected number (proposed by Niwin; api/web only)
+- Why: the finale judges asked for the loop "Gemini proposes, statistics can't confirm, Willow designs a controlled test", and for a way to see the live-voice number guard without a microphone.
+- Change (api and web only; the engine and `schemas/` are unchanged):
+  - `GET .../why` answers: each `tested[]` entry may carry `trial: {entry_id, metric_id, label, name, reason}` when a started product could not be singled out and can go on one side (`trial.testable()`); `hypotheses.VERSION` 4.
+  - `POST /v1/trials` accepts optional `why: {session_id, metric_id}`; the server reads the reason from that check-in's saved why answer. Trials store `protocol.why` (a checked sentence) and `from_why`.
+  - Live voice: the `corrected` event also carries `number` (the number only, never the transcript). New public `GET /v1/demo/voice-guard/{probe}` runs the unchanged guard on fixed lines against Mei's demo readings (no model call).
+- Impact on engine / api / web: engine none; api `hypotheses.py`, `trial.py`, `live_routes.py`; web why sheet, trial start page, judge tour stop 06.
+- Approved by: [ ] Harshini [ ] Niwin
+
 ## 2026-11-28: The face redness layer covers each photo's own skin, against nearby skin (proposed by Harshini)
 - Why: on a front photo the layer only covered the redness metric's cheek and nose patches, so forehead and chin redness was never drawn, and against one median for the whole face a naturally redder or shaded area (the nose, under the lip) showed as a block.
 - Change (what is drawn, not the format): `overlays/redness.png` and `views[].redness_uri` keep their size, colours and opacity rules. A face photo now draws the skin it measures in its session (front: forehead, nose, around the mouth, chin, and the whole face when there are no side photos; side: its cheek, jaw and side of the chin), each pixel against the mean of the skin within about 25 mm instead of the whole face's median. `docs/CONTRACT.md` section on overlays would then read "the skin that photo measures… more red than the person's own nearby skin".
