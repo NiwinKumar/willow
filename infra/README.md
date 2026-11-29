@@ -162,7 +162,7 @@ raw rows: `results/2026-11-29-cloudrun-burst50.json`.
 - Engine time per analysis on Cloud Run was 27-28 s (median), under the 40.8 s the projection uses (production logs of real check-ins, including cold and busy instances); with 7 instances 50 people finished in 227 s: 50 x 27.1 s / 7 = 194 s of work plus rounding and the 3 s retry gaps.
 - Cost of this test: about $0.10 at list prices (about 2,000 instance-seconds of 2 vCPU / 4 GiB, request-based billing).
 
-### Durable queue: Cloud Tasks in front of the engine (Nov 29, built, off in production)
+### Durable queue: Cloud Tasks in front of the engine (Nov 29, built; on in production since Nov 29)
 
 `api/app/tasks_queue.py`, off until `ENGINE_QUEUE=tasks` and `TASKS_URL` are set (commands: `infra/setup.sh`, last block; the queue
 `engine-analyze`, the service account `sa-tasks` and the IAM below already exist in willow-511508).
