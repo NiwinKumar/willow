@@ -218,3 +218,60 @@ def test_the_worked_example_is_public_for_demo_mode(client):
     res = client.get("/v1/demo/trial-example", headers={"X-Dev-Uid": ""})
     assert res.status_code == 200
     assert res.json()["simulated"] is True
+
+
+# --- from the why sheet ----------------------------------------------------------------------
+
+OFFER = {"entry_id": None, "metric_id": "blemishes", "label": "Blemishes", "name": "Niacinamide",
+         "reason": "timing test: p 0.04, not significant once corrected for 4 tests"}  # fmt: skip
+
+
+def test_validator_with_a_why_trial():
+    facts = {"min_weeks": 4, "max_weeks": 8, "why_trial": {
+        "reading_id": "blemishes", "label": "Blemishes", "reason": OFFER["reason"]}}  # fmt: skip
+    ok = (["redness", "blemishes"], (4, 8), facts)
+    why = ("Blemishes moved after you started it, but the timing test can't single it out "
+           "(p 0.04, not significant once corrected for 4 tests).")  # fmt: skip
+    assert trial.check_plan(_plan(watch=["blemishes"], why=why), *ok) is None
+    assert "why" in trial.check_plan(_plan(watch=["blemishes"]), *ok)
+    assert "reading_id" in trial.check_plan(_plan(watch=["redness"], why=why), *ok)
+    causal = "The niacinamide caused the change; a trial will prove it."
+    assert "causal" in trial.check_plan(_plan(watch=["blemishes"], why=causal), *ok)
+    assert "number" in trial.check_plan(_plan(watch=["blemishes"], why="p 0.01 says so."), *ok)
+
+
+def _kept_why(fake, entry_id, sid="s_why"):
+    offer = {**OFFER, "entry_id": entry_id}
+    tested = [{"kind": "product_started", "text": "...", "trial": offer}]
+    fake.store.session_set(
+        UID, sid, {"site": "face_full", "why": {"blemishes": {"out": {"tested": tested}}}}
+    )
+    return sid
+
+
+def test_a_trial_from_the_why_sheet_says_why_with_the_servers_reason(client, fake, monkeypatch):
+    entry = _entry(client)
+    sid = _kept_why(fake, entry["id"])
+    seen = []
+
+    def answer(prompt_id, contents, schema, **kw):
+        seen.append(contents[0])
+        return _plan(watch=["redness"])  # leaves out the reading asked about: rejected twice
+
+    monkeypatch.setattr(gemini, "generate_json", answer)
+    body = {"entry_id": entry["id"], "why": {"session_id": sid, "metric_id": "blemishes"}}
+    t = client.post("/v1/trials", json=body).json()
+    facts = json.loads(seen[0].split("INPUT:\n", 1)[1])
+    assert facts["why_trial"] == {"reading_id": "blemishes", "label": "Blemishes",
+                                  "reason": OFFER["reason"]}  # fmt: skip
+    assert t["protocol"]["source"] == "template" and t["readings"][0] == "blemishes"
+    assert OFFER["reason"] in t["protocol"]["why"] and "caus" not in t["protocol"]["why"]
+    assert t["from_why"] == {"session_id": sid, "metric_id": "blemishes"}
+
+
+def test_a_why_reference_without_a_matching_offer_is_an_ordinary_trial(client, fake):
+    entry = _entry(client)
+    _kept_why(fake, "r_other")
+    body = {"entry_id": entry["id"], "why": {"session_id": "s_why", "metric_id": "blemishes"}}
+    t = client.post("/v1/trials", json=body).json()
+    assert t["protocol"]["why"] is None and t["from_why"] is None

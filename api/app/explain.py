@@ -401,7 +401,9 @@ Rules:
 - Use only the metrics given. Quote numbers exactly as given (delta without its sign, days); never
   compute new numbers, percentages or estimates. Never quote dates or photo numbers ("photo 3").
 - verdict real_change: say which way it went, using the metric's way field (no need to explain
-  how this is judged). way improved: say it improved, warmly and encouragingly. way other_way: say
+  how this is judged). way improved: say plainly that it improved ("26 fewer blemishes than at
+  your start"), kind but never gushing: no "lovely", "amazing", "fantastic", "great job" or
+  exclamation marks. way other_way: say
   gently that it moved the other way; never "worse", "worsened", "declined", "deteriorated" or
   "got bad", and never alarm. way shifted (skin tone): say it shifted, with no direction.
   within_noise: about the same as at your start, with no number. Say ALL within_noise readings
@@ -431,8 +433,11 @@ Rules:
   might go ("for calmer skin", "towards a more even tone"): a starting point has no direction.
 - Never use the word "safe" or "safely" (a reading is recorded or saved, never "safely set").
 - British spelling (colour, centre), as in the rest of the app.
-- headline: one short sentence. items: one per metric, except the within_noise readings (one
-  grouped item) and a baseline (grouped, at most 3, when is_baseline is true), most important
+- headline: one short sentence that says the main thing (what changed, or that everything held
+  steady), e.g. "Fewer blemishes than at your start; the rest held steady." Never a bare
+  status line ("Here is how your skin looks", "Your check-in is ready"). items: one per metric,
+  except the within_noise readings (one grouped item) and a baseline (grouped, at most 3, when
+  is_baseline is true), most important
   first, no two starting with the same words and no two saying the same thing. next_steps: up to 3
   short practical capture or routine tips. disclaimer: "Cosmetic appearance tracking, not a
   diagnosis.\""""

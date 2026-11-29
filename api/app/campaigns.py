@@ -71,6 +71,74 @@ def eligibility_all() -> list[dict[str, Any]]:
         raise Unavailable(str(exc)) from exc
 
 
+# -- a campaign that tests a Discover finding (app/discover.py) ----------------------------------
+
+# The Discover segments a campaign audience can express: a skin type (skin_types) or a goal (goals).
+# Region, skin-tone band and routine size have no audience field (a campaign never targets by tone).
+AUDIENCE_OF = {"skin_type": "skin_types", "goal": "goals"}
+
+
+def discover_finding(cohort_: str, range_: str, cell: str) -> dict[str, Any] | None:
+    """The confirmed 'better' Discover card for this cell under that filter now (None: not, or no
+    longer, confirmed). The seam the tests replace; imported lazily as retail_intel is."""
+    try:
+        from app import discover
+
+        view = discover.discover(cohort_, range_)
+    except Exception as exc:  # BigQuery or the facts unavailable
+        raise Unavailable(str(exc)) from exc
+    return next(
+        (
+            c
+            for c in (view or {}).get("confirmed") or []
+            if c["cell"] == cell and c["direction"] == "better"
+        ),
+        None,
+    )
+
+
+def finding_source(
+    card: dict[str, Any],
+    product_id: str,
+    goals: list[str],
+    skin_types: list[str],
+    cohort_: str,
+    range_: str,
+) -> Doc:
+    """What the campaign stores about the finding it tests (its numbers and citation are the
+    card's, never the client's). ValueError(why) when the campaign is not a test of it: a product
+    outside the finding (its product, or one of its category's or trait's products), a segment
+    no audience field expresses, or an audience wider than the segment."""
+    subject = card["subject"]
+    if product_id not in {subject.get("product_id"), *(subject.get("product_ids") or [])}:
+        raise ValueError("The finding is about another product.")
+    field = AUDIENCE_OF.get(card["dim"])
+    if field is None:
+        raise ValueError("A campaign can target a skin type or a goal, not this segment.")
+    chosen = skin_types if field == "skin_types" else goals
+    if chosen != [card["value"]]:
+        raise ValueError(
+            f"To test the finding, the audience must be only {card['value_label'].lower()}."
+        )
+    return {
+        "kind": "discover",
+        "cell": card["cell"],
+        "direction": card["direction"],
+        "dim": card["dim"],
+        "value": card["value"],
+        "segment": card["value_label"],
+        "diff": card["diff"],
+        "lo": card["lo"],
+        "hi": card["hi"],
+        "p_adj": card["p_adj"],
+        "n_in": card["n_in"],
+        "n_rest": card["n_rest"],
+        "cohort": cohort_,
+        "range": range_,
+        "citation": card["citation"],
+    }
+
+
 def unavailable() -> HTTPException:
     return HTTPException(
         503, {"code": "insights_unavailable", "message": "Insights are unavailable right now."}
@@ -281,9 +349,11 @@ def create(
     holdout_pct: float | None = None,
     *,
     member: proof_orgs.Member | None = None,
+    source: Doc | None = None,
 ) -> tuple[str, Doc]:
     """`member`: the membership it was created under (authorize). Without one (an AutoCampaign
-    rule starting it) the campaign is demo unless its owner has a real membership."""
+    rule starting it) the campaign is demo unless its owner has a real membership. `source`: the
+    Discover finding it tests (finding_source), else None."""
     at = now()
     demo = member.demo if member else not proof_orgs.has_real_membership(store, uid)
     doc: Doc = {
@@ -299,6 +369,7 @@ def create(
         "status": "active",
         "days": days,
         "holdout_pct": HOLDOUT_PCT if holdout_pct is None else holdout_pct,
+        "source": source,
         "starts_at": at,
         "ends_at": at + timedelta(days=days),
         "created_at": at,
@@ -410,6 +481,8 @@ def view(store: Store, cid: str, doc: Doc, run_by: str | None = None) -> dict[st
         "skin_types": list(doc.get("skin_types") or []),
         "placement": doc.get("placement", "routine"),
         "holdout_pct": doc.get("holdout_pct", HOLDOUT_PCT),
+        # the Discover finding this campaign tests (finding_source), null for any other campaign
+        "source": doc.get("source"),
         "status": status_of(doc),
         "days": doc.get("days"),
         "starts_at": iso(doc.get("starts_at")),

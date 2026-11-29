@@ -9,6 +9,7 @@
  */
 import { DEV_UID } from '../../lib/devAuth'
 import { api } from '../../lib/api'
+import { guardMarker } from './guardMarker'
 import { createAudio, type Audio } from './audio'
 
 export type VoiceState = 'connecting' | 'listening' | 'thinking' | 'speaking' | 'interrupted' | 'reconnecting' | 'ending' | 'ended' | 'error' | 'micDenied'
@@ -19,11 +20,13 @@ export type VoiceSnapshot = {
   /** a tool is reading the person's data for the answer on its way */
   checking: boolean
   captions: Caption[]
+  /** set while the guard has just stopped Wisp: what it stopped and why, in plain words */
+  correction: string | null
   message: string | null
   maxSeconds: number | null
 }
 
-type ServerEvent = { type: string; role?: 'you' | 'wisp'; text?: string; message?: string; code?: string; max_seconds?: number; reason?: string; name?: string }
+type ServerEvent = { type: string; role?: 'you' | 'wisp'; text?: string; message?: string; code?: string; kind?: string; number?: string; max_seconds?: number; reason?: string; name?: string }
 
 const INTERRUPTED_MS = 700
 const THINKING_MAX_MS = 20_000
@@ -32,7 +35,7 @@ export class VoiceSession {
   private ws: WebSocket | null = null
   private audio: Audio | null = null
   private listeners = new Set<() => void>()
-  private snap: VoiceSnapshot = { state: 'connecting', muted: false, checking: false, captions: [], message: null, maxSeconds: null }
+  private snap: VoiceSnapshot = { state: 'connecting', muted: false, checking: false, captions: [], correction: null, message: null, maxSeconds: null }
   private ready = false
   private greeted = false
   private awaiting = false
@@ -147,7 +150,10 @@ export class VoiceSession {
       case 'caption':
         if (e.role && e.text) {
           this.addCaption(e.role, e.text)
-          if (e.role === 'you') this.ask()
+          if (e.role === 'you') {
+            this.ask()
+            if (this.snap.correction) this.patch({ correction: null })
+          }
         }
         break
       case 'tool':
@@ -164,8 +170,11 @@ export class VoiceSession {
       case 'flush':
         this.audio?.flush()
         break
-      case 'refused':
       case 'corrected':
+        this.patch({ correction: guardMarker(e.kind, e.number) })
+        this.awaiting = true
+        break
+      case 'refused':
         this.awaiting = true // the fixed line or the correction is on its way
         break
       case 'turn_complete':

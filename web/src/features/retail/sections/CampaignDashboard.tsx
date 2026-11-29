@@ -8,11 +8,12 @@ import { setQueryData, useQuery } from '../../../lib/query'
 import { type CampaignList, useCampaignList } from '../pipeline'
 import { useAuth } from '../../../lib/useAuth'
 import { ProductImage } from '../../routine/productUi'
+import { findingResultLine } from '../discoverAct'
 import { boostedAdds, campaignInsight, cumulativeDays, dateRange, durationText, goalLabel, HOLDOUT_MIN, nextMove, ownRecordInsight, runDay, skinLabel, timeLeft } from '../promote'
 import { sectionPath, useRetailState } from '../state'
 import { fetchProduct } from '../productData'
 import type { ProductDetail } from '../types'
-import { Bone, BrandLogo, Button, EmptyState, ErrorState, int, PageHeader, Panel, pct, ProofTierChip, pts, SkeletonKpis, SkeletonPanel, type Kpi } from '../ui'
+import { Badge, Bone, BrandLogo, Button, EmptyState, ErrorState, int, PageHeader, Panel, pct, ProofTierChip, pts, SkeletonKpis, SkeletonPanel, type Kpi } from '../ui'
 import { BlobRadial, StreamChart } from '../ui/widgets'
 import { ErrorBox, SampleBadge, StatusBadge, type Confirm } from './promote/CampaignCard'
 import { ShopperPreview } from './promote/ShopperPreview'
@@ -236,6 +237,7 @@ function Dashboard({ c, back, productTo, againTo, eligibility, at, confirm, setC
       </div>
 
       <Summary c={c} kpis={kpis} label={`Results for ${name}`} next={<NextMove c={c} againTo={againTo} productTo={productTo} onEnd={() => setConfirm('end')} />} />
+      {c.source ? <FindingTest source={c.source} inc={inc} /> : null}
 
       <div className="grid gap-4 lg:grid-cols-12">
         <Story c={c} at={at} className="lg:col-span-8" />
@@ -248,6 +250,20 @@ function Dashboard({ c, back, productTo, againTo, eligibility, at, confirm, setC
         {eligibility ? <Preview c={c} eligibility={eligibility} className={detail ? 'md:col-span-2 lg:col-span-1' : ''} /> : null}
       </div>
     </div>
+  )
+}
+
+/** A campaign that tests a Discover finding: the finding's citation and, in one line, its estimate next to what the holdout measured. */
+function FindingTest({ source, inc }: { source: NonNullable<Campaign['source']>; inc: Campaign['stats']['incrementality'] }) {
+  return (
+    <section aria-label="Testing a Discover finding" className="flex flex-col gap-1 rounded-card border border-proof-leaf-line bg-proof-leaf-soft/40 px-5 py-4 text-proof-small">
+      <span className="flex flex-wrap items-center gap-2">
+        <span className="font-medium text-ink">Testing a Discover finding</span>
+        {source.cohort !== 'real' ? <Badge tone="outline">Finding includes simulated data</Badge> : null}
+      </span>
+      <span className="text-ink-2 tnum">{source.citation}</span>
+      <span className="text-ink tnum">{findingResultLine(source, inc)}</span>
+    </section>
   )
 }
 

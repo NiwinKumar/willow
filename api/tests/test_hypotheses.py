@@ -386,3 +386,39 @@ def test_a_reading_that_improved_after_a_product_started_is_acknowledged_not_cau
     other = {**BLEM, "verdict": "real_change", "delta": 7.0}
     t = hypotheses.tested_line(STARTED, CORRECTED, "Blemishes", 0, _products(), other)
     assert not t["improved_since"] and "improved" not in t["text"]
+
+
+# ---------------------------------------------------------------- the split-face trial offer
+
+NIAC_ID = "the-ordinary-niacinamide-10-zinc-1"  # a leave-on serum for acne_blemishes
+CLEANSER_ID = "cerave-acne-foaming-cream-cleanser"  # rinse-off: not one side only
+
+
+def _with(product_id, **kw):
+    return {"r_niac": {**_products()["r_niac"], "product_id": product_id, **kw}}
+
+
+def test_a_product_statistics_cannot_single_out_gets_a_split_face_trial_offer():
+    improved = {**BLEM, "verdict": "real_change", "delta": -7.0}
+    t = hypotheses.tested_line(STARTED, CORRECTED, "Blemishes", 0, _with(NIAC_ID), improved)
+    assert t["trial"] == {
+        "entry_id": "r_niac",
+        "metric_id": "blemishes",
+        "label": "Blemishes",
+        "name": "Niacinamide",
+        "reason": "timing test: p 0.04, not significant once corrected for 4 tests",
+    }
+    # also when the timing test passed alone but not once corrected, without Home's "improved"
+    t = hypotheses.tested_line(STARTED, CORRECTED, "Blemishes", 0, _with(NIAC_ID), BLEM)
+    assert t["trial"]["metric_id"] == "blemishes"
+
+
+def test_no_offer_for_a_rinse_off_product_a_stopped_one_or_no_link():
+    improved = {**BLEM, "verdict": "real_change", "delta": -7.0}
+    line = hypotheses.tested_line
+    assert "trial" not in line(STARTED, CORRECTED, "Blemishes", 0, _with(CLEANSER_ID), improved)
+    assert "trial" not in line(STARTED, CORRECTED, "Blemishes", 0, _products(), improved)  # custom
+    stopped = _with(NIAC_ID, stopped=D0 + timedelta(days=40))
+    assert "trial" not in line(STARTED, CORRECTED, "Blemishes", 0, stopped, improved)
+    no_link = {"status": "not_supported", "test": "shift_after_date", "p": 0.4}
+    assert "trial" not in line(STARTED, no_link, "Blemishes", 0, _with(NIAC_ID), BLEM)

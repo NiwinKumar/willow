@@ -106,6 +106,30 @@ CAVEAT = "In this trial, on your skin: not proof the product works for everyone.
 # --- what a product can be tested on ---------------------------------------------------------
 
 
+# Categories a person cannot fairly use on one side only: rinse-off products are on the skin for a
+# minute and reach the whole face in the rinse; leaving half the face without sunscreen is not a
+# test Willow asks for.
+NOT_ONE_SIDE = {"cleanser", "mask", "sunscreen"}
+
+
+def testable(product: dict[str, Any], reading: str) -> bool:
+    """Can a split-face trial test this product on this reading? A leave-on facial product
+    whose claimed concerns include a reading the engine measures on each side."""
+    return product.get("category") not in NOT_ONE_SIDE and reading in readings_for(product)
+
+
+def why_context(doc: dict[str, Any] | None, metric_id: str, entry_id: str) -> dict[str, Any] | None:
+    """The trial offer the why sheet made for this product on this reading (app/hypotheses.py
+    `tested[].trial`, kept on the check-in), read back on the server: the person's request names
+    the check-in and the reading, never the reason's words."""
+    out = ((((doc or {}).get("why") or {}).get(metric_id) or {}).get("out")) or {}
+    for t in out.get("tested") or []:
+        offer = t.get("trial")
+        if isinstance(offer, dict) and offer.get("entry_id") == entry_id:
+            return offer
+    return None
+
+
 def readings_for(product: dict[str, Any]) -> list[str]:
     """The side-measured readings that fit the product's claimed concerns, in a fixed order."""
     out: list[str] = []
@@ -145,6 +169,12 @@ class PlanOut(BaseModel):
     watch: list[str] = Field(min_length=1, max_length=MAX_READINGS)
     weeks: int
     invalid_if: list[str] = Field(min_length=1, max_length=5)
+    why: str | None = None  # only when INPUT has why_trial
+
+
+MAX_WHY = 240
+# A trial can show whether the product makes a difference; nothing Willow writes says it did.
+CAUSAL = re.compile(r"\b(caus\w*|prov\w*|proof|guarantee\w*|definitely|for sure)\b", re.I)
 
 
 INSTRUCTIONS = """You write the protocol for a split-face trial: the person applies ONE product to
@@ -160,10 +190,24 @@ From INPUT write:
 - weeks: a whole number from min_weeks to max_weeks.
 - invalid_if: up to 5 things that would make the result unreliable (using it on both sides,
   starting another new product, sleeping on one side, a facial or peel, and so on).
+- why: only when INPUT has why_trial, else null. One sentence under 200 characters: the reading
+  why_trial.label moved after they started the product, but the check-in timing alone could not
+  single the product out (quote why_trial.reason as written), and comparing the two sides can
+  show whether this product makes a difference on their skin. Never say it caused, proved or
+  will change anything; do not say improved, better or worse. watch must include
+  why_trial.reading_id.
 Plain cosmetic words, each item under 160 characters. No promises about results, no medical
 words, no numbers except the weeks and numbers that are in INPUT."""
 
 _SIDE_WORDS = re.compile(r"\b(left|right)\b", re.I)
+
+
+def _bad_words(text: str) -> str | None:
+    if BANNED.search(text) or SAFE.search(text) or CHANGE_WORDS.search(text):
+        return f"words Willow does not use: {text!r}"
+    if _SIDE_WORDS.search(text):
+        return "say 'the trial side' and 'the other side', never left or right"
+    return None
 
 
 def check_plan(out: PlanOut, allowed: list[str], weeks: tuple[int, int], facts: Any) -> str | None:
@@ -171,24 +215,47 @@ def check_plan(out: PlanOut, allowed: list[str], weeks: tuple[int, int], facts: 
     watch = list(dict.fromkeys(out.watch))
     if not watch or any(w not in allowed for w in watch):
         return "watch must be ids from allowed_readings"
+    known = numbers.collect(facts)
+    why_trial = facts.get("why_trial") if isinstance(facts, dict) else None
+    if why_trial:
+        if why_trial["reading_id"] not in watch:
+            return "watch must include why_trial.reading_id"
+        why = (out.why or "").strip()
+        if not why or len(why) > MAX_WHY:
+            return "why must be one sentence of at most 240 characters"
+        bad = _bad_words(why) or (f"no causal claims: {why!r}" if CAUSAL.search(why) else None)
+        if bad:
+            return bad
+        if not numbers.only_known(why, known):
+            return f"a number that is not in the input: {why!r}"
     if not weeks[0] <= out.weeks <= weeks[1]:
         return f"weeks must be from {weeks[0]} to {weeks[1]}"
-    known = numbers.collect(facts)
     for text in [*out.steps, *out.keep_same, *out.invalid_if]:
         if not text.strip() or len(text) > MAX_TEXT:
             return "an item is empty or too long"
-        if BANNED.search(text) or SAFE.search(text) or CHANGE_WORDS.search(text):
-            return f"words Willow does not use: {text!r}"
-        if _SIDE_WORDS.search(text):
-            return "say 'the trial side' and 'the other side', never left or right"
+        bad = _bad_words(text)
+        if bad:
+            return bad
         if not numbers.only_known(text, known):
             return f"a number that is not in the input: {text!r}"
     return None
 
 
-def template(name: str, allowed: list[str], weeks: tuple[int, int]) -> dict[str, Any]:
+def why_words(name: str, context: dict[str, Any]) -> str:
+    """Code's sentence for why this trial (the template's, and the fallback's)."""
+    return (
+        f"{context['label']} moved after you started {name}, but the timing test can't single "
+        f"it out ({context['reason']}). Comparing the two sides can show whether {name} makes "
+        "a difference on your skin."
+    )
+
+
+def template(
+    name: str, allowed: list[str], weeks: tuple[int, int], context: dict[str, Any] | None = None
+) -> dict[str, Any]:
     """The protocol without Gemini (and when its answer is rejected twice)."""
     return {
+        "why": why_words(name, context) if context else None,
         "steps": [
             f"Apply {name} only on the trial side: that cheek and the same half of the forehead.",
             "On the other side, use the rest of your routine as usual, but not this product.",
@@ -210,12 +277,25 @@ def template(name: str, allowed: list[str], weeks: tuple[int, int]) -> dict[str,
     }
 
 
+def lead_with(allowed: list[str], context: dict[str, Any] | None) -> list[str]:
+    """The readings, the one the why sheet asked about first (so the template watches it too)."""
+    r = (context or {}).get("metric_id")
+    return [r, *(x for x in allowed if x != r)] if r in allowed else allowed
+
+
 def write_plan(
-    product: dict[str, Any], others: list[dict[str, Any]], allowed: list[str]
+    product: dict[str, Any],
+    others: list[dict[str, Any]],
+    allowed: list[str],
+    context: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """The protocol for a product: Gemini's words when they pass check_plan (two tries), else the
-    template. Readings, weeks and every rule below the steps are code's."""
+    template. Readings, weeks and every rule below the steps are code's. `context`: the why
+    sheet's offer (why_context) when the trial comes from it; the protocol then says why."""
     weeks = window(product)
+    if context and context.get("metric_id") not in allowed:
+        context = None
+    allowed = lead_with(allowed, context)
     facts = {
         "product": {
             "name": product["name"],
@@ -232,6 +312,12 @@ def write_plan(
         "min_weeks": weeks[0],
         "max_weeks": weeks[1],
     }
+    if context:
+        facts["why_trial"] = {
+            "reading_id": context["metric_id"],
+            "label": context["label"],
+            "reason": context["reason"],
+        }
     reason = None
     for _ in range(2):
         prompt = f"INPUT:\n{json.dumps(facts)}"
@@ -248,9 +334,10 @@ def write_plan(
         if reason is None:
             got = out.model_dump()
             got["watch"] = list(dict.fromkeys(out.watch))
+            got["why"] = out.why.strip() if context and out.why else None
             return {**got, "source": "gemini"}
         log.info(json.dumps({"prompt_id": "trial_plan", "rejected": reason[:120]}))
-    return template(product["name"], allowed, weeks)
+    return template(product["name"], allowed, weeks, context)
 
 
 # --- the analysis (code only) ----------------------------------------------------------------

@@ -129,3 +129,27 @@ def test_the_eval_scores_are_read_and_the_image_ships_their_file():
     # without it the deployed api has no file and the footer says the scores are not there yet
     dockerfile = (Path(__file__).resolve().parent.parent / "Dockerfile").read_text()
     assert "COPY evals/results/discover.json ./evals/results/discover.json" in dockerfile
+
+
+def test_a_finding_cites_its_own_numbers():
+    line = discover.citation("skin_type", "oily", 0.125, 0.0042)
+    assert (
+        line == "Discover finding: oily skin +13 pts, found on 30%, confirmed on 70% (BH q = 0.004)"
+    )
+    assert discover.citation("goal", "dark_spots", -0.04, 0.0004).endswith(
+        "-4 pts, found on 30%, confirmed on 70% (BH q < 0.001)"
+    )
+
+
+def test_a_brand_seat_sees_only_its_own_products_of_a_category_finding():
+    own, other = "the-ordinary-alpha-arbutin-2-ha", "minimalist-alpha-arbutin-2-face-serum"
+    subject = discover.Subject(
+        id="C1", kind="category", category="serum", metrics=["dark_spots"], goals=["dark_spots"]
+    )
+    subject.products = [other, own]
+    t = discover.Table(people={}, subjects={"C1": subject}, users={}, score=lambda *a: 0.0)
+    row = {"cell": "C1/skin_type=dry", "direction": "better", "testable": True, "confirmed": True}
+    row |= {"diff": 0.04, "lo": 0.01, "hi": 0.07, "p": 0.01, "p_adj": 0.02, "n_in": 90}
+    run = discover.Run(t, "rule", [row], [], {"A": 0, "B": 0})
+    assert discover.view(run)["confirmed"][0]["subject"]["product_ids"] == [other, own]
+    assert discover.view(run, "The Ordinary")["confirmed"][0]["subject"]["product_ids"] == [own]

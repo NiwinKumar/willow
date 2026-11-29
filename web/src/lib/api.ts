@@ -245,8 +245,13 @@ export type WhyChanged = {
   supported: { kind: string; text: string; checked_by: string; also: string[] }[]
   /** Every explanation tested, in plain words written by code, supported first (older kept answers have none).
    * `improved_since`: this reading improved after the product started, but the timing test could not single it out. */
-  tested?: { kind: string; text: string; outcome: 'supported' | 'not_significant' | 'no_link' | 'not_enough_data'; improved_since: boolean }[]
+  tested?: { kind: string; text: string; outcome: 'supported' | 'not_significant' | 'no_link' | 'not_enough_data'; improved_since: boolean; trial?: WhyTrialOffer }[]
 }
+
+/** A product started before this reading moved that statistics could not single out, and that can be used on one
+ * side of the face for this reading (api app/hypotheses.py trial_offer): a split-face trial can tell. `reason` is
+ * code's words ("timing test: p 0.04, not significant once corrected for 4 tests"). */
+export type WhyTrialOffer = { entry_id: string; metric_id: string; label: string; name: string; reason: string }
 
 /** The tags a person can note at a check-in (api app/changes.py TAGS). */
 export type ChangeTag =
@@ -575,6 +580,8 @@ export type ProactiveOut = { actions: ProactiveAction[]; source: 'gemini' | 'rul
 export type WatchlistItem = { key: string; kind: 'result_matured' | 'tier_changed' | 'proven_no_campaign'; ref: string; line: string; people: number; product: { id: string; name: string; brand: string; image_url: string | null; category: string } }
 export type WatchlistOut = { items: WatchlistItem[]; source: 'gemini' | 'rules'; computed_at: string }
 
+export type VoiceGuardProbe = { line: string; stopped: boolean; kind: string | null; number: string | null; correction: string | null }
+
 async function publicGet<T>(path: string): Promise<T> {
   const res = await timedFetch(`${API_URL}${path}`, undefined, TIMEOUT_MS)
   if (!res.ok) throw new ApiError(res.status, `${path} unavailable`)
@@ -608,6 +615,8 @@ export const api = {
   /** What might explain a reading's change: Gemini proposes, statistics test (api app/hypotheses.py). */
   whyChanged: (token: string, sessionId: string, metricId: string) => request<WhyChanged>(token, `/v1/sessions/${sessionId}/why/${metricId}`, undefined, LONG_TIMEOUT_MS),
   /** The same on the demo journey (Mei), public and read-only. */
+  /** The live voice's number check on a scripted line, in text (api live_routes.py); Mei's readings, no sign-in. */
+  demoVoiceGuard: (probe: string) => publicGet<VoiceGuardProbe>(`/v1/demo/voice-guard/${probe}`),
   demoWhyChanged: (sessionId: string, metricId: string) => publicGet<WhyChanged>(`/v1/demo/why/${sessionId}/${metricId}`),
   metricStory: (token: string, sessionId: string, metricId: string) => request<MetricStory>(token, `/v1/sessions/${sessionId}/story/${metricId}`, undefined, LONG_TIMEOUT_MS),
   patchSession: (token: string, sessionId: string, body: { note?: string | null; deviation?: boolean; changes?: { tags: ChangeTag[]; other: string | null; nothing: boolean } | null }) =>
@@ -859,7 +868,11 @@ export type NewCampaign = {
   placement?: SponsoredPlacement
   /** Randomised holdout share, 0.1-0.5 (default 0.2). */
   holdout_pct?: number
+  /** A test of a confirmed Discover finding: the audience must be exactly its segment (the api reads its numbers). */
+  finding?: { cell: string; cohort: string; range: string }
 }
+/** The Discover finding a campaign tests (api campaigns.finding_source): the card's numbers and citation. */
+export type CampaignSource = { kind: 'discover'; cell: string; direction: 'better'; dim: 'skin_type' | 'goal'; value: string; segment: string; diff: number; lo: number; hi: number; p_adj: number; n_in: number; n_rest: number; cohort: string; range: string; citation: string }
 /** Delivery counts as counted (once per person per day per kind; never split by goal or skin type). */
 export type CampaignDay = { day: string; impressions: number; clicks: number; adds: number }
 export type IncrementalityGroup = { n: number; added: number; rate: number }
@@ -889,6 +902,8 @@ export type Campaign = {
   placement: SponsoredPlacement
   /** Randomised holdout share of the people the campaign matches. */
   holdout_pct?: number
+  /** The Discover finding it tests; null (or missing from older api builds) for any other campaign. */
+  source?: CampaignSource | null
   status: 'active' | 'paused' | 'ended'
   days: 7 | 14 | 30
   starts_at: string
