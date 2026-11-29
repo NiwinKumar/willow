@@ -846,7 +846,5 @@ def test_campaign_create_accepts_the_longest_catalog_product_ids():
     # catalog ids run to 120 characters; an 80-char cap refused real products at launch
     from app.routes.campaign_routes import CampaignCreate
 
-    body = CampaignCreate(
-        product_id="p" * 120, workspace="retailer", goals=["blemishes"], days=14
-    )
+    body = CampaignCreate(product_id="p" * 120, workspace="retailer", goals=["blemishes"], days=14)
     assert len(body.product_id) == 120
