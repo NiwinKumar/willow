@@ -293,6 +293,35 @@ def test_a_skin_type_and_goal_question_reads_that_goal_and_its_chart_says_both(m
     assert "Sensitive skin" in title and "redness" in title
 
 
+def test_a_segment_chart_and_promotion_use_only_rates_measured_in_that_segment(monkeypatch):
+    # the juror, Nov 29: "oily skin and blemishes" mixed overall Proven rows into the chart and
+    # recommended a product on its overall rate
+    q = "Which of our products should we promote to oily skin with blemishes?"
+    ready = retailer_ask.prepare(q, _inputs(), _brand_seat())
+    overall = Answer(answer="Promote Niacinamide 10% Face Serum to oily skin: 91% of 88 people.")
+    assert any(
+        f.startswith("recommends promoting")
+        for f in retailer_ask.problems(overall, ready.data, q, _brand_seat(), ready.route)
+    )
+    chart = Chart(
+        title="Rate with a visible change",
+        unit="percent",
+        bars=[
+            # its overall rate, not measured in oily skin or blemishes
+            Bar(label="Vitamin C 10% Face Serum", value=84),
+            Bar(label="Salicylic Acid 2% Face Serum", value=50),
+            Bar(label="Niacinamide 10% Face Serum", value=95),
+        ],
+    )
+    text = "Promote Niacinamide 10% Face Serum to oily skin, where 95% of its users see a change."
+    assert (
+        retailer_ask.problems(Answer(answer=text), ready.data, q, _brand_seat(), ready.route) == []
+    )
+    _says(monkeypatch, Answer(answer=text, chart=chart))
+    out = retailer_ask.ask(q, _inputs(), _brand_seat())
+    assert [b["value"] for b in out["chart"]["bars"]] == [95, 50]
+
+
 def test_a_chip_names_only_products_and_goals_from_the_answer_or_its_tables():
     tables = {
         "product_rows": [

@@ -351,6 +351,9 @@ Rules:
   more even"). Never quote the measured value itself, how much photos usually vary, degrees,
   percentages or scores. The headline has no numbers except the days since the start.
 - Each item is one sentence of at most 25 words. Lead with what it means for the person.
+- days_between_sample_photos (instead of days_since_baseline): these are Willow's sample photos,
+  not the person's own, taken that many days apart. Say "the sample photos are N days apart",
+  never days since or from their start.
 - Use only the metrics given. Quote numbers exactly as given (delta without its sign, days); never
   compute new numbers, percentages or estimates. Never quote dates or photo numbers ("photo 3").
 - verdict real_change: say which way it went, using the metric's way field (no need to explain
@@ -541,6 +544,7 @@ def _allowed(data: dict[str, Any]) -> set[str]:
     and 2026 through as made-up day counts."""
     out = numbers.collect(data["metrics"]) | numbers.collect(data.get("frames_used"))
     out |= numbers.collect(data.get("days_since_baseline"))
+    out |= numbers.collect(data.get("days_between_sample_photos"))
     for r in data.get("routine") or []:
         out |= numbers.in_text(r.get("product") or "")
     return out
@@ -602,6 +606,12 @@ def problems(exp: _Explanation, data: dict[str, Any]) -> list[str]:
             found.append(f"'safe' in: {text}")
         if HARSH.search(text):
             found.append(f"harsh wording in: {text}")
+    apart = data.get("days_between_sample_photos")
+    if apart is not None:
+        for text in texts:
+            said = {n.lstrip("+-−") for n in numbers.NUMBER.findall(text)}
+            if str(apart) in said and not re.search(r"\bapart\b", text, re.I):
+                found.append(f"sample photos' days said as days since the start: {text}")
     for text in [exp.headline, *exp.next_steps]:
         if claim := numbers.false_comparison(text, data["metrics"]):
             found.append(f"comparison the numbers contradict ({claim}): {text}")

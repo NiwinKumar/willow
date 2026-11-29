@@ -4,6 +4,7 @@ import type { CaptureMode, Site } from '../../data/types'
 import { ApiError, api, putSigned, type UploadTarget } from '../../lib/api'
 import { useAuth } from '../../lib/useAuth'
 import type { FileRow } from './files'
+import { ROOM, type LightInfo } from './torch'
 import { pruneMissing } from './topup'
 
 /**
@@ -27,7 +28,10 @@ const BACKOFF = [1000, 3000, 9000]
  * session to add photos to instead of creating one. The byte check also reports photos identical to
  * ones uploaded before (`duplicate_of`): the hand-over then waits for Replace, Remove or `proceed`.
  */
-export function useUpload({ site, mode, onDone, topup = null }: { site: Site; mode: CaptureMode; onDone: (sessionId: string) => void; topup?: string | null }) {
+export function useUpload({ site, mode, onDone, topup = null, light = ROOM }: { site: Site; mode: CaptureMode; onDone: (sessionId: string) => void; topup?: string | null; light?: LightInfo }) {
+  // the light of the photos about to be sent (lit close-ups, torch.ts); read when the session is created
+  const lightRef = useRef(light)
+  lightRef.current = light
   const { getIdToken } = useAuth()
   const [rows, setRowsState] = useState<FileRow[]>([])
   const rowsRef = useRef<FileRow[]>([])
@@ -123,7 +127,8 @@ export function useUpload({ site, mode, onDone, topup = null }: { site: Site; mo
       created.current = { id, targets: [], issuedAt: 0, slots: Array.from({ length: frames }, () => null) }
     }
     if (!created.current) {
-      const res = await api.createSession(token, { site, capture_mode: mode, n_frames: good.length, content_types: good.map((r) => r.contentType) })
+      const lit = lightRef.current.light === 'torch' ? { light: 'torch' as const, torch_gain: lightRef.current.gain } : {}
+      const res = await api.createSession(token, { site, capture_mode: mode, n_frames: good.length, content_types: good.map((r) => r.contentType), ...lit })
       created.current = { id: res.session_id, targets: res.upload_urls, issuedAt: Date.now(), slots: good.map((r) => r.id) }
       setSessionId(res.session_id)
       return created.current

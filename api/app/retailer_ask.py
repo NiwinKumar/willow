@@ -115,6 +115,9 @@ Rules:
   behind each step: promote a Proven product to the skin types or goals where it does best; get a
   Promising one the people it still needs ("to_proven"); look at the weakest row. Never call a
   product safe, and never promise a result.
+- A question naming a skin type and a goal: chart and recommend only from rates measured in that
+  segment (product_segments, skin_profiles, a product_focus's skin_types and goals), highest
+  first; never a product's overall rate as a reason to promote it to that segment.
 - Skin-tone bands describe coverage of the cohort; never rank or compare people by skin tone and
   never imply lighter skin is better.
 - If cohort.real is 0, say once that the cohort is synthetic demo data.
@@ -1495,7 +1498,11 @@ def thin_superlatives(text: str, insights: dict[str, Any]) -> list[str]:
 
 
 def problems(
-    reply: Answer, insights: dict[str, Any], question: str, scope: Scope | None = None
+    reply: Answer,
+    insights: dict[str, Any],
+    question: str,
+    scope: Scope | None = None,
+    route: Route | None = None,
 ) -> list[str]:
     """Everything shown is checked: answer, chart title, follow-ups, bar labels and values,
     against `insights`: the tables that were sent. A figure the question supplies ("is it 95%?")
@@ -1530,6 +1537,11 @@ def problems(
         found.append(
             f"calls a product best or top on fewer than {SUPERLATIVE_N} people without saying "
             f"its n: {', '.join(thin)}"
+        )
+    if route and (overall := overall_for_segment(reply.answer, insights, route)):
+        found.append(
+            "recommends promoting to the segment on a rate not measured in it (an overall rate): "
+            + ", ".join(overall)
         )
     if scope and scope.masked:
         labels = [b.label for b in reply.chart.bars] if reply.chart else []
@@ -1734,6 +1746,99 @@ def segment_title(chart: Chart | None, route: Route) -> Chart | None:
     return chart.model_copy(update={"title": f"{head}{tail}"[:120]})
 
 
+def segment_rates(data: dict[str, Any], route: Route) -> dict[str, set[int]] | None:
+    """For a question naming a skin type and a goal: each product (lower case) -> its rates, as
+    whole percents, measured in that skin type, that goal or that skin type x goal; None for any
+    other question. A product's overall rate is not one of them (the juror, Nov 29: "oily skin
+    and blemishes" charted and recommended Pro-Collagen on its overall 100% of 32)."""
+    if not route.skins or not route.goals:
+        return None
+    skins = {retailer.SKIN_LABEL.get(k, k).lower() for k in route.skins}
+    goals = {_goal(g).lower() for g in route.goals}
+    out: dict[str, set[int]] = {}
+
+    def put(product: Any, rate: Any) -> None:
+        if isinstance(product, str) and isinstance(rate, int | float):
+            out.setdefault(product.lower(), set()).add(round(rate * 100))
+
+    def walk(x: Any) -> None:
+        if isinstance(x, dict):
+            if isinstance(x.get("product"), str):
+                for table, key, wanted in (
+                    ("skin_types", "skin_type", skins),
+                    ("goals", "goal", goals),
+                ):
+                    for c in x.get(table) or []:
+                        if isinstance(c, dict) and str(c.get(key, "")).lower() in wanted:
+                            put(x["product"], c.get("rate"))
+            for v in x.values():
+                walk(v)
+        elif isinstance(x, list):
+            for v in x:
+                walk(v)
+
+    walk(data.get("product_segments"))
+    walk(data.get("product_focus"))
+    for seg in (data.get("skin_profiles") or {}).get("segments") or []:
+        if seg.get("skin_type", "").lower() in skins and seg.get("goal", "").lower() in goals:
+            best = seg.get("best") or {}
+            put(best.get("product"), best.get("rate"))
+    return out
+
+
+def _products(data: dict[str, Any]) -> set[str]:
+    return {
+        name
+        for name, hits in _named_rows(data).items()
+        if any(r.get("product", "").lower() == name for _, r in hits)
+    }
+
+
+def segment_chart(chart: Chart | None, data: dict[str, Any], route: Route) -> Chart | None:
+    """A segment question's chart: a product bar only at a rate measured in that segment (no
+    overall rows mixed in), bars highest first; None when fewer than two are left."""
+    rates = segment_rates(data, route)
+    if not chart or rates is None:
+        return chart
+    products = _products(data)
+    kept = []
+    for bar in chart.bars:
+        name = _resolve(bar.label, products)
+        if chart.unit == "percent" and name and round(bar.value) not in rates.get(name, set()):
+            continue
+        kept.append(bar)
+    if len(kept) < 2:
+        return None
+    kept.sort(key=lambda b: -b.value)
+    return chart.model_copy(update={"bars": kept})
+
+
+def overall_for_segment(text: str, data: dict[str, Any], route: Route) -> list[str]:
+    """Products a segment answer recommends promoting on a rate that is not measured in that
+    segment (its overall rate): a sentence that says promote and quotes the product's rate."""
+    rates = segment_rates(data, route)
+    if rates is None:
+        return []
+    overall: dict[str, set[int]] = {}
+    for name, hits in _named_rows(data).items():
+        for _, row in hits:
+            if row.get("product", "").lower() == name and isinstance(row.get("rate"), int | float):
+                overall.setdefault(name, set()).add(round(row["rate"] * 100))
+    out = []
+    for sentence in _SENTENCE.split(text):
+        low = sentence.lower()
+        if not _PROMOTE_WORDS.search(low):
+            continue
+        said = {int(float(m)) for m in re.findall(r"(\d+(?:\.\d+)?)\s?(?:%|percent)", low)}
+        for name, rates_all in overall.items():
+            if name in low and said & (rates_all - rates.get(name, set())):
+                out.append(name)
+    return sorted(set(out))
+
+
+_PROMOTE_WORDS = re.compile(r"promot|recommend|\bpush|feature|target|prioriti|focus on", re.I)
+
+
 NAMES_HIDDEN = (
     "I could not answer without naming other brands, which the retailer's policy keeps hidden "
     "from brands. Ask about your own products, or compare them with the category."
@@ -1920,7 +2025,7 @@ def ask(
                 temperature=0.2,
                 max_output_tokens=2048,
                 attempts=1,
-                keep=lambda r: not problems(_tidy(r, data, scope), data, asked, scope),
+                keep=lambda r: not problems(_tidy(r, data, scope), data, asked, scope, ready.route),
                 # A pack is a few thousand tokens and answers in seconds: what is left of the
                 # budget is this draft's deadline.
                 timeout_ms=round(left_s * 1000),
@@ -1934,18 +2039,20 @@ def ask(
             # Gemini itself is unavailable: say so (the route refunds the question).
             raise Unavailable from exc
         reply = _tidy(reply, data, scope)
-        found = problems(reply, data, asked, scope)
+        found = problems(reply, data, asked, scope, ready.route)
         if found and reply.chart and all(f.startswith("chart ") for f in found):
             # only the chart failed: the checked text stands, the chart is drawn from the rows
             reply = reply.model_copy(update={"chart": None})
-            found = problems(reply, data, asked, scope)
+            found = problems(reply, data, asked, scope, ready.route)
         if not found:
             by_code = False
             if not reply.chart and not reply.refused:
                 chart = auto_chart(reply, data)
                 by_code = chart is not None
                 reply = reply.model_copy(update={"chart": chart})
-            reply = reply.model_copy(update={"chart": segment_title(reply.chart, ready.route)})
+            chart = segment_chart(reply.chart, data, ready.route)
+            by_code = by_code and chart is not None
+            reply = reply.model_copy(update={"chart": segment_title(chart, ready.route)})
             if NOT_TRACKED.search(question):
                 # asked (in part) for what Proof does not hold: a refusal with the badge when
                 # no figure was given, an answer when the part it does hold was answered

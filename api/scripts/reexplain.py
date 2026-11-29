@@ -41,7 +41,7 @@ def main() -> int:
                 continue
             result = json.loads(doc["result_json"])
             base = baselines.get(store, uid, doc["site"], doc["capture_mode"])
-            context = analysis.explain_context(store, uid, doc, base, sid)
+            context = analysis.explain_context(store, uid, doc, base, sid, result)
             exp, source = explain.generate(result, context)
             old = (doc.get("explanation") or {}).get("headline", "-")
             print(f"{uid} {sid} [{source}]\n  was: {old}\n  now: {exp['headline']}")

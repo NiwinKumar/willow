@@ -13,11 +13,14 @@ import { decimalsFor, fmtValue, METRIC_META, unitOf } from '../../lib/metrics.ts
  * value, only colour and light bands (engine/app/__init__.py: "values do not move"), so they are also what 0.4.3 gives. `band` is her normal
  * range as engine 0.4.3 reports it (run on the same five files, Nov 29 2026): the spread, or for colour and light
  * readings the between-room floor when that is wider (engine/app/config.py ROOM_LIGHT_FLOOR: redness 3.63, shine 6.69; glow's own spread is already
- * wider). NOISE_SOURCE.engine is therefore 0.4.3. The engine stores only the session mean, so these per-photo values are
+ * wider). Engines 0.4.4 (extras only) and 0.4.5 (close-up colour bands only) move no face value or band, so the bands are
+ * also what 0.4.5 gives. Engine 0.5.0 (sclera brightness reference) adjusts skin tone and glow only in a check-in
+ * compared with a baseline; these five photos are one session measured on its own, so its values and bands stay as they
+ * were (by the code, engine/app/pipeline_face.py _light_reference: not re-run). NOISE_SOURCE says values 0.4.2, bands as of 0.5.0. The engine stores only the session mean, so these per-photo values are
  * kept here; re-run the same five files to check them. Skin tone and under-eye are left out: a tone is never framed as
  * a change to chase.
  */
-export const NOISE_SOURCE = { session: 's_20260823_810e21e6', engine: '0.4.3', photos: 5 } as const
+export const NOISE_SOURCE = { session: 's_20260823_810e21e6', values: '0.4.2', bands: '0.5.0', photos: 5 } as const
 
 type Reading = { unit: Unit; values: [number, number, number, number, number]; sd: number; spread: number; band: number }
 

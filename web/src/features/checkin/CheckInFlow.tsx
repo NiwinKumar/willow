@@ -37,10 +37,11 @@ import { SiteStep } from './SiteStep'
 import { planTopUp, topUpNeed } from './topup'
 import { useAnalysis } from './useAnalysis'
 import { useSoft } from './useSoft'
+import { sessionLight, type LightInfo } from './torch'
 import { useUpload } from './useUpload'
 import { PlaceStep, SentStep } from './Walkthrough'
 
-type Shot = { file: File; url: string }
+type Shot = { file: File; url: string; light?: LightInfo }
 /** History state of each check-in entry: the page drawn behind, and how many steps deep this entry is. */
 /** `prev`: the step a pushed step came from, so "Back to preparation" can go back instead of stacking the guide again. */
 type NavState = { background?: unknown; depth?: number; prev?: string | null } | null
@@ -132,6 +133,8 @@ export default function CheckInFlow() {
     site,
     mode,
     topup: topup?.id ?? null,
+    // lit close-ups (torch.ts): torch only when every camera photo of this place was lit
+    light: sessionLight(shots),
     onDone: (id) => {
       leaveDemo()
       // A whole check-in moves on to the next place; this one is measured in the background.
@@ -613,7 +616,7 @@ export default function CheckInFlow() {
         poses={poses}
         first={n === 5}
         shots={shots}
-        onShot={(file, url) => setShots((s) => (s.length >= shotsN ? s : [...s, { file, url }]))}
+        onShot={(file, url, light) => setShots((s) => (s.length >= shotsN ? s : [...s, { file, url, light }]))}
         onRetakeLast={() => setShots((s) => s.slice(0, -1))}
         onReview={() => go({ step: 'review' })}
         onBack={() => (walk ? go({ step: 'place' }, { replace: true }) : nav.prev === 'guide' ? navigate(-1) : go({ step: 'guide' }))}

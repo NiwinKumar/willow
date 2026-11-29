@@ -5,6 +5,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, model_validator
 
 from app.changes import Changes
+from app.light import Light
 
 Site = Literal[
     "face_full",
@@ -20,6 +21,8 @@ Site = Literal[
 # RAW (Lightroom DNG) is for close-ups and the forearm squares; a whole face is a quick photo.
 RAW_SITES = frozenset(s for s in Site.__args__ if s != "face_full")
 CaptureMode = Literal["calibrated_raw", "uncalibrated"]
+# The phone's torch is for close-ups only (app/light.py)
+CLOSEUP_SITES = frozenset(s for s in Site.__args__ if s.endswith("_macro"))
 
 # Content type the browser will PUT with -> file extension in GCS.
 CONTENT_TYPES: dict[CaptureMode, dict[str, str]] = {
@@ -33,9 +36,16 @@ class CreateSessionRequest(BaseModel):
     capture_mode: CaptureMode
     n_frames: int = Field(ge=1, le=5)
     content_types: list[str]
+    light: Light = "room"
+    # torch on / torch off brightness the web measured (app/light.py); torch sessions only
+    torch_gain: float | None = Field(default=None, ge=0, le=10000)
 
     @model_validator(mode="after")
     def _check(self) -> "CreateSessionRequest":
+        if self.light == "torch" and self.site not in CLOSEUP_SITES:
+            raise ValueError("the phone's light is for close-ups only")
+        if self.torch_gain is not None and self.light != "torch":
+            raise ValueError("torch_gain is for torch close-ups only")
         if len(self.content_types) != self.n_frames:
             raise ValueError("content_types must have exactly n_frames entries")
         allowed = CONTENT_TYPES[self.capture_mode]
