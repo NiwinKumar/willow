@@ -25,6 +25,7 @@ from app import (
     routine_check,
     routine_log,
     safety,
+    shelf_scan,
     translate,
 )
 from app.auth import AuthUser, current_user
@@ -119,6 +120,38 @@ def post_label_scan(
         # Glare, blur, no label or a cut-off list with nothing read: the photo needs retaking, and
         # a retake should not cost another scan. `scan.failure` says which, for the retry advice.
         limits.refund(store, user.uid, "label_scan")
+    return read
+
+
+@router.post("/shelf-scan", response_model=shelf_scan.ShelfScanResponse)
+def post_shelf_scan(
+    body: shelf_scan.ShelfScanRequest,
+    user: AuthUser = Depends(current_user),
+    store: Store = Depends(get_store),
+) -> shelf_scan.ShelfScanResponse:
+    """Snap your shelf: the packs in one photo, matched to the catalog. Nothing is saved: the
+    person ticks what they use, then the web POSTs /v1/routine for each."""
+    limits.take(store, user.uid, "shelf_scan")
+    owned = {
+        e["product_id"]
+        for _, e in store.routine_list(user.uid)
+        if e.get("product_id") and not e.get("ended_at")
+    }
+    try:
+        read = shelf_scan.scan(body.image, owned)
+    except label_scan.BadImage as exc:
+        limits.refund(store, user.uid, "shelf_scan")
+        raise HTTPException(
+            422, {"code": "bad_image", "message": "That photo could not be read. Try another."}
+        ) from exc
+    except gemini.GeminiError as exc:
+        limits.refund(store, user.uid, "shelf_scan")
+        raise HTTPException(
+            502, {"code": "shelf_scan_failed", "message": "Could not read the shelf. Try again."}
+        ) from exc
+    if not read.refused and not read.items:
+        # Nothing on it could be read: a retake should not cost another photo.
+        limits.refund(store, user.uid, "shelf_scan")
     return read
 
 

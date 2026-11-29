@@ -31,6 +31,7 @@ CAPS: dict[str, tuple[int, int]] = {
     "retailer_ask": (20, 1500),
     "proof_claims": (30, 1500),  # Willow Proof claim drafts (app/proof_ai.py)
     "label_scan": (30, 1500),
+    "shelf_scan": (10, 800),  # Snap your shelf: one photo, many packs (app/shelf_scan.py)
     "analyze": (60, 2000),
     "metric_story": (60, 3000),  # one Gemini call per new story; past it, the facts version
     "sample_runs": (12, 600),
@@ -59,6 +60,7 @@ MESSAGES = {
     "campaign_create": "That is {n} new campaigns for today.",
     "proof_claims": "That is {n} sets of claim drafts for today.",
     "product_request": "That is {n} product requests for today.",
+    "shelf_scan": "That is {n} shelf photos for today. You can still add products by search.",
     "voice_live": "That is {n} voice chats for today. You can still type to Wisp.",
     "demo_voice_live": "The demo's voice chats for today are used up. You can still type to Wisp.",
 }
