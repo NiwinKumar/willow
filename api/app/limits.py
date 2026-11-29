@@ -55,6 +55,9 @@ CAPS: dict[str, tuple[int, int]] = {
     # past it, the rule proposes and the same statistics run
     "why_changed": (30, 3000),
     "demo_why_changed": (200, 2000),  # the public demo journey: one shared count
+    # Judge stop 06, free text (app/guard_try.py): one Gemini call per try, counted per caller
+    # address (a hash, key "ip:...") and for everyone, a day at a time.
+    "demo_guard_try": (10, 400),
 }
 
 # {n} is the per-person cap in force (an override included).
@@ -67,6 +70,7 @@ MESSAGES = {
     "product_request": "That is {n} product requests for today.",
     "shelf_scan": "That is {n} shelf photos for today. You can still add products by search.",
     "voice_live": "That is {n} voice chats for today. You can still type to Wisp.",
+    "demo_guard_try": "That is {n} tries for today. The two example lines still work.",
     "demo_voice_live": "The demo's voice chats for today are used up. You can still type to Wisp.",
 }
 

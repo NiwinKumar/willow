@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
-from app import advisor, demo, limits, routine_check, translate, trial
+from app import advisor, catalog, demo, limits, routine_check, translate, trial
 from app.auth import AuthUser, current_user
 from app.routes.products_routes import (
     ChatRequest,
@@ -24,6 +24,7 @@ from app.routes.products_routes import (
     routine_log_days,
 )
 from app.routes.sessions_routes import _upload_targets, list_views
+from app.routes.trial_routes import protocol_doc
 from app.settings import Settings, get_settings
 from app.store import Store, get_store
 
@@ -190,6 +191,86 @@ def journey(store: Store = Depends(get_store)) -> dict[str, Any]:
 def trial_example() -> dict[str, Any]:
     """The split-face trial worked example (simulated, labelled); public for demo mode."""
     return trial.example()
+
+
+DEMO_PLAN_V = 1  # a new version writes Mei's kept plan again
+DEMO_PLAN_NOTE = "This is Mei's plan; starting a trial needs your own account."
+
+
+def _no_plan() -> HTTPException:
+    return HTTPException(
+        404, {"code": "no_offer", "message": "Mei's why answer has no split-face trial to show."}
+    )
+
+
+def demo_plan(store: Store, uid: str, session_id: str, metric_id: str) -> dict[str, Any]:
+    """The split-face trial plan the why sheet offers on the demo journey: the offer is read from
+    the check-in's kept why answer (app/hypotheses.py `tested[].trial`), the protocol is written as
+    for a real start (trial.write_plan: Gemini, checked, or the template), dated the check-in's
+    day. Gemini's plan is kept on the check-in (`trial_plan.{metric}`, keyed by the why answer)
+    so every judge and every instance shows the same one; nothing is started."""
+    doc = store.session_get(uid, session_id)
+    kept = (((doc or {}).get("why") or {}).get(metric_id)) or {}
+    tested = (kept.get("out") or {}).get("tested") or []
+    offer = next((t["trial"] for t in tested if isinstance(t.get("trial"), dict)), None)
+    if doc is None or offer is None:
+        raise _no_plan()
+    key = f"{kept.get('key')}:{offer['entry_id']}:{DEMO_PLAN_V}"
+    saved = ((doc.get("trial_plan") or {}).get(metric_id)) or {}
+    if saved.get("key") == key:
+        return saved["plan"]
+    entry = store.routine_get(uid, offer["entry_id"])
+    product = catalog.by_id((entry or {}).get("product_id") or "")
+    if entry is None or product is None or not trial.testable(product, offer["metric_id"]):
+        raise _no_plan()
+    others = [
+        {**d, "name": d.get("custom_name") or d.get("name")}
+        for eid, d in store.routine_list(uid)
+        if eid != offer["entry_id"] and not d.get("ended_at")
+    ]
+    plan = trial.write_plan(product, others, trial.readings_for(product), offer)
+    at = doc.get("created_at")
+    day = at.date() if isinstance(at, datetime) else datetime.now(UTC).date()
+    out = {
+        "id": "tr_demo",
+        "demo": True,
+        "note": DEMO_PLAN_NOTE,
+        "entry_id": offer["entry_id"],
+        "product_id": product["product_id"],
+        "name": product["name"],
+        "brand": product.get("brand"),
+        "side": trial.pick_side(),
+        "started_at": day.isoformat(),
+        "weeks": plan["weeks"],
+        "readings": plan["watch"],
+        "protocol": protocol_doc(plan, product, others, entry, day),
+        "from_why": {"session_id": session_id, "metric_id": offer["metric_id"]},
+        "offer": offer,
+    }
+    if plan["source"] == "gemini":  # the template is not kept: Gemini is asked again later
+        try:
+            kept_plan = {f"trial_plan.{metric_id}": {"key": key, "plan": out}}
+            store.session_update(uid, session_id, kept_plan)
+        except Exception:  # keeping it never fails the answer
+            log.warning("demo trial plan: could not keep it for %s", metric_id)
+    return out
+
+
+@router.get("/trial-plan")
+def journey_trial_plan(
+    session_id: str = Query(pattern=r"^[A-Za-z0-9_-]{1,64}$"),
+    metric_id: str = Query(pattern=r"^[a-z_]{2,32}$"),
+    store: Store = Depends(get_store),
+) -> dict[str, Any]:
+    """The split-face trial plan from Mei's why answer, read-only (demo_plan). Kept an hour per
+    reading in memory; a template answer (Gemini failed) only a minute."""
+    uid = get_settings().demo_user_id
+    return demo._cached(
+        f"trial-plan:{uid}:{session_id}:{metric_id}",
+        3600,
+        lambda: demo_plan(store, uid, session_id, metric_id),
+        keep_for=lambda v: 3600 if v["protocol"]["source"] == "gemini" else 60,
+    )
 
 
 @router.get("/routine")

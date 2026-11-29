@@ -2274,7 +2274,7 @@
     }
   },
   "scale": {
-    "generated_at": "2026-11-28T18:54:47+00:00",
+    "generated_at": "2026-11-29T11:50:50+00:00",
     "tested_on": "2026-11-28",
     "where": "one laptop (Apple M5, 10 cores, shared with other work): the real api and 2 real engine processes, one analysis each at a time, standing in for Cloud Run instances",
     "people": 200,
@@ -2353,53 +2353,53 @@
       "measured_wall_s": 939.4
     },
     "production": {
-      "engine_s_median": 40.8,
-      "runs_seen": 23,
-      "engine_usd_per_checkin": 0.0024,
-      "checkin_usd": 0.0253,
+      "engine_s_median": 18.9,
+      "runs_seen": 18,
+      "engine_usd_per_checkin": 0.0011,
+      "checkin_usd": 0.0236,
       "now_max_instances": 8,
-      "quota_vcpu": 20
+      "quota_vcpu": 200
     },
     "projection": [
       {
         "max_instances": 8,
         "vcpu": 19,
         "needs_quota_increase": false,
-        "done_p50_s": 530,
-        "done_p95_s": 979,
-        "last_done_s": 1020,
-        "per_hour": 706,
-        "burst_engine_usd": 0.47
+        "done_p50_s": 246,
+        "done_p95_s": 454,
+        "last_done_s": 472,
+        "per_hour": 1524,
+        "burst_engine_usd": 0.22
       },
       {
         "max_instances": 25,
         "vcpu": 53,
-        "needs_quota_increase": true,
-        "done_p50_s": 163,
-        "done_p95_s": 326,
-        "last_done_s": 326,
-        "per_hour": 2206,
-        "burst_engine_usd": 0.47
+        "needs_quota_increase": false,
+        "done_p50_s": 76,
+        "done_p95_s": 151,
+        "last_done_s": 151,
+        "per_hour": 4762,
+        "burst_engine_usd": 0.22
       },
       {
         "max_instances": 50,
         "vcpu": 103,
-        "needs_quota_increase": true,
-        "done_p50_s": 82,
-        "done_p95_s": 163,
-        "last_done_s": 163,
-        "per_hour": 4412,
-        "burst_engine_usd": 0.47
+        "needs_quota_increase": false,
+        "done_p50_s": 38,
+        "done_p95_s": 76,
+        "last_done_s": 76,
+        "per_hour": 9524,
+        "burst_engine_usd": 0.22
       },
       {
         "max_instances": 100,
         "vcpu": 203,
         "needs_quota_increase": true,
-        "done_p50_s": 41,
-        "done_p95_s": 82,
-        "last_done_s": 82,
-        "per_hour": 8824,
-        "burst_engine_usd": 0.47
+        "done_p50_s": 19,
+        "done_p95_s": 38,
+        "last_done_s": 38,
+        "per_hour": 19048,
+        "burst_engine_usd": 0.22
       }
     ],
     "cloud_run": {
@@ -2453,7 +2453,7 @@
           "p50": 223.0,
           "p95": 311.1,
           "p99": 325.7,
-          "max": 328.9
+          "max": 328.907921
         },
         "per_hour": 2189,
         "earlier_runs": [

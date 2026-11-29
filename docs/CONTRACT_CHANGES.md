@@ -15,6 +15,7 @@ Template:
   - `GET .../why` answers: each `tested[]` entry may carry `trial: {entry_id, metric_id, label, name, reason}` when a started product could not be singled out and can go on one side (`trial.testable()`); `hypotheses.VERSION` 4.
   - `POST /v1/trials` accepts optional `why: {session_id, metric_id}`; the server reads the reason from that check-in's saved why answer. Trials store `protocol.why` (a checked sentence) and `from_why`.
   - Live voice: the `corrected` event also carries `number` (the number only, never the transcript). New public `GET /v1/demo/voice-guard/{probe}` runs the unchanged guard on fixed lines against Mei's demo readings (no model call).
+  - New public `POST /v1/demo/voice-guard` `{ask}` (1 to 200 characters): free text on the same check. The ask goes through the typed Wisp's refusals (`asks.py`) and Model Armor (current mode), then one Gemini call writes the one sentence Wisp would say, which is fed word by word to the unchanged `live.Guard` on Mei's readings (the ask's own numbers are not allowed, unlike the live voice). Answers `{refused: true, reply}` or `{refused: false, line, stopped, kind, number, cut_at?, correction?}`. Daily cap `demo_guard_try` 10 per caller address (hashed, never stored) / 400 for everyone; 429 past either, 503 when Gemini fails (the try is given back).
 - Impact on engine / api / web: engine none; api `hypotheses.py`, `trial.py`, `live_routes.py`; web why sheet, trial start page, judge tour stop 06.
 - Approved by: [ ] Harshini [ ] Niwin
 
