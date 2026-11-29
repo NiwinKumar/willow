@@ -465,7 +465,7 @@ export function AskAggregates({ d, filters, scope = '', focusBrand = null, prefi
             placeholder={!d ? 'Waiting for the aggregates…' : thread.length ? 'Ask a follow-up' : brand ? `Ask about ${brand}` : 'Ask about your range'}
             className="max-h-[148px] min-h-9 min-w-0 flex-1 resize-none border-0 bg-transparent px-2 py-1.5 text-[16px] leading-6 text-ink outline-none placeholder:text-ink-2 sm:text-proof-body"
           />
-          <button type="submit" aria-label="Send question" disabled={!canSend} className="grid size-8 flex-none place-items-center rounded-ctl border-0 bg-selected text-inverse transition-[opacity,transform] active:scale-95 disabled:opacity-30">
+          <button type="submit" aria-label="Send question" disabled={!canSend} className="hit44 grid size-8 flex-none place-items-center rounded-ctl border-0 bg-selected text-inverse transition-[opacity,transform] active:scale-95 disabled:opacity-30">
             <ArrowUp size={16} strokeWidth={1.9} aria-hidden />
           </button>
         </form>

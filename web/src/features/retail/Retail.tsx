@@ -309,7 +309,7 @@ function OrgSwitcher() {
               <BrandLogo brand={org.name} src={org.logo_url} kind={org.kind} size={28} />
             </span>
             <span key={`n-${org.id}`} className="flex min-w-0 flex-col leading-[16px] animate-[proofSwap_.24s_var(--ease-standard)_both]">
-              <span className="max-w-[200px] truncate text-proof-small font-semibold text-ink">{org.name}</span>
+              <span className="max-w-[200px] truncate text-proof-small font-semibold text-ink max-sm:sr-only">{org.name}</span>
               <span className="hidden truncate text-[11px] text-ink-2 sm:block">
                 {kindWord(org)}
                 {role ? ` · ${ROLE_LABEL[role]}` : ''}

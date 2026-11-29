@@ -61,6 +61,8 @@ Geist (Google Fonts) for everything; numbers use Geist with tabular figures (`tn
 | `text-proof-small` | 13 / 18 | 400 | Secondary text, descriptions, controls |
 | `text-proof-label` | 12 / 16 | 500 | Badges, axis labels |
 
+Phones (below 640 px, `retail.css` and the kit, so every page inherits it; desktop is unchanged): labels and badges at 13 px, fields 44 px tall, every kit button reaches 44 px through `hit44`, `Segmented` wraps instead of scrolling hidden, `Select` and `SearchField` fill the toolbar row, the top bar shows the org and lens logos only (names stay for screen readers), and a `DataTable` wider than the screen scrolls in its own box with a fade on the right edge and a "Swipe for more columns" line.
+
 Spacing: page column 1200 px; 32 px between page zones, 24 px between panels, 20 px panel padding; 48 px table rows (`--proof-row`), 56 px top bar, 36 px controls; radius 6 px on controls (`rounded-ctl`), 12 px on panels (`rounded-card`). True minus sign (−) for negatives, `+6 pts` for lift.
 
 ## Do / don't

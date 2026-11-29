@@ -175,5 +175,13 @@ html[data-proof][data-theme="dark"] .proof-mono-tile {
   .proof-root select {
     font-size: 16px !important;
   }
+  /* Fields are 44 px tall (Apple's minimum tap target); buttons already reach 44 px through .hit44. */
+  .proof-root input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  .proof-root select {
+    min-height: 44px;
+  }
+  .proof-root input[type="checkbox"] { width: 20px; height: 20px; }
+  /* Labels and badges read at 13 px on a phone (12 px on larger screens). */
+  .proof-root .text-proof-label { font-size: 13px; line-height: 18px; }
 }
 .proof-root { overflow-x: clip; }
