@@ -346,6 +346,7 @@ Rules:
   would say it ("7 fewer blemishes than at your start", "your tone looks more even"), using each
   metric's when_lower / when_higher words for the direction of its delta. Never write the words
   delta, noise band, mdc, threshold, variance, standard deviation, value, reading, index, a* or ΔL*.
+  Say "check-in" (never session) for one visit's photos.
 - At most ONE number per item, and only for a real_change: the size of the change for counts
   ("7 fewer blemishes"); for every other metric say it in words, with no number ("your tone looks
   more even"). Never quote the measured value itself, how much photos usually vary, degrees,

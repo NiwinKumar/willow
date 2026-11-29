@@ -27,6 +27,9 @@ _REWRITES: list[tuple[re.Pattern[str], str]] = [
     ),
     (re.compile(r"\bsynthetic (?=cohort|people|users?|data|shoppers)", re.I), "simulated "),
     (re.compile(r"\bstarting point\b", re.I), "baseline"),
+    # "session" as a noun in user text; not ids or code (session_id, session-abc, sessionStorage)
+    (re.compile(r"(?<![\w/.:-])sessions\b(?![-_/.:]\w)", re.I), "check-ins"),
+    (re.compile(r"(?<![\w/.:-])session\b(?![-_/.:]\w)", re.I), "check-in"),
 ]
 
 

@@ -31,7 +31,7 @@ export const CANON = {
   simulated: 'simulated',
 } as const
 
-export type Banned = { pattern: RegExp; use: string }
+export type Banned = { pattern: RegExp; use: string; stringsOnly?: boolean }
 
 /** Synonyms that must not appear in user-facing strings, each with the word to use instead. */
 export const BANNED: Banned[] = [
@@ -43,6 +43,8 @@ export const BANNED: Banned[] = [
   { pattern: /\bsynthetic (?:cohort|people|persons?|users?|data|rows?|shoppers)\b|\b(?:made-up|fake) (?:people|users|data|cohort)\b|\bdemo data\b/i, use: CANON.simulated },
   { pattern: /\bstarting point\b/i, use: CANON.baseline },
   { pattern: /\bcheck-?ups?\b/i, use: CANON.checkIn },
+  // "session" as a user-facing noun: only inside string literals / JSX text (variables, types and ids are code).
+  { pattern: /\bsessions\b|(?<!\b(?:guest|workspace|voice|sign-in) )\bsession\b/i, use: CANON.checkIn, stringsOnly: true },
   { pattern: /\b(?:unproven|inconclusive)\b/i, use: 'No clear effect' },
 ]
 
@@ -55,11 +57,23 @@ export const ALLOWED_PATHS = [
   'lib/glossary.ts',
 ]
 
-/** The banned synonyms in a string: [matched text, word to use]. */
-export function bannedIn(text: string): [string, string][] {
+/** The phrases (string literals and JSX text) of one line of source: what a person could read, for `stringsOnly` terms. */
+export function literals(line: string): string {
+  const out: string[] = []
+  for (const m of line.matchAll(/'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)"|`((?:[^`\\]|\\.)*)`/g))
+    out.push((m[1] ?? m[2] ?? m[3] ?? '').replace(/\$\{[^}]*\}/g, 'x'))
+  // JSX text: between > and <, but not generics or comparisons (those hold | ; = ( )).
+  for (const m of line.matchAll(/>([^<>{}|;=()?,:][^<>{}|;=()?:]*[A-Za-z][^<>{}|;=()?:]*)</g)) out.push(m[1])
+  // only phrases (a lone word is a key, a path or an import: 'session', '/v1/sessions')
+  return out.filter((t) => /\S\s+\S/.test(t.trim())).join(' | ')
+}
+
+/** The banned synonyms in a string: [matched text, word to use]. `strings` is the readable part of a source
+ *  line (see `literals`); copy that is already plain text passes only `text`. */
+export function bannedIn(text: string, strings: string = text): [string, string][] {
   const out: [string, string][] = []
-  for (const { pattern, use } of BANNED) {
-    const m = pattern.exec(text)
+  for (const { pattern, use, stringsOnly } of BANNED) {
+    const m = pattern.exec(stringsOnly ? strings : text)
     if (m) out.push([m[0], use])
   }
   return out

@@ -37,7 +37,7 @@ import google.auth
 from google import genai
 from google.genai import types
 
-from app import advisor, armor, numbers, translate
+from app import advisor, armor, glossary, numbers, translate
 from app.settings import get_settings
 from app.store import Store
 
@@ -69,6 +69,10 @@ Always answer in the language the person is speaking.
   normal range; within_noise = within it, about the same; no_baseline = not enough yet. Say it
   in everyday words ("7 fewer blemishes than at your start"), never delta, noise band or mdc. The
   word for the spread of their own photos is "normal range", always.
+- Willow's words, always these: "check-in" for one visit's photos (never session, check-up or
+  visit); "baseline" for the first check-in later ones are compared with (never starting point);
+  "normal range" (never noise band, error bars, usual or typical variation); "simulated" for the
+  generated cohort (never synthetic, fake or made-up).
 - Cosmetic language only. Never name a skin condition or disease, never diagnose, never say acne,
   treat, cure or heal; say blemishes or breakouts. For a changing mole, bleeding, pain or a rash,
   suggest seeing a dermatologist. Never advise on a prescription medicine: say to ask a doctor or
@@ -103,7 +107,7 @@ DROPPED = (
     "last question again.)"
 )
 GOODBYE = (
-    "(Willow: this voice session ends in a few seconds. Say a short goodbye in one sentence and "
+    "(Willow: this voice chat ends in a few seconds. Say a short goodbye in one sentence and "
     "that they can start again any time.)"
 )
 
@@ -378,6 +382,7 @@ class Conversation:
             "turns": 0,
             "tool_calls": 0,
             "violations": 0,
+            "glossary": 0,  # spoken turns that used a banned synonym (counted, never cut)
             "refusals": 0,
             "duplicates": 0,
             "reconnects": 0,
@@ -571,6 +576,7 @@ class Conversation:
                 self.correcting = False
         if self.said:
             self.stats["turns"] += 1
+            self._glossary(self.said)
         self.said, self.said_lang, self.cut = "", None, False
         await self.send({"type": "turn_complete"})
 
@@ -590,6 +596,14 @@ class Conversation:
             responses.append(types.FunctionResponse(id=fc.id, name=fc.name, response=out))
         if self.session is not None and responses:
             await self.session.send_tool_response(function_responses=responses)
+
+    def _glossary(self, said: str) -> None:
+        """A banned synonym in the spoken words (e.g. "session" for check-in) is counted and
+        logged (count only, no text), not cut: wording alone is not worth interrupting speech."""
+        found = glossary.find_banned(said)
+        if found:
+            self.stats["glossary"] += 1
+            _log("glossary", count=len(found))
 
     async def _correct(self, kind: str, ended: bool) -> None:
         """A guard stopped Wisp: the browser drops what it has not played, and Wisp says a short
