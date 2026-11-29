@@ -183,15 +183,15 @@ export const VERDICT_RANK: Record<Verdict, number> = { real_change: 0, within_no
 
 export const QUALITY_COPY: Record<string, { text: string; action: string }> = {
   card_not_found: { text: "We couldn't find the colour card. Put it flat next to the skin, fully in frame.", action: 'Retake one frame' },
-  card_delta_e_high: { text: "The card colours are off. Check the lamp is the same and the card isn't in shadow or glare.", action: 'Retake the session' },
+  card_delta_e_high: { text: "The card colours are off. Check the lamp is the same and the card isn't in shadow or glare.", action: 'Retake the check-in' },
   blurry: { text: 'This one is soft. Hold still, or rest your elbows on the table.', action: 'Retake one frame' },
-  overexposed: { text: 'Too bright. Same lamp, same distance, settings locked?', action: 'Retake the session' },
-  underexposed: { text: 'Too dark. Same lamp, same distance, settings locked?', action: 'Retake the session' },
+  overexposed: { text: 'Too bright. Same lamp, same distance, settings locked?', action: 'Retake the check-in' },
+  underexposed: { text: 'Too dark. Same lamp, same distance, settings locked?', action: 'Retake the check-in' },
   pose_out_of_range: { text: 'Face a little turned. Look straight at the phone.', action: 'Retake one frame' },
   face_not_found: { text: 'No face found. Full face, hair back, phone at arm’s length.', action: 'Retake one frame' },
   occlusion_suspected: { text: 'Something is covering the skin (hair, glasses, hand).', action: 'Retake one frame' },
-  too_few_frames: { text: 'No photo passed the quality check, so nothing could be measured.', action: 'Retake the session' },
-  torch_weak: { text: 'The phone’s light did not reach the skin clearly. Move out of direct sun and try again.', action: 'Retake the session' },
+  too_few_frames: { text: 'No photo passed the quality check, so nothing could be measured.', action: 'Retake the check-in' },
+  torch_weak: { text: 'The phone’s light did not reach the skin clearly. Move out of direct sun and try again.', action: 'Retake the check-in' },
 }
 
 /** Close-ups fail differently: the face is mostly out of frame on purpose, and "covered" means too little skin. */

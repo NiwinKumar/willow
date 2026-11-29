@@ -127,7 +127,7 @@ const STEPS: Step[] = [
   },
   {
     title: 'Compare with yourself',
-    line: 'A change counts only when it beats your own noise.',
+    line: 'A change counts only when it goes beyond your normal range.',
     body: 'The spread across your baseline photos (five taken, at least three usable) is your normal range, at 95% confidence. A later reading is called a real change only when it lands outside that range, in the same kind of photo. Never against anyone else.',
     fixes: ['slow', 'photos'],
     cloud: [
@@ -148,7 +148,7 @@ const STEPS: Step[] = [
   {
     title: 'Prove it to the business',
     line: 'Outcomes, not just sales.',
-    body: 'Measured change is pooled by product, skin type and goal, across every brand on the shelf. Proof by Willow shows what works for whom, drafts claims only from measured results, and measures each campaign against a holdout. In the demo, Proof runs on a labelled synthetic cohort.',
+    body: 'Measured change is pooled by product, skin type and goal, across every brand on the shelf. Proof by Willow shows what works for whom, drafts claims only from measured results, and measures each campaign against a holdout. In the demo, Proof runs on a labelled simulated cohort.',
     fixes: ['blind'],
     cloud: [
       ['BigQuery', 'the outcome tables behind every Proof chart'],

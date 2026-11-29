@@ -132,6 +132,20 @@ def test_widget_params():
     assert ab.widget_params(w(kind="product", product_id="x"), set(), {"x"}) == {"product_id": "x"}
 
 
+def test_why_changed_widget_needs_a_reading_and_a_known_check_in():
+    w = ab.WidgetSpec
+    assert ab.widget_params(w(kind="why_changed", metric_id="blemishes"), set(), set()) == {
+        "metric_id": "blemishes",
+        "session_id": "latest",
+    }
+    assert ab.widget_params(w(kind="why_changed", metric_id="skin_age"), set(), set()) is None
+    assert ab.widget_params(w(kind="why_changed"), set(), set()) is None
+    assert (
+        ab.widget_params(w(kind="why_changed", metric_id="redness", session_id="s9"), set(), set())
+        is None
+    )
+
+
 def test_markup_strip_and_plain():
     text = "Use **[product:the-ordinary-10-niacinamide]** for ==[metric:pigment_spots]=="
     assert ab.strip(text).split() == ["Use", "for"]

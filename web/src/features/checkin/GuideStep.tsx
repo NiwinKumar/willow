@@ -71,7 +71,7 @@ export function GuideStep(props: {
       >
         <div>
           <span className="text-[14px] opacity-90">
-            {name} · {first ? (thin && baseline ? 'new baseline' : 'first session') : 'later session'}
+            {name} · {first ? (thin && baseline ? 'new baseline' : 'first check-in') : 'later check-in'}
           </span>
           <h1 id="ck-title" tabIndex={-1} className="mt-3 mb-0 text-[clamp(28px,3.4vw,44px)] sm:mt-[18px] leading-[1.05] font-light tracking-[-0.02em] outline-none">
             {sides ? `${total} photos: ${total - 2} facing the camera, then each cheek.` : first ? `${n} photos today, then 3 each time after.` : `${n} photos, the same way as your baseline.`}
@@ -149,7 +149,7 @@ export function GuideStep(props: {
 
         <div className="rounded-[36px] bg-surface/[.88] p-[clamp(20px,3vw,30px)] shadow-[0_30px_60px_-44px_rgba(0,0,0,.3)] backdrop-blur-[20px] squircle">
           <div className="flex items-baseline justify-between gap-2.5">
-            <h2 className="m-0 mb-1.5 text-[22px] font-normal">{kind === 'arm' ? 'Forearm checklist' : kind === 'close' ? 'Close-up checklist' : first ? 'First-session checklist' : 'Session checklist'}</h2>
+            <h2 className="m-0 mb-1.5 text-[22px] font-normal">{kind === 'arm' ? 'Forearm checklist' : kind === 'close' ? 'Close-up checklist' : first ? 'First check-in checklist' : 'Check-in checklist'}</h2>
             <span className="font-dot text-[22px]" aria-label={`${on} of ${items.length} ready`}>
               {on}/{items.length}
             </span>

@@ -26,9 +26,12 @@ from app.routes.routine_ai_routes import router as routine_ai_router
 from app.routes.sessions_routes import router as sessions_router
 from app.routes.shelf_routes import router as shelf_router
 from app.routes.survey_routes import router as survey_router
+from app.routes.trial_routes import router as trial_router
 from app.routes.waitlist_routes import router as waitlist_router
+from app.routes.why_routes import router as why_router
 from app.settings import get_settings
 from app.similar import router as similar_router
+from app.tasks_queue import router as tasks_router
 
 settings = get_settings()
 
@@ -135,6 +138,9 @@ app.include_router(plan_router)
 app.include_router(proof_router)
 app.include_router(similar_router)
 app.include_router(live_router)
+app.include_router(why_router)
+app.include_router(trial_router)
+app.include_router(tasks_router)
 if storage.dev_uploads_enabled():
     from app.routes.dev_routes import router as dev_router
 

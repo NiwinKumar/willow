@@ -194,7 +194,7 @@ export default function ProductTest() {
         {test ? (
           <EmptyState
             title="Photograph both arms to start"
-            body="Take the first photos of both squares together before you apply the product: they are the starting point every later check-in is compared with."
+            body="Take the first photos of both squares together before you apply the product: they are the baseline every later check-in is compared with."
             action={
               <Button variant="ink" size="lg" onClick={photograph}>
                 Photograph both arms
@@ -268,7 +268,7 @@ export default function ProductTest() {
 
   const copy = (() => {
     if (early && td) return { h: `Too early for a verdict: day ${td.day} of ${td.of}.`, b: `Willow gives a verdict after day ${VERDICT_AFTER_DAYS}, once both arms have had time to show a difference. The changes so far are shown above as values only. Keep photographing both arms together every few days.` }
-    if (isBase) return { h: 'Day 0: your starting point.', b: 'This is the treated arm’s baseline. Later check-ins of both arms are compared with their own baselines, then with each other.' }
+    if (isBase) return { h: 'Day 0: your baseline.', b: 'This is the treated arm’s baseline. Later check-ins of both arms are compared with their own baselines, then with each other.' }
     if (!res || !t) return { h: 'Not enough to compare yet.', b: `This check-in has no ${metricId === 'tone_ita' ? 'tone' : 'redness'} reading to compare.` }
     const tr = sdeg(t.delta, fm)
     const un = c ? sdeg(c.delta, fm) : '—'
@@ -278,9 +278,9 @@ export default function ProductTest() {
       case 'missing':
         return { h: 'The control arm wasn’t photographed with this check-in.', b: `The treated arm moved ${tr}. Without an untreated photo taken within 3 hours, Willow can’t separate the product from shared drift such as light or time of day. ${cBase ? 'Photograph both arms next time.' : 'Set a baseline for the untreated square first.'}` }
       case 'no_band':
-        return { h: 'These baselines have too few photos for a band.', b: `Treated moved ${tr} and untreated ${un}. A baseline with fewer than 3 usable photos has no noise band, so Willow can’t say whether either change is real. Values are shown, verdicts are withheld. Take 3 or more photos of each square for the next baseline.` }
+        return { h: 'These baselines have too few photos for a normal range.', b: `Treated moved ${tr} and untreated ${un}. A baseline with fewer than 3 usable photos has no normal range yet, so Willow can’t say whether either change is real. Values are shown, verdicts are withheld. Take 3 or more photos of each square for the next baseline.` }
       case 'treated':
-        return { h: 'The treated arm moved beyond its noise band. The control arm didn’t.', b: `Both arms were photographed together. The control moved ${un}, inside its band, so shared drift such as lighting explains little of the treated arm’s ${tr}. The ${dd} difference is larger than the combined uncertainty of ${band}, so it may be linked to the product.` }
+        return { h: 'The treated arm moved beyond its normal range. The control arm didn’t.', b: `Both arms were photographed together. The control moved ${un}, inside its normal range, so shared drift such as lighting explains little of the treated arm’s ${tr}. The ${dd} difference is larger than the combined uncertainty of ${band}, so it may be linked to the product.` }
       case 'both_more':
         return { h: 'Both arms moved, the treated arm more.', b: `Both moved outside their bands (treated ${tr}, untreated ${un}), so something besides the product, such as light, sun or temperature, moved both. The treated arm moved ${dd} more, beyond the combined uncertainty of ${band}; that extra part may be linked to the product.` }
       case 'not_attributable':

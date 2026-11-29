@@ -209,3 +209,16 @@ test('a range call names another brand only as the naming policy allows', () => 
   assert.match(delist.effect!.text, /star serum \(Brand A\)/)
   assert.doesNotMatch(delist.effect!.text, /Acme/)
 })
+
+test('watchlist cards lead and replace the same product’s Proven, not promoted card', async () => {
+  const { watchlistCards } = await import('../src/features/retail/decisions.ts')
+  const product = { id: 'p1', name: 'p1 serum', brand: 'Acme', image_url: null, category: 'serum' }
+  const composed = composeCards(base({ rows: [row('p1', 'Acme'), row('p2', 'Acme')] }))
+  assert.ok(composed.some((c) => c.key === 'proven_not_promoted--p1'))
+  const cards = watchlistCards([{ key: 'proven_no_campaign:p1', kind: 'proven_no_campaign', ref: 'p1', line: 'p1 serum is Proven and has no campaign running.', people: 80, product }], '', composed)
+  assert.equal(cards[0].kind, 'watchlist')
+  assert.equal(cards[0].trigger, 'p1 serum is Proven and has no campaign running.')
+  assert.ok(cards[0].primary.kind === 'link' && cards[0].primary.to.includes('new=p1'))
+  assert.ok(!cards.some((c) => c.key === 'proven_not_promoted--p1') && cards.some((c) => c.key === 'proven_not_promoted--p2'))
+  assert.equal(watchlistCards([], '', composed).length, composed.length)
+})

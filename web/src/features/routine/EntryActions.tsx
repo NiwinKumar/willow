@@ -1,11 +1,11 @@
-import { AlertCircle, ArrowLeftRight, FlaskConical, Info, type LucideIcon } from 'lucide-react'
+import { AlertCircle, ArrowLeftRight, FlaskConical, Info, SplitSquareHorizontal, type LucideIcon } from 'lucide-react'
 
 import { Sheet } from '../../components/ui/Sheet'
 import type { RoutineEntry } from '../../data/types'
 import { ProductImage } from './productUi'
 import { entryName, imageOf, metaLine } from './routineModel'
 
-type Action = { id: 'details' | 'test' | 'reaction' | 'swap'; label: string; hint: string; icon: LucideIcon }
+type Action = { id: 'details' | 'test' | 'trial' | 'reaction' | 'swap'; label: string; hint: string; icon: LucideIcon }
 
 /** A routine row's ⋯: the product's details, test it on the forearm, log a reaction, see a swap. */
 export function EntryActions({ entry, onClose, onPick }: { entry: RoutineEntry | null; onClose: () => void; onPick: (id: Action['id'], e: RoutineEntry) => void }) {
@@ -13,6 +13,7 @@ export function EntryActions({ entry, onClose, onPick }: { entry: RoutineEntry |
     ? [
         { id: 'details', label: 'Product details', hint: 'Ingredients, how often, your readings', icon: Info },
         { id: 'test', label: 'Test this product', hint: 'On one forearm square, against an untouched one', icon: FlaskConical },
+        ...(entry.product_id ? [{ id: 'trial' as const, label: 'Test it: split-face trial', hint: 'On one side of your face, the other side as the comparison', icon: SplitSquareHorizontal }] : []),
         { id: 'reaction', label: 'I had a reaction', hint: 'What to do now, from fixed rules', icon: AlertCircle },
         ...(entry.product_id ? [{ id: 'swap' as const, label: 'See a swap', hint: 'Same active at a similar strength', icon: ArrowLeftRight }] : []),
       ]

@@ -43,6 +43,7 @@ export const SECTIONS: { id: SectionId; label: string; path: string; question: s
 /** Reachable from the "Advanced" menu (and from the pages that link to them); not in the main nav. */
 export const ADVANCED: { id: SectionId; label: string; path: string; question: string; decision: string }[] = [
   { id: 'explore', label: 'Explore', path: 'explore', question: 'Ask your own question of the outcomes.', decision: 'Build your own cut of the product outcomes: measure, group and filter, then export.' },
+  { id: 'discover', label: 'Discover', path: 'discover', question: 'Who does a product work more or less for?', decision: 'Gemini proposes segment findings from half the customers; only the ones confirmed on the other half are shown.' },
   { id: 'compare', label: 'Compare', path: 'compare', question: 'How do two or three products differ?', decision: 'Put two or three products side by side on the same measures.' },
   { id: 'worth', label: 'What Proof is worth', path: 'worth', question: 'What could promoting Proven products be worth to you?', decision: 'Test the case for a campaign with your own numbers; every assumption is yours to edit.' },
   { id: 'board', label: 'Overview board', path: 'board', question: 'The whole range on one screen.', decision: 'The range on one screen: the strongest proof, the market curve, goals and brands.' },

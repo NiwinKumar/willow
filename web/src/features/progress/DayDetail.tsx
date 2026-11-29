@@ -205,7 +205,7 @@ export function DayDetail({ day, byDay, entries }: { day: string; byDay: Map<str
     ? [
         ...(['improved', 'otherWay', 'shifted'] as const).filter((w) => ways[w] && oneWayCount > 1).map((w) => ({ g: 'changed' as const, way: w, t: `${ways[w]} ${CHANGE_WORDS[w].label.toLowerCase()}` })),
         ...(['normal', 'notEnough', 'notCompared'] as const).filter((k) => kinds[k]).map((k) => ({ g: k, t: `${kinds[k]} ${VERDICT_WORDS[k].label.toLowerCase()}` })),
-        ...baselines.map((s) => ({ g: 'baseline' as const, t: `${placeOf(s)}: your starting point` })),
+        ...baselines.map((s) => ({ g: 'baseline' as const, t: `${placeOf(s)}: your baseline` })),
       ]
     : baselines.length
       ? baselines.every((s) => s.sample_id)
@@ -215,7 +215,7 @@ export function DayDetail({ day, byDay, entries }: { day: string; byDay: Map<str
             { g: null, t: 'The second sample is compared with this one' },
           ]
         : [
-            { g: 'baseline', t: multi && baselines.length < shown.length ? `${baselines.map(placeOf).join(', ')}: your starting point` : 'Your starting point' },
+            { g: 'baseline', t: multi && baselines.length < shown.length ? `${baselines.map(placeOf).join(', ')}: your baseline` : 'Your baseline' },
             { g: null, t: 'Later days compare with this one' },
           ]
       : states.every((x) => x.st === 'rejected')

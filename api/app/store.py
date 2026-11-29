@@ -42,6 +42,9 @@ class Store(Protocol):
     def product_test_get(self, uid: str, test_id: str) -> Doc | None: ...
     def product_test_set(self, uid: str, test_id: str, doc: Doc) -> None: ...
     def product_test_delete(self, uid: str, test_id: str) -> None: ...
+    def trials_list(self, uid: str) -> list[tuple[str, Doc]]: ...
+    def trial_get(self, uid: str, trial_id: str) -> Doc | None: ...
+    def trial_set(self, uid: str, trial_id: str, doc: Doc) -> None: ...
     def push_list(self, uid: str) -> list[tuple[str, Doc]]: ...
     def push_set(self, uid: str, sub_id: str, doc: Doc) -> None: ...
     def push_delete(self, uid: str, sub_id: str) -> None: ...
@@ -304,6 +307,18 @@ class FirestoreStore:
 
     def product_test_delete(self, uid: str, test_id: str) -> None:
         self._db().document(f"users/{uid}/product_tests/{test_id}").delete()
+
+    # split-face trials (app/trial.py): users/{uid}/trials/{trial_id}
+    def trials_list(self, uid: str) -> list[tuple[str, Doc]]:
+        snaps = self._db().collection(f"users/{uid}/trials").stream()
+        return [(s.id, s.to_dict()) for s in snaps]
+
+    def trial_get(self, uid: str, trial_id: str) -> Doc | None:
+        snap = self._db().document(f"users/{uid}/trials/{trial_id}").get()
+        return snap.to_dict() if snap.exists else None
+
+    def trial_set(self, uid: str, trial_id: str, doc: Doc) -> None:
+        self._db().document(f"users/{uid}/trials/{trial_id}").set(doc)
 
     def push_list(self, uid: str) -> list[tuple[str, Doc]]:
         return [(s.id, s.to_dict()) for s in self._db().collection(f"users/{uid}/push").stream()]
@@ -674,6 +689,7 @@ class MemoryStore:
         self.usage: dict[tuple[str, str, str], int] = {}
         self.users: dict[str, Doc] = {}
         self.product_tests: dict[tuple[str, str], Doc] = {}
+        self.trials: dict[tuple[str, str], Doc] = {}
         self.push: dict[tuple[str, str], Doc] = {}
         self.reminders_sent: dict[tuple[str, str], Doc] = {}
         self.advisor: dict[tuple[str, str], Doc] = {}
@@ -798,6 +814,8 @@ class MemoryStore:
                 wish["count"] = len(wish["requesters"])
         for key in [k for k in self.product_tests if k[0] == uid]:
             del self.product_tests[key]
+        for key in [k for k in self.trials if k[0] == uid]:
+            del self.trials[key]
         self.advisor_clear(uid)
 
     def product_tests_list(self, uid: str) -> list[tuple[str, Doc]]:
@@ -812,6 +830,16 @@ class MemoryStore:
 
     def product_test_delete(self, uid: str, test_id: str) -> None:
         self.product_tests.pop((uid, test_id), None)
+
+    def trials_list(self, uid: str) -> list[tuple[str, Doc]]:
+        return [(t, copy.deepcopy(d)) for (u, t), d in self.trials.items() if u == uid]
+
+    def trial_get(self, uid: str, trial_id: str) -> Doc | None:
+        doc = self.trials.get((uid, trial_id))
+        return copy.deepcopy(doc) if doc is not None else None
+
+    def trial_set(self, uid: str, trial_id: str, doc: Doc) -> None:
+        self.trials[(uid, trial_id)] = copy.deepcopy(doc)
 
     def push_list(self, uid: str) -> list[tuple[str, Doc]]:
         return [(sid, copy.deepcopy(d)) for (u, sid), d in self.push.items() if u == uid]

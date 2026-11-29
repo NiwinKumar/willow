@@ -11,9 +11,9 @@ import time
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
-from app import gemini, numbers
+from app import gemini, glossary, numbers
 
 log = logging.getLogger("willow.explain")
 
@@ -346,6 +346,7 @@ Rules:
   would say it ("7 fewer blemishes than at your start", "your tone looks more even"), using each
   metric's when_lower / when_higher words for the direction of its delta. Never write the words
   delta, noise band, mdc, threshold, variance, standard deviation, value, reading, index, a* or ΔL*.
+  Say "check-in" (never session) for one visit's photos.
 - At most ONE number per item, and only for a real_change: the size of the change for counts
   ("7 fewer blemishes"); for every other metric say it in words, with no number ("your tone looks
   more even"). Never quote the measured value itself, how much photos usually vary, degrees,
@@ -399,6 +400,15 @@ class _Explanation(BaseModel):
     items: list[_Item] = Field(max_length=11)
     next_steps: list[str] = Field(default_factory=list, max_length=3)
     disclaimer: str = Field(max_length=120)
+
+    @model_validator(mode="after")
+    def _house_words(self) -> "_Explanation":
+        """One vocabulary (glossary.py): a synonym the model wrote is rewritten to Willow's word."""
+        self.headline = glossary.normalise(self.headline)
+        self.next_steps = [glossary.normalise(t) for t in self.next_steps]
+        for item in self.items:
+            item.summary = glossary.normalise(item.summary)
+        return self
 
 
 # How the app displays each unit (web/src/lib/metrics.ts UNIT_LABEL): Gemini quotes these.

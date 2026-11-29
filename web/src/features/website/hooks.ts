@@ -9,7 +9,7 @@ import { SITE_LABEL } from '../../lib/metrics'
 import { useAuth } from '../../lib/useAuth'
 import { destinationAfterSignIn } from './entry'
 
-const GOOGLE_FAILED = 'Google sign-in didn’t finish. Try again, or continue as a guest. Guest sessions stay on this browser.'
+const GOOGLE_FAILED = 'Google sign-in didn’t finish. Try again, or continue as a guest. Guest check-ins stay on this browser.'
 
 /** Google and guest buttons: pending state, one error slot, then on to consent or straight in (see entry.ts). */
 export function useEntryActions(next: string | null = null) {
@@ -67,7 +67,7 @@ export function useJourney(): Journey {
 
 /** Why the journey can't be opened, in the words the landing and the judge tour share. */
 export function journeyUnavailableLine(j: Extract<Journey, { state: 'unavailable' }>): string {
-  return j.reason === 'empty' ? 'Not available right now: the demo journey has no measured sessions yet.' : 'Not available right now: the journey could not be read. Try again in a moment.'
+  return j.reason === 'empty' ? 'Not available right now: the demo journey has no measured check-ins yet.' : 'Not available right now: the journey could not be read. Try again in a moment.'
 }
 
 /**
