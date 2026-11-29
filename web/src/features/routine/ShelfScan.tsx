@@ -6,6 +6,7 @@ import { AITag } from '../../components/willow/AITag'
 import { useRoutine, useRoutineCheck } from '../../data/hooks'
 import { ApiError, api, localDay, type ShelfItem, type ShelfScanResponse } from '../../lib/api'
 import { categoryLabel } from '../../lib/catalog'
+import { FACE_MESSAGE, photoShowsPerson } from '../../lib/faceCheck'
 import { packImage } from '../../lib/image'
 import { sampleShelfFile } from '../../lib/sampleShelf'
 import { useAuth } from '../../lib/useAuth'
@@ -35,6 +36,10 @@ export function ShelfScan({ onDone }: { onDone: () => void }) {
   const choose = async (file: File | undefined) => {
     if (!file) return
     setError(null)
+    if (await photoShowsPerson(file)) {
+      setError(FACE_MESSAGE)
+      return
+    }
     let img
     try {
       img = await packImage(file)
