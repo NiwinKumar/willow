@@ -7,15 +7,13 @@ import { defaults, measuredLift, outcome } from '../src/features/retail/worth.ts
 
 const camp = (n: number, lift: number, lo: number, hi: number) => ({ stats: { incrementality: { exposed: { n, added: 0, rate: 0 }, holdout: { n: 10, added: 0, rate: 0 }, lift, lift_lo: lo, lift_hi: hi } } }) as unknown as Campaign
 
-test('the model multiplies the funnel and the returns saving only counts a difference between the two rates', () => {
-  const i = { shoppers: 10_000, reached: 0.2, lift: 0.05, buys: 0.5, aov: 400, returnsUnproven: 0.1, returnsProven: 0.1 }
-  const o = outcome(i)
+test('the model multiplies the funnel; sales only, no returns term', () => {
+  const o = outcome({ shoppers: 10_000, reached: 0.2, lift: 0.05, buys: 0.5, aov: 400 })
   assert.equal(o.adopters, 100)
   assert.equal(o.purchases, 50)
   assert.equal(o.sales, 20_000)
-  assert.equal(o.returnsAvoided, 0) // Proof has not measured fewer returns: no difference, no saving
-  assert.equal(outcome({ ...i, returnsProven: 0.05 }).returnsAvoided, 50 * 0.05 * 400)
   assert.equal(o.yearly, o.monthly * 12)
+  assert.equal('returnsAvoided' in o, false)
 })
 
 test('the lift is the campaigns’ own, weighted by who was exposed, and zero (never invented) without one', () => {
