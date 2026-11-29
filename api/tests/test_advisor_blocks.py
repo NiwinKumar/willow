@@ -32,9 +32,13 @@ def test_structured_answer_is_returned_answer_first(client, fake, monkeypatch):
         },
     )
     kinds = [b["type"] for b in body["blocks"]]
-    assert kinds == ["answer", "note", "bullets", "widget", "widget"]
-    assert body["blocks"][3]["widget"] == {"kind": "product", "params": {"product_id": "p1"}}
-    assert body["blocks"][4]["widget"] == {
+    # the second block is code's: what the routine already has for the goal searched for
+    assert kinds == ["answer", "note", "note", "bullets", "widget", "widget"]
+    assert body["blocks"][1]["text"].startswith(
+        "**Nothing in your routine is for dark spots yet.**"
+    )
+    assert body["blocks"][4]["widget"] == {"kind": "product", "params": {"product_id": "p1"}}
+    assert body["blocks"][5]["widget"] == {
         "kind": "metric_trend",
         "params": {"metric_id": "redness"},
     }

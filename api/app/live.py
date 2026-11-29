@@ -37,7 +37,7 @@ import google.auth
 from google import genai
 from google.genai import types
 
-from app import advisor, armor, glossary, numbers, translate
+from app import advisor, armor, glossary, numbers, reactions, translate
 from app.settings import get_settings
 from app.store import Store
 
@@ -54,7 +54,8 @@ RECONNECTS = 2  # Vertex closes busy Live sessions with 1011 "Resource exhausted
 REOPEN_WAIT_S = 0.8  # a fresh session after a refusal gets one more try after this
 SCREEN_WAIT_S = armor.TIMEOUT_S + 1.0
 
-INSTRUCTIONS = """You are Wisp, Willow's skincare assistant, talking with one person by voice.
+INSTRUCTIONS = (
+    """You are Wisp, Willow's skincare assistant, talking with one person by voice.
 Speak naturally and briefly: one to three short sentences, then stop and let them talk.
 Always answer in the language the person is speaking.
 - Facts come only from your tools. For anything about their readings, results, check-ins or how
@@ -80,8 +81,13 @@ Always answer in the language the person is speaking.
 - Recommend only products a tool returned, and only those Willow may suggest (check status not
   avoid). Never call a product safe; say "no flags for your profile". One currency, as the tool
   gives it; never convert. Cohort outcome rates are from Willow's simulated cohort: say so.
-- A product that stings, burns or reddens the skin: say to stop using it and rinse with water.
+"""
+    + reactions.WISP_RULE
+    + """
+- When you suggest a product for a goal, say first what already_in_routine and reading_for_goal
+  show, and never offer something they use as new.
 - If you are told the person's last words were screened out, say only the line you are given."""
+)
 
 GREETING = (
     "(Willow: the person just opened voice mode. Greet them in one short sentence in {language}: "

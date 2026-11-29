@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import type { RoutineEntry, Session } from '../src/data/types.ts'
-import { changeLine, dueFor, nextDue, notedAt, reviewWindow, seriesFor, seriesForAim, sharing, type Window } from '../src/features/routine/review.ts'
+import { changeLine, dueFor, needsAim, nextDue, notedAt, reviewWindow, seriesFor, seriesForAim, sharing, type Window } from '../src/features/routine/review.ts'
 
 const TODAY = '2026-11-29'
 const entry = (id: string, started_at: string, extra: Partial<RoutineEntry> = {}): RoutineEntry => ({
@@ -131,4 +131,11 @@ test('products used for the same reason are named, stopped ones are not', () => 
   const a = entry('a', '2026-10-01')
   const others = [entry('b', '2026-10-01'), entry('c', '2026-10-01', { aims: [], concerns: ['acne_blemishes'] }), entry('d', '2026-10-01', { aims: ['dullness'] }), entry('e', '2026-10-01', { ended_at: '2026-11-01' }), entry('f', '2026-10-01', { aims: [], concerns: ['acne_blemishes'], category: 'cleanser' })]
   assert.deepEqual(sharing([a, ...others], a, 'acne_blemishes').map((x) => x.id), ['b', 'c'])
+})
+
+test('adding a product needs its reason, except a cleanser or sunscreen', () => {
+  assert.equal(needsAim('serum'), true)
+  assert.equal(needsAim('device'), true)
+  assert.equal(needsAim('cleanser'), false)
+  assert.equal(needsAim('sunscreen'), false)
 })

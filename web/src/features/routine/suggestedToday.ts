@@ -1,23 +1,15 @@
-import type { RoutineEntry, Session } from '../../data/types'
-import { outcomeFor } from '../../lib/outcome'
+import type { RoutineEntry } from '../../data/types'
 import type { Finding } from './routineModel'
 import { alternatesWith, restsOn } from './schedule'
 
-/** What "Suggested today" would show; Routine uses it to decide whether the card exists (and what sits in its place). */
-export function suggestionsOf(findings: Finding[], entries: RoutineEntry[], sessions: Session[], usedLastNight: (id: string) => boolean) {
+/**
+ * What "Routine tips" would show: only things to do. A reading that moved is not one (it is on Progress, "Is it
+ * working?" and the product's review). Routine uses `any` to decide whether the card exists.
+ */
+export function suggestionsOf(findings: Finding[], entries: RoutineEntry[], usedLastNight: (id: string) => boolean) {
   const tonight = tonightOf(findings, entries, usedLastNight)
   const gaps = findings.filter((f) => f.kind === 'Gap').slice(0, tonight ? 1 : 2)
-  const changes = entries
-    .map((e) => ({ e, o: outcomeFor(e, sessions) }))
-    .flatMap(({ e, o }) => {
-      if (o.kind !== 'real') return []
-      // The session the outcome judged (not simply the newest photo, which may be within range again).
-      const latest = o.session
-      const m = latest.result?.metrics.find((x) => x.id === o.metric)
-      return m && m.delta !== null ? [{ e, o, latest, m }] : []
-    })
-    .slice(0, 3 - gaps.length - (tonight ? 1 : 0))
-  return { tonight, gaps, changes, any: gaps.length + changes.length > 0 || Boolean(tonight) }
+  return { tonight, gaps, any: gaps.length > 0 || Boolean(tonight) }
 }
 
 /**

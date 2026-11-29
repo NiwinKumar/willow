@@ -32,7 +32,7 @@ import { TestSheet, TestThisButton, type TestTarget } from './TestSheet'
 import { AimPicker, LevelPicker } from './AimPicker'
 import { OftenPicker } from './OftenPicker'
 import { daysBetween } from './feel'
-import { START_RECALL_DAYS, UNMEASURED } from './review'
+import { START_RECALL_DAYS, UNMEASURED, needsAim } from './review'
 
 /** What the confirm step saves: always a catalog product (found by search, or matched from a pack photo). */
 type Draft = { product: Product; source: 'catalog' | 'label_scan' }
@@ -83,7 +83,7 @@ function AddFlow({ preset, inRoutine, firstOwn, onClose, step, setStep }: { pres
   const [startedAt, setStartedAt] = useState(localDay)
   // which days they use it: asked, never assumed (the routine check goes by it)
   const [often, setOften] = useState<RoutineSchedule | null>(null)
-  // why they use it, and how a goal Willow can't measure feels at the start (both optional)
+  // why they use it (needed, except for a cleanser or sunscreen), and how a goal Willow can't measure feels at the start
   const [aims, setAims] = useState<string[]>([])
   const [level, setLevel] = useState<number | null>(null)
   const [saving, setSaving] = useState(false)
@@ -102,7 +102,7 @@ function AddFlow({ preset, inRoutine, firstOwn, onClose, step, setStep }: { pres
   }
 
   const save = async () => {
-    if (!draft || !often) return
+    if (!draft || !often || (needsAim(draft.product.category) && !aims.length)) return
     setSaving(true)
     setSaveError(null)
     try {
@@ -577,6 +577,9 @@ function Confirm({ draft, when, setWhen, often, setOften, startedAt, setStartedA
   const checks = useChecks(carried ? [] : [p.product_id])
   const check = carried ?? checks.checks[p.product_id]
   const warning = notAdvisedLine(check)
+  // what is still to be answered before it can be saved
+  const aimNeeded = needsAim(p.category)
+  const missing = [often ? null : 'how often you use it', aimNeeded && !aims.length ? 'what it’s for' : null].filter(Boolean)
 
   // Order follows the job: which product (with its key actives), any warning, then the answers this step
   // asks for (when, how often, since when) and Save. The full ingredient list is reference, so it folds away under Save.
@@ -631,7 +634,7 @@ function Confirm({ draft, when, setWhen, often, setOften, startedAt, setStartedA
 
       <OftenPicker value={often} onChange={setOften} night={when === 'pm'} startedAt={startedAt} />
 
-      <AimPicker suggested={p.concerns} value={aims} onChange={setAims} />
+      <AimPicker suggested={p.concerns} value={aims} onChange={setAims} hint={aimNeeded ? 'Pick 1 or 2.' : 'Optional, up to 2.'} />
       {aims.some((a) => UNMEASURED.includes(a)) && recent(startedAt) ? <LevelPicker label="How dry does your skin feel now?" value={level} onChange={setLevel} /> : null}
 
       {saveError ? (
@@ -639,8 +642,8 @@ function Confirm({ draft, when, setWhen, often, setOften, startedAt, setStartedA
           {saveError}
         </p>
       ) : null}
-      {often ? null : <span className="-mb-2 text-[13px] text-ink-2">Pick how often you use it to save. Willow only flags products you use together.</span>}
-      <button type="button" onClick={onSave} disabled={saving || !often} aria-busy={saving} className="min-h-[54px] rounded-[24px] bg-selected text-[16px] text-inverse transition-[scale,opacity] duration-200 ease-standard active:scale-[.985] disabled:opacity-70">
+      {missing.length ? <span className="-mb-2 text-[13px] text-ink-2">To save, pick {missing.join(' and ')}.</span> : null}
+      <button type="button" onClick={onSave} disabled={saving || missing.length > 0} aria-busy={saving} className="min-h-[54px] rounded-[24px] bg-selected text-[16px] text-inverse transition-[scale,opacity] duration-200 ease-standard active:scale-[.985] disabled:opacity-70">
         {saving ? 'Saving…' : 'Save to routine'}
       </button>
 

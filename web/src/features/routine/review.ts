@@ -31,6 +31,8 @@ export const WORKED = [
 
 /** Cleansers and sunscreens have no reason to ask about: they are the base of a routine. */
 const NEVER_ASKED = ['cleanser', 'sunscreen']
+/** Whether adding this product needs the reason it is used for: every product but those. */
+export const needsAim = (category: string) => !NEVER_ASKED.includes(category)
 /** A start level is only asked about a product that began about now: later, nobody remembers it well. */
 export const START_RECALL_DAYS = 7
 

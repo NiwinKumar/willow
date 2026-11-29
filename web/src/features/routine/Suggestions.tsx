@@ -1,38 +1,26 @@
 import { useState } from 'react'
 
-import type { RoutineEntry, Session } from '../../data/types'
-import { fmtDate } from '../../lib/format'
-import { METRIC_META, fmtSigned, unitOf } from '../../lib/metrics'
+import type { RoutineEntry } from '../../data/types'
 import { ProductImage } from './productUi'
 import { compactName, imageOf, type Finding } from './routineModel'
 import { suggestionsOf } from './suggestedToday'
-import { useChecks } from '../../lib/safety'
-import { ProductChecked, type ChecksMap } from './checked'
-import { MetricPeek, type Peek } from '../progress/MetricPeek'
 
 /**
- * "Suggested today" as a row of small tiles, built only from what the api answered: tonight's alternating pair
+ * "Routine tips" as a row of small tiles, built only from what the api answered: tonight's alternating pair
  * ("Tonight", from the schedules) or a conflict the check says to alternate ("Alternate nights" sets both
- * schedules), a gap from the routine check ("Missing in the morning") and a product whose start was followed by a
- * real change ("◆"). Nothing to suggest: the section is not shown.
+ * schedules), and a gap from the routine check ("Missing in the morning"). Nothing to do: the card is not shown.
  */
-export function Suggestions({ findings, entries, sessions, usedLastNight, onFind, onAlternate, rowChecks }: {
+export function Suggestions({ findings, entries, usedLastNight, onFind, onAlternate }: {
   findings: Finding[]
-  /** The routine rows' checks with flagged pairings folded in (lib/pairing.ts), so a card never says "No flags" when the row says "Check this". */
-  rowChecks?: ChecksMap
   entries: RoutineEntry[]
-  sessions: Session[]
   /** Ticked as used yesterday evening (decides which of a new pair goes tonight). */
   usedLastNight: (id: string) => boolean
   onFind: (f: Finding) => void
   onAlternate: (tonight: RoutineEntry, rests: RoutineEntry) => Promise<void>
 }) {
   const [busy, setBusy] = useState(false)
-  // The reading opens here, over Routine: no trip to the check-in page and back.
-  const [peek, setPeek] = useState<Peek>(null)
-  const { tonight, gaps, changes } = suggestionsOf(findings, entries, sessions, usedLastNight)
-  const checks = useChecks(changes.map((c) => c.e.product_id).filter((x): x is string => Boolean(x)))
-  if (gaps.length + changes.length === 0 && !tonight) return null
+  const { tonight, gaps, any } = suggestionsOf(findings, entries, usedLastNight)
+  if (!any) return null
 
   const alternate = async (on: RoutineEntry, off: RoutineEntry) => {
     setBusy(true)
@@ -49,7 +37,7 @@ export function Suggestions({ findings, entries, sessions, usedLastNight, onFind
   return (
     <section aria-labelledby="suggested-h" className="card flex flex-col gap-1 p-4">
       <h2 id="suggested-h" className="pb-2 text-[18px] font-normal tracking-[-0.01em]">
-        Suggested today
+        Routine tips
       </h2>
       <ul className="flex flex-col">
         {tonight ? (
@@ -94,26 +82,7 @@ export function Suggestions({ findings, entries, sessions, usedLastNight, onFind
             </li>
           )
         })}
-        {changes.map(({ e, o, latest, m }) => (
-          <li key={e.id} className={row}>
-            <ProductImage product={imageOf(e)} size={36} />
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className={tag}>
-                ◆ Changed · {METRIC_META[o.metric].label} {fmtSigned(m.delta, m)}
-                {unitOf(m) ? ` ${unitOf(m)}` : ''}
-              </span>
-              <span className={title} title={`It moved beyond your normal range since you started it on ${fmtDate(e.started_at)}. Timing is an association, not proof.`}>
-                {METRIC_META[o.metric].label} changed after you started {compactName(e)}.
-              </span>
-              {e.product_id ? <ProductChecked check={rowChecks?.[e.product_id] ?? checks.checks[e.product_id]} /> : null}
-            </div>
-            <button type="button" onClick={() => setPeek({ sessionId: latest.id, metricId: o.metric })} aria-haspopup="dialog" className={`${act} shadow-[inset_0_0_0_1px_var(--line-strong)] hover:bg-ink/5`}>
-              See reading
-            </button>
-          </li>
-        ))}
       </ul>
-      <MetricPeek peek={peek} onClose={() => setPeek(null)} />
     </section>
   )
 }

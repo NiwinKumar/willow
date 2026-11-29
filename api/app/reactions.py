@@ -6,8 +6,9 @@ is not mild puts the product on the person's avoid list (profile.safety.avoid_pr
 check and plan leaves it out from then on. Reactions are stored on the user doc, last 50 kept.
 """
 
+import re
 import secrets
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -65,6 +66,55 @@ OUTCOMES: dict[str, dict[str, Any]] = {
         ],
     },
 }
+
+
+_MILD, _STOP, _URGENT = (OUTCOMES[k]["title"] for k in ("mild", "stop", "urgent"))
+
+# Wisp, typed and spoken, gives the same advice as the reaction form (level_of): one rule, one
+# set of words. The days are written in words so its number check has nothing to refuse.
+WISP_RULE = f"""- A product that bothers their skin: give Willow's fixed advice in these words
+  and no other advice on using it (never say how many times a week or which nights, and never
+  dilute it or mix it into something else).
+  Dryness, or stinging that is mild and newer than three days: "{_MILD}"
+  Redness, itch or stinging that is strong or has lasted three days or more: "{_STOP}"
+  Swelling, blisters, hives, a reaction near the eyes or lips, or trouble breathing: "{_URGENT}"
+  When you can't tell how strong stinging is or how long it has lasted, give the first two with
+  their conditions. They can log it with the product's reaction button. reaction_advice on a
+  routine product is this rule applied to what they reported: use it when asked about that
+  product, including whether to use it more or less often."""
+# a schedule of the model's own beside that advice ("once a week", "every third night")
+OWN_SCHEDULE = re.compile(
+    r"\b(?:once|twice|(?:one|two|three|four|five)(?:\s+(?:time|night|day|evening)s?)?)"
+    r"\s+(?:a|per|each|every)\s+week\b|\bevery\s+(?:other|second|third)\s+(?:day|night|evening)\b",
+    re.I,
+)
+ADVICE_DAYS = 30  # a logged reaction shapes Wisp's advice this long
+
+
+def advice_for(feels: list[str], logged: str | None) -> str | None:
+    """The fixed advice for a routine product: from a logged reaction's level, else from the
+    person's own "how it feels" tags (feel.py), which say nothing about strength or time."""
+    if logged:
+        return OUTCOMES[logged]["title"]
+    if "stings" in feels:
+        return (
+            f"{_MILD} If it is strong, has lasted three days or more, or comes with redness or "
+            f"itch: {_STOP}"
+        )
+    return _MILD if "drying" in feels else None
+
+
+def logged_level(doc: dict[str, Any], entry_id: str, product_id: str | None) -> str | None:
+    """The level of the latest reaction logged for this product in the last ADVICE_DAYS."""
+    since = datetime.now(UTC) - timedelta(days=ADVICE_DAYS)
+    for r in reversed(doc.get("reactions") or []):
+        same = r.get("entry_id") == entry_id or (product_id and r.get("product_id") == product_id)
+        at = r.get("created_at")
+        if isinstance(at, str):
+            at = datetime.fromisoformat(at.replace("Z", "+00:00"))
+        if same and at and at >= since:
+            return r.get("level")
+    return None
 
 
 class ReactionIn(BaseModel):

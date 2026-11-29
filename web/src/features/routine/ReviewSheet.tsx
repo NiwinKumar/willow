@@ -128,6 +128,8 @@ function Review({ entry, entries, onClose, onSwap }: Omit<Props, 'entry'> & { en
 
       {editing ? (
         <section className="card flex flex-col gap-3 p-4">
+          {/* products added before the reason was asked, or basics where it is optional: say why it is asked here */}
+          {aims.length ? null : <p className="m-0 text-[13.5px] leading-[1.5] text-ink-2">No reason is saved for this product yet. Pick it once and Willow remembers it.</p>}
           <AimPicker suggested={entry.concerns} value={picked} onChange={setPicked} />
           <button type="button" disabled={!picked.length || saving} onClick={() => void saveAims()} className={`${choice} self-start bg-selected text-inverse`}>
             Save
