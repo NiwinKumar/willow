@@ -20,3 +20,7 @@ REMINDERS_AUDIENCE: "https://willow-api-hrlt7lqdwa-uc.a.run.app/v1/internal/remi
 
 # Model Armor (api/app/armor.py): built and tested, switched OFF on Nov 29 (Niwin: too strict for the demo).
 # The template wisp-input and sa-api's roles/modelarmor.user stay in place; set MODEL_ARMOR_TEMPLATE: "wisp-input" to turn it on.
+
+# The engine queue (api/app/engine_gate.py, infra/README.md "Scale"): on in production since Nov 29.
+ENGINE_SLOTS: "3"
+API_THREADS: "100"

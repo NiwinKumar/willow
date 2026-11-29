@@ -75,7 +75,9 @@ Timeouts: the api waits up to 280 s (the engine's Cloud Run timeout is 300 s). T
 - `site`: one of `face_full`, `cheek_macro`, `left_cheek_macro`, `right_cheek_macro`, `forehead_macro`, `chin_macro`, `nose_macro`, `forearm_treated`, `forearm_control`. The place close-ups (Oct 18) cut their region from the face landmarks when a face is in view (left and right are the person's own); `calibrated_raw` is for close-ups and forearms only (the api refuses a RAW `face_full` session).
 - `capture_mode`: `calibrated_raw` (DNG + color card) or `uncalibrated` (browser JPEG/HEIC, no card).
 - `frames`: 1-5. The baseline session uses 5 frames (repositioned between shots) so the engine can measure noise.
-- `baseline`: optional map of metric_id -> stored baseline. If absent, verdicts are `no_baseline`.
+- `baseline`: optional map of metric_id -> stored baseline. If absent, verdicts are `no_baseline`. Each entry may carry `within_session_sd` (Nov 29, engine 0.5.0, optional): the baseline's own photo-to-photo SD, so the engine can rebuild its band with the smaller sclera floor (below). The api sends it when the baseline stored it (baselines built from 0.5.0 results).
+- `baseline_reference` (Nov 29, engine 0.5.0, optional, `face_full`): `{"sclera_l_star": 64.2, "session_id": "s_baseline"}`, the brightness of the white of the eye that the baseline's skin tone and glow are expressed in (its result's `light_reference.reference_l_star`, stored on the baseline as `sclera_l_star`). With it, a later face check-in whose own photos show a readable sclera reads skin tone (ITA) and glow in the baseline's brightness and judges them against `max(the baseline's own band, SCLERA_LIGHT_FLOOR)` instead of the room floor (`docs/METRICS.md` step 9). Absent or null (no readable sclera in the baseline): today's behaviour. Colour readings (redness, evenness, under-eye) and shine are never adjusted.
+- `options.light` (Nov 29, optional, default `room`): `torch` when a close-up was taken with the phone's LED on (lit close-ups, behind the api's `TORCH_CLOSEUP` flag). The engine then gives the close-up's colour bands the smaller interim torch floor (`CLOSEUP_TORCH_FLOOR`, a third of `CLOSEUP_LIGHT_FLOOR`) instead of the room floor; values never change. The api sends it only for torch sessions, so room requests are unchanged.
 
 ### 2.2 AnalysisResult (top level)
 | Field | Type | Notes |
@@ -92,6 +94,7 @@ Timeouts: the api waits up to 280 s (the engine's Cloud Run timeout is 300 s). T
 | `image_size` | `{width, height}` | of the aligned reference frame |
 | `timings_ms` | object | per stage |
 | `warnings` | array of string | human-readable, non-fatal |
+| `light_reference` | object, optional (`face_full`, engine 0.5.0) | `{sclera_l_star, sclera_frames, frames, adjusted, reference_l_star, brightness_ratio, unadjusted?}`: this session's sclera L* (median of its front photos with open, readable eyes; null under half of them), how many photos had one, whether skin tone and glow were read in the baseline's brightness (`adjusted`), the sclera L* those two readings are expressed in (`reference_l_star`: the baseline's when adjusted, else its own; the api stores it on a baseline), the linear brightness ratio applied, the two session means as taken (`unadjusted.tone_ita`, `unadjusted.glow`), and the band each adjusted verdict was judged with (`bands.tone_ita`, `bands.glow`: the baseline's own band with the sclera floor; quote it, not the baseline's stored `mdc95`, for those two readings) |
 
 Overlays (engine 0.3.4+, proposal in `docs/CONTRACT_CHANGES.md` 2026-10-15): with `options.compute_overlays` (default true) and an `output_prefix`, `face_full` and `cheek_macro` results list `{"metric_id": "redness", "uri": "{output_prefix}overlays/redness.png"}`. The PNG is RGBA at exactly the pixel size and orientation of `{output_prefix}preview.jpg` (the same reference photo, shrunk by the same whole factor), so the web lays it over the preview with no scaling maths. It shows where on the skin that photo measures (face, since Nov 28: the front photo's forehead, nose, around the mouth and chin, and the cheeks and jaw too when no side photos took them; a side photo its cheek, jaw and side of the chin; cheek close-up: its skin) the camera sees more red than this person's own nearby skin (face: the skin within about 25 mm; cheek close-up: its median) in that photo: transparent outside that skin and at or below the median, then a rose-to-deep-red ramp with rising opacity up to the skin's 98th percentile (at least 4 a* units above the median). Descriptive and cosmetic: no shared scale between people, no number, no diagnosis; it moves no metric. Absent when no photo passed, or with no `output_prefix`. `nose_macro` and forearm sites have none.
 
@@ -112,7 +115,7 @@ Overlays (engine 0.3.4+, proposal in `docs/CONTRACT_CHANGES.md` 2026-10-15): wit
 }
 ```
 `per_frame[].regions` (optional, engine 0.3.4+, `face_full` only): where on the face each of that photo's failed checks is, so the retake hint can say "light is too bright on your forehead". Each entry explains one of the photo's `reasons`: `overexposed` / `underexposed` (the region's own clipped / crushed pixels over the 2% gate), `blurry` (the region's sharpness under the face threshold and under 0.4x the median region's), `occlusion_suspected` (a hand over at least 25% of the region). `region` ∈ `forehead`, `left_cheek`, `right_cheek`, `nose`, `chin`, `under_eyes`, `whole` (`whole`: every region fails it, or none stands out). Other reasons (pose, face not found) are not attributed. It never changes whether a photo passed. Present (possibly empty) on every face photo the engine measured; absent for photos where no face was found, for close-ups and forearm sites, and from engines before 0.3.4.
-Gate defaults (tunable in `engine/app/config.py`): card ΔE mean <= 6 for calibrated mode; sharpness (variance of Laplacian on skin ROI) >= 100; clipped pixels in skin ROI <= 2%; |yaw|, |pitch| <= 8 deg, |roll| <= 6 deg for face sites. `reasons` uses codes: `card_not_found`, `card_delta_e_high`, `blurry`, `overexposed`, `underexposed`, `pose_out_of_range`, `face_not_found`, `occlusion_suspected`, `too_few_frames`.
+Gate defaults (tunable in `engine/app/config.py`): card ΔE mean <= 6 for calibrated mode; sharpness (variance of Laplacian on skin ROI) >= 100; clipped pixels in skin ROI <= 2%; |yaw|, |pitch| <= 8 deg, |roll| <= 6 deg for face sites. `reasons` uses codes: `card_not_found`, `card_delta_e_high`, `blurry`, `overexposed`, `underexposed`, `pose_out_of_range`, `face_not_found`, `occlusion_suspected`, `too_few_frames`, `torch_weak` (Nov 29, set by the api, never the engine: a torch close-up whose `torch_gain` is below `TORCH_MIN_GAIN`; the session fails quality, its metrics are `low_quality` with no value, no candidates, and it never becomes a baseline).
 
 ### 2.4 Metric
 ```json
@@ -188,7 +191,7 @@ Service: Cloud Run `willow-api`, public, every route except `/healthz` requires 
 
 | Method | Path | Purpose |
 |---|---|---|
-| POST | `/v1/sessions` | `{site, capture_mode, n_frames, content_types[]}` -> `{session_id, upload_urls[]}` (V4 signed PUT URLs, 15 min) |
+| POST | `/v1/sessions` | `{site, capture_mode, n_frames, content_types[], light?: torch\|room (default room), torch_gain?: number}` -> `{session_id, upload_urls[]}` (V4 signed PUT URLs, 15 min). `light: torch` (Nov 29, lit close-ups): close-up sites only, with `torch_gain` = the web's torch on / torch off mean linear luminance of the frame centre; 422 `torch_off` while the api's `TORCH_CLOSEUP` setting is off (the default), 422 for a torch face/forearm session or a `torch_gain` without the torch |
 | POST | `/v1/sessions/{id}/analyze` | calls engine with baseline from Firestore; Gemini labels + explanation; returns `SessionView` |
 | GET | `/v1/sessions/{id}` | `SessionView` |
 | POST | `/v1/sessions/{id}/analyze?force=1` | measures a `done` session again with all its frames (counts as an analysis); a re-analyzed baseline rebuilds `baselines/{key}`, later sessions keep their stored `compared_with`; a failed forced run leaves the session `done` as it was |
@@ -317,7 +320,10 @@ users/{uid}/sessions/{session_id}
   content_types[], frame_md5s[] (GCS MD5 per frame, null if missing; written by GET .../objects,
     used for duplicates across sessions), frame_seq (highest frame_N used; names never reused),
   stage: received|engine|explaining|null (written by the analysis while processing)
+  light: "torch" + torch_gain (Nov 29; only on torch close-ups, absent = room light)
 users/{uid}/baselines/{site}
+  (key: `{site}` calibrated, `{site}__uncalibrated` quick; torch close-ups add `__torch`, e.g.
+  `cheek_macro__uncalibrated__torch`, and carry light: "torch": never compared with room light)
   session_id, created_at, metrics: {metric_id: {mean, mdc95, n_frames}}
 users/{uid}/advisor_messages/{id}          (newest 200 kept; removed by DELETE /v1/me and "New chat")
   role: user|willow, text, created_at, photos (user: count only, photos never stored),

@@ -15,18 +15,23 @@ import json
 from datetime import UTC, datetime
 from typing import Any
 
+from app.light import light_of
 from app.results import measured_result
 from app.store import Store
 
 NOISE_BAND_FRAMES = 3  # engine config.MIN_FRAMES_FOR_BAND: a band needs 3 usable photos
 
 
-def key(site: str, capture_mode: str) -> str:
-    return site if capture_mode == "calibrated_raw" else f"{site}__uncalibrated"
+def key(site: str, capture_mode: str, light: str = "room") -> str:
+    """Torch close-ups (app/light.py) keep their own baseline: `{key}__torch`."""
+    base = site if capture_mode == "calibrated_raw" else f"{site}__uncalibrated"
+    return f"{base}__torch" if light == "torch" else base
 
 
-def get(store: Store, uid: str, site: str, capture_mode: str) -> dict[str, Any] | None:
-    doc = store.baseline_get(uid, key(site, capture_mode))
+def get(
+    store: Store, uid: str, site: str, capture_mode: str, light: str = "room"
+) -> dict[str, Any] | None:
+    doc = store.baseline_get(uid, key(site, capture_mode, light))
     if not doc or "capture_mode" in doc:
         return doc
     # Written before Oct 13: trust it only if its session is a real measurement, and work out
@@ -62,9 +67,30 @@ def for_request(baseline: dict[str, Any] | None) -> dict[str, Any] | None:
             "mdc95": m.get("mdc95"),
             "n_frames": m.get("n_frames", 0),
             "session_id": baseline["session_id"],
+            # the engine rebuilds the band from it when the sclera reference applies (0.5.0)
+            **(
+                {"within_session_sd": m["within_session_sd"]}
+                if m.get("within_session_sd") is not None
+                else {}
+            ),
         }
         for metric_id, m in baseline.get("metrics", {}).items()
     }
+
+
+def verdict_bands(baseline: dict[str, Any], result: dict[str, Any]) -> dict[str, Any]:
+    """The band each verdict was judged against: the baseline's stored mdc95, except skin tone
+    and glow read against the white of the eye (engine 0.5.0 light_reference.bands)."""
+    bands = {k: m.get("mdc95") for k, m in (baseline.get("metrics") or {}).items()}
+    return {**bands, **((result.get("light_reference") or {}).get("bands") or {})}
+
+
+def reference_for_request(baseline: dict[str, Any] | None) -> dict[str, Any] | None:
+    """The AnalyzeRequest `baseline_reference`: the baseline's sclera brightness (engine 0.5.0
+    reads a later face check-in's skin tone and glow in it), or None when it had none."""
+    if not baseline or baseline.get("sclera_l_star") is None:
+        return None
+    return {"sclera_l_star": baseline["sclera_l_star"], "session_id": baseline["session_id"]}
 
 
 def qualifies(result: dict[str, Any]) -> bool:
@@ -73,14 +99,22 @@ def qualifies(result: dict[str, Any]) -> bool:
 
 def build(session_id: str, session_doc: dict[str, Any], result: dict[str, Any]) -> dict[str, Any]:
     metrics = {
-        m["id"]: {"mean": m["value"], "mdc95": m.get("mdc95"), "n_frames": result["frames_used"]}
+        m["id"]: {
+            "mean": m["value"],
+            "mdc95": m.get("mdc95"),
+            "n_frames": result["frames_used"],
+            "within_session_sd": m.get("within_session_sd"),
+        }
         for m in result["metrics"]
         if m["value"] is not None and m["verdict"] != "low_quality"
     }
+    # face sessions: the white of the eye's brightness its skin tone and glow are expressed in
+    sclera = (result.get("light_reference") or {}).get("reference_l_star")
     return {
         "session_id": session_id,
         "site": session_doc["site"],
         "capture_mode": session_doc["capture_mode"],
+        **({"light": "torch"} if light_of(session_doc) == "torch" else {}),
         "frames": result["frames_used"],
         "has_noise_band": result["frames_used"] >= NOISE_BAND_FRAMES,
         # taken with cheek photos (result.views): its spot counts cover the cheeks from the side
@@ -90,12 +124,13 @@ def build(session_id: str, session_doc: dict[str, Any], result: dict[str, Any]) 
         "session_created_at": session_doc.get("created_at"),
         "created_at": datetime.now(UTC),
         "metrics": metrics,
+        **({"sclera_l_star": sclera} if sclera is not None else {}),
     }
 
 
 def set_baseline(store: Store, uid: str, session_id: str, session_doc: dict) -> dict:
     result = json.loads(session_doc["result_json"])
-    k = key(session_doc["site"], session_doc["capture_mode"])
+    k = key(session_doc["site"], session_doc["capture_mode"], light_of(session_doc))
     previous = store.baseline_get(uid, k)
     doc = build(session_id, session_doc, result)
     store.baseline_set(uid, k, doc)

@@ -31,6 +31,21 @@ def test_numbers_that_are_not_the_band_are_not_comparisons():
     assert numbers.false_comparison(said, [SPOTS]) is None
 
 
+def test_percent_fewer_and_a_band_with_its_number_are_checked():
+    # live Wisp, Mei's week 8: other metrics whose change rounds to 0 or is also 0.3 used to
+    # bear the claim out
+    said = (
+        "Dark spots show 0.3% fewer or fainter spots, but stay within the typical variation "
+        "of about 0.25%."
+    )
+    lines = {"id": "lines", "label": "Lines", "delta": -0.3, "mdc95": 0.9}
+    tone = {"id": "tone_ita", "label": "Skin tone", "delta": 0.13, "mdc95": 2.0}
+    assert numbers.false_comparison(said, [SPOTS, lines, tone]) == (
+        "within the typical variation of about 0.25"
+    )
+    assert numbers.false_comparison(said.replace("within", "beyond"), [SPOTS, lines, tone]) is None
+
+
 def test_explanations_with_a_false_comparison_are_rejected():
     data = {
         "frames_used": 3,

@@ -82,6 +82,27 @@ ROOM_LIGHT_FLOOR = {
     "tone_evenness": 2.87,
     "dark_circles": 2.42,  # delta L*
 }
+# Sclera brightness reference (engine 0.5.0, app/sclera.py, docs/METRICS.md): a later face
+# check-in's skin tone (ITA) and glow are read in the baseline's brightness, by the ratio of the
+# two sessions' sclera (white of the eye) luminance. Only then their between-room floor shrinks
+# to SCLERA_LIGHT_FLOOR; without a readable sclera in both sessions ROOM_LIGHT_FLOOR stays.
+# Learned like ROOM_LIGHT_FLOOR (instrument_retest.py --sclera, docs/EVIDENCE.md): MST-E photos
+# retaken in simulated rooms, 95th percentile of the adjusted |change| on half the people.
+SCLERA_LIGHT_FLOOR = {
+    "tone_ita": 20.69,  # degrees (instrument_retest.py --sclera, seed 7, 10 learn / 7 check people, Nov 29)
+    "glow": 8.51,  # index
+}
+SCLERA_MIN_OPEN = 0.22  # lid gap / eye width of the less open eye; below: no reading
+SCLERA_LID_MM = 0.5  # stay this far inside the eye outline (lashes, lid rim)
+SCLERA_IRIS_GROW = 1.2  # cut the iris disc grown by this factor (the limbus ring)
+SCLERA_CORNER_MM = 3.0  # cut this far around the inner corner (pink caruncle)
+SCLERA_CLIP = 0.97  # linear value treated as clipped (left out)
+SCLERA_DROP_DARK_PCT = 40  # drop the darkest 40% of the white (lash and lid shadow)
+SCLERA_DROP_SATURATED_PCT = 20  # and the most saturated 20% (vessels, iris edge)
+SCLERA_MIN_PX = 120  # clean sclera pixels needed, both eyes together
+SCLERA_MIN_MM2 = 6.0  # and at least this much of it
+SCLERA_MIN_SHARE = 0.5  # a session's reading needs this share of its front photos readable
+SCLERA_MAX_STOPS = 6.0  # a brightness gap beyond this is a misread eye, not a room: no adjustment
 # The same floor on a close-up's colour readings (Nov 29, engine 0.4.5): a close-up carries no
 # colour reference either, so its colours follow the room's light as a face's do. Interim values:
 # the face floors above, not learned on close-ups (research/finals/macro-capture.md, Prototype A).
@@ -91,6 +112,15 @@ ROOM_LIGHT_FLOOR = {
 # 5 sources that gave a baseline). Replace with a close-up floor once a close-up retest exists.
 # Only the colour readings: pigment spots, blemishes, pores and texture have no face floor.
 CLOSEUP_LIGHT_FLOOR = {k: ROOM_LIGHT_FLOOR[k] for k in ("tone_ita", "redness")}
+# Torch close-ups (AnalyzeRequest options.light = "torch", behind the api's TORCH_CLOSEUP flag):
+# the phone's LED at 2-3 cm gives ~10^4 lux against 50-500 lux of room light, so a new room moves
+# their colours far less. INTERIM, not measured on a phone: a third of the close-up floor, from
+# research/finals/macro-capture.md Prototype A (15 real cheek close-ups, the room's exposure and
+# colour swing cut to the camera's own residual, +/-0.15 EV and +/-1.5% red/blue: redness p95
+# |change| 3.03 -> 1.20 a*, ITA 24.9 -> 8.0 deg, about a third) and Prototype B (synthetic true
+# macros, redness p95 0.87 a*). Replace with the torch floor learned from a close-up retest
+# (>= 8 people x 2 rooms x 2 days, torch on and off).
+CLOSEUP_TORCH_FLOOR = {k: round(v / 3, 2) for k, v in CLOSEUP_LIGHT_FLOOR.items()}
 ROI_MIN_SKIN_FRAC = 0.5  # a region keeps its hair-free skin only if at least this much is left
 ZONE_MIN_MM2 = 50.0  # a face-map zone needs this much skin in a photo for a by-zone reading
 UNDER_EYE_MIN_MM2 = 20.0  # less visible under-eye skin (hair, glasses): no dark-circles reading

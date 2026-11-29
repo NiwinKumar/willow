@@ -35,6 +35,7 @@ from app import (
     story_insights,
     tracks,
 )
+from app.light import light_of
 from app.results import measured_result
 from app.store import Store
 
@@ -136,6 +137,8 @@ def _earlier(rows: list[tuple[str, dict[str, Any]]], sid: str, doc: dict[str, An
         if other_id == sid or other.get("site") != doc.get("site"):
             continue
         if other.get("capture_mode") != doc.get("capture_mode"):
+            continue
+        if light_of(other) != light_of(doc):  # torch close-ups only with torch close-ups
             continue
         if not other.get("created_at") or other["created_at"] >= this_at:
             continue

@@ -6,6 +6,8 @@ import { closeUpPlace, isCloseUp } from '../../lib/metrics'
 import { say, tone } from './cue'
 import { openCloseUp, takeStill, type Lens } from './lens'
 import { POSE_HINT, type Pose } from './model'
+import { laplacianVariance, toGrey } from './sharpness'
+import { lockWhiteBalance, meanLinearLuma, peakTracker, ROOM, startTorch, TORCH_HINT, torchFlag, type LightInfo } from './torch'
 
 export type CamPhase = 'ask' | 'starting' | 'live' | 'denied' | 'unavailable' | 'ended' | 'done'
 export type Facing = 'user' | 'environment'
@@ -43,6 +45,18 @@ async function holdCamera(track: MediaStreamTrack): Promise<void> {
   }
 }
 
+/** Mean linear luminance of the centre of the live frame (the torch check), or null before a frame. */
+function centreLuma(v: HTMLVideoElement): number | null {
+  if (v.readyState < 2 || !v.videoWidth) return null
+  const c = document.createElement('canvas')
+  c.width = 64
+  c.height = 48
+  const ctx = c.getContext('2d', { willReadFrequently: true })
+  if (!ctx) return null
+  ctx.drawImage(v, v.videoWidth * 0.25, v.videoHeight * 0.25, v.videoWidth * 0.5, v.videoHeight * 0.5, 0, 0, 64, 48)
+  return meanLinearLuma(ctx.getImageData(0, 0, 64, 48).data)
+}
+
 /**
  * The live camera from the old QuickCapture: three framing checks on a 160 px frame five times a second
  * (light, even light, hold still), auto-capture with a 1 s countdown once all pass for 600 ms after the
@@ -50,7 +64,7 @@ async function holdCamera(track: MediaStreamTrack): Promise<void> {
  * 4 s live (or 8 s nearly passing) because laptop cameras often never pass, and the design's 3 s timer.
  * The checks only help framing: nothing is measured in the browser.
  */
-export function useCamera({ site, n, taken, pose = 'front', onShot }: { site: Site; n: number; taken: number; pose?: Pose; onShot: (file: File, url: string) => void }) {
+export function useCamera({ site, n, taken, pose = 'front', onShot }: { site: Site; n: number; taken: number; pose?: Pose; onShot: (file: File, url: string, light: LightInfo) => void }) {
   const faceSite = !site.startsWith('forearm')
   const closeUp = isCloseUp(site)
   // A cheek photo (head turned about 45°) is lit unevenly by its shape: judged like a close-up.
@@ -65,6 +79,11 @@ export function useCamera({ site, n, taken, pose = 'front', onShot }: { site: Si
   const [manual, setManual] = useState(false)
   const [settled, setSettled] = useState(false)
   const [flash, setFlash] = useState(0)
+  // Lit close-ups (torch.ts, VITE_TORCH_CLOSEUP): the light this stream's photos are taken in
+  const [light, setLight] = useState<LightInfo>(ROOM)
+  const lightRef = useRef<LightInfo>(ROOM)
+  const torchCheck = useRef<Promise<LightInfo> | null>(null)
+  const peak = useRef(peakTracker())
   const video = useRef<HTMLVideoElement>(null)
   const stream = useRef<MediaStream | null>(null)
   const prev = useRef<Uint8ClampedArray | null>(null)
@@ -127,12 +146,21 @@ export function useCamera({ site, n, taken, pose = 'front', onShot }: { site: Si
         })
         liveSince.current = performance.now()
         prev.current = null
+        lightRef.current = ROOM
+        setLight(ROOM)
+        peak.current.reset()
+        // a close-up on the back camera tries the torch once the first frames are in (video effect below)
+        torchCheck.current = null
         setSettled(false)
         setManual(false)
-        window.setTimeout(() => {
+        window.setTimeout(async () => {
+          if (gen !== generation.current) return
+          // the torch first, then hold white balance and exposure under its light, never the room's
+          const lit = torchCheck.current ? await torchCheck.current : ROOM
           if (gen !== generation.current) return
           setSettled(true)
-          if (track) void holdCamera(track)
+          if (track) await holdCamera(track)
+          if (track && lit.light === 'torch') await lockWhiteBalance(track)
         }, SETTLE_MS)
         setFacing(want)
         setLens(opened.lens)
@@ -166,11 +194,26 @@ export function useCamera({ site, n, taken, pose = 'front', onShot }: { site: Si
     const v = video.current
     if (phase !== 'live' || !v || !stream.current || v.srcObject === stream.current) return
     v.srcObject = stream.current
-    v.play().catch(() => {
-      stop()
-      setPhase('ended')
-    })
-  }, [phase, stop])
+    const track = stream.current.getVideoTracks()[0]
+    const gen = generation.current
+    v.play()
+      .then(() => {
+        if (!closeUp || facingRef.current !== 'environment' || !torchFlag()) return
+        torchCheck.current = new Promise<void>((r) => window.setTimeout(r, 400))
+          .then(() => (gen === generation.current ? startTorch(track, () => centreLuma(v)) : ROOM))
+          .then((lit) => {
+            if (gen === generation.current) {
+              lightRef.current = lit
+              setLight(lit)
+            }
+            return lit
+          })
+      })
+      .catch(() => {
+        stop()
+        setPhase('ended')
+      })
+  }, [phase, stop, closeUp])
 
   const between = photoSteps(site, 'uncalibrated').between
 
@@ -192,7 +235,7 @@ export function useCamera({ site, n, taken, pose = 'front', onShot }: { site: Si
       const idx = takenRef.current + 1
       const file = new File([blob], `frame_${idx}.jpg`, { type: blob.type || 'image/jpeg' })
       setFlash((f) => f + 1)
-      shotRef.current(file, URL.createObjectURL(blob))
+      shotRef.current(file, URL.createObjectURL(blob), lightRef.current)
       // The back camera faces away from the screen: a tone for every photo, and the count out loud.
       if (back) {
         tone(idx >= n)
@@ -205,6 +248,7 @@ export function useCamera({ site, n, taken, pose = 'front', onShot }: { site: Si
     }
     setCountdown(null)
     passSince.current = null
+    peak.current.reset()
     movedSinceShot.current = false
     window.setTimeout(() => {
       firing.current = false
@@ -241,8 +285,10 @@ export function useCamera({ site, n, taken, pose = 'front', onShot }: { site: Si
       const ratio = left / Math.max(1, right)
       const motion = prev.current ? diff / N : 99
       prev.current = new Uint8ClampedArray(d)
+      const lit = lightRef.current.light === 'torch'
       // A close-up shows one side of the face (often hair or background at an edge): only strong side light fails it.
-      const even = closeUp || turned ? ratio > 0.6 && ratio < 1.6 : ratio > 0.8 && ratio < 1.25
+      // Under the torch one side is brighter by design (the LED sits beside the lens): no even-light check.
+      const even = lit || (closeUp || turned ? ratio > 0.6 && ratio < 1.6 : ratio > 0.8 && ratio < 1.25)
       const g: Gates = { light: mean > 0.32 && mean < 0.75 && clipped / N < 0.02, even, still: motion < 6 }
       // Same gates as last tick: keep the old object, so the camera view does not redraw five times a second.
       setGates((p) => (p.light === g.light && p.even === g.even && p.still === g.still ? p : g))
@@ -254,8 +300,15 @@ export function useCamera({ site, n, taken, pose = 'front', onShot }: { site: Si
       else if (!g.still) setHint('Hold still')
       else if (settling) setHint('One moment · the camera is adjusting to the light')
       else if (takenRef.current > 0 && !movedSinceShot.current) setHint(between)
+      else if (lit) setHint(TORCH_HINT)
       else setHint(turned ? POSE_HINT[pose as Exclude<Pose, 'front'>] : closeUp ? (site === 'nose_macro' ? 'Nose in the middle, one eye still in view' : `${closeUpPlace(site, true)} fills the frame, one eye still in view`) : faceSite ? 'Good light · fill the oval, eyes on the lens' : 'Good light · all four dots and the paper in frame')
       const all = g.light && g.even && g.still
+      if (lit) {
+        // Lit close-up: shoot at the sharpest moment of the last second as the phone glides in (no countdown).
+        const atPeak = peak.current.push(now, laplacianVariance(toGrey(d, 160, 120), 160, 120))
+        if (all && atPeak && !settling && !firing.current && movedSinceShot.current) void capture()
+        return
+      }
       if (g.light && g.even) nearSince.current ??= now
       else nearSince.current = null
       if ((nearSince.current && now - nearSince.current > 8000) || (liveSince.current && now - liveSince.current > 4000)) setManual(true)
@@ -268,7 +321,7 @@ export function useCamera({ site, n, taken, pose = 'front', onShot }: { site: Si
       }
     }, 200)
     return () => window.clearInterval(id)
-  }, [phase, faceSite, closeUp, turned, pose, site, between])
+  }, [phase, faceSite, closeUp, turned, pose, site, between, capture])
 
   // Countdown: 1 s for auto-capture, 3 s for the design's timer; then the photo.
   useEffect(() => {
@@ -298,6 +351,8 @@ export function useCamera({ site, n, taken, pose = 'front', onShot }: { site: Si
     facing,
     /** Which lens is live: the macro-capable ultra wide, the main back lens, or the front camera. */
     lens,
+    /** The light this stream's photos are taken in: the phone's torch (lit close-up) or the room. */
+    light,
     mirrored: facing === 'user',
     gates,
     allPass,

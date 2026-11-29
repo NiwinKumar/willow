@@ -32,6 +32,7 @@ export type QualityReason =
   | 'face_not_found'
   | 'occlusion_suspected'
   | 'too_few_frames'
+  | 'torch_weak'
 /** Where on the face a per-photo quality reason applies (engine, optional). */
 export type QualityRegion = 'forehead' | 'left_cheek' | 'right_cheek' | 'nose' | 'chin' | 'under_eyes' | 'whole'
 
@@ -102,6 +103,19 @@ export type AnalysisResult = {
   views?: ResultView[]
   timings_ms?: Record<string, number>
   warnings?: string[]
+  /** Face check-ins (engine 0.5.0): skin tone and glow read in the baseline's brightness via the white of the eye; bands = the band those verdicts used. */
+  light_reference?: LightReference
+}
+
+export type LightReference = {
+  sclera_l_star: number | null
+  sclera_frames: number
+  frames: number
+  adjusted: boolean
+  reference_l_star: number | null
+  brightness_ratio?: number | null
+  unadjusted?: Partial<Record<MetricId, number>>
+  bands?: Partial<Record<MetricId, number>>
 }
 
 export type Explanation = {

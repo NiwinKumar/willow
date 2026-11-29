@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 from skimage.feature import blob_log
 
-from app.metrics.blobs import blob_log_fast
+from app.metrics.blobs import _prune_blobs, blob_log_fast
 
 
 def _spotty(seed: int, shape=(240, 320)) -> np.ndarray:
@@ -55,3 +55,18 @@ def test_no_blobs_on_flat_image():
     flat = np.zeros((50, 60), np.float32)
     kw = {"min_sigma": 1, "max_sigma": 3, "num_sigma": 3, "threshold": 0.05, "overlap": 0.3}
     assert blob_log_fast(flat, **kw).shape == blob_log(flat, **kw).shape == (0, 3)
+
+
+@pytest.mark.parametrize("dtype", [np.float32, np.float64])
+def test_pruning_matches_skimage_on_crowded_blobs(dtype):
+    """Many overlapping pairs, equal sigmas and touching edges: the order-dependent removal
+    gives skimage's blobs exactly."""
+    from skimage.feature.blob import _prune_blobs as skimage_prune
+
+    rng = np.random.default_rng(3)
+    blobs = np.c_[rng.integers(0, 60, (800, 2)), rng.choice([0.5, 1.0, 2.0, 4.0], 800)]
+    blobs = blobs.astype(dtype)
+    ref = skimage_prune(blobs.copy(), 0.3, sigma_dim=1)
+    got = _prune_blobs(blobs.copy(), 0.3)
+    assert 0 < len(ref) < len(blobs)
+    np.testing.assert_array_equal(got, ref)

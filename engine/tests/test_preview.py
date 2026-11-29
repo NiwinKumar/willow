@@ -84,3 +84,14 @@ def test_forearm_preview_is_written(tmp_path):
     )
     with Image.open(tmp_path / "preview.jpg") as im:
         assert im.size == (r["image_size"]["width"], r["image_size"]["height"])
+
+
+def test_write_time_is_tallied_once_per_write(tmp_path):
+    from app.io import save_jpegs, save_png, track_writes
+
+    img = np.zeros((8, 8, 3), np.uint8)
+    tally = track_writes()
+    save_jpegs([(img, str(tmp_path / f"{i}.jpg")) for i in range(3)])  # one batch: one entry
+    save_jpegs([(img, str(tmp_path / "one.jpg"))])  # a batch of one runs in this thread
+    save_png(np.zeros((8, 8, 4), np.uint8), str(tmp_path / "o.png"))
+    assert len(tally) == 3 and all(ms >= 0 for ms in tally)

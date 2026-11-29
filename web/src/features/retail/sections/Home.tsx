@@ -145,7 +145,9 @@ function Body({ d }: { d: Insights }) {
         label: 'Campaigns',
         value: int(camp.live),
         unit: `active of ${int(camp.count)}`,
-        note: `${int(camp.reach)} people reached`,
+        // the same count as the In progress lane's campaigns (active, no result yet): the rest of the active ones
+        // already have a result, so "6 active" never reads against "In progress 2"
+        note: `${int(live.length)} still measuring · ${int(camp.reach)} reached`,
         mark: camp.daily.length > 1 ? marks.spark(camp.daily.map((x) => x.impressions), `Impressions per day over ${camp.daily.length} days, latest ${int(camp.daily.at(-1)?.impressions)}`) : undefined,
         to: promoteTo,
       }

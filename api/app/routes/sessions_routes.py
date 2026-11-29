@@ -83,6 +83,10 @@ def create_session(
     settings: Settings = Depends(get_settings),
     store: Store = Depends(get_store),
 ) -> CreateSessionResponse:
+    if body.light == "torch" and not settings.torch_closeup:
+        raise HTTPException(
+            422, {"code": "torch_off", "message": "close-ups with the phone's light are off"}
+        )
     session_id = sessions.new_session_id()
     ext_for = CONTENT_TYPES[body.capture_mode]
     frame_uris = [
@@ -96,6 +100,8 @@ def create_session(
             "n_frames": body.n_frames,
             "frame_uris": frame_uris,
             "content_types": body.content_types,
+            # room-light sessions keep today's document (app/light.py light_of reads "room")
+            **({"light": "torch", "torch_gain": body.torch_gain} if body.light == "torch" else {}),
         }
     )
     store.session_set(user.uid, session_id, doc)
