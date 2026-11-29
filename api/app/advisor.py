@@ -22,6 +22,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from app import advisor_blocks as blocks_mod
 from app import (
+    asks,
     baselines,
     catalog,
     changes,
@@ -57,6 +58,9 @@ DAILY_LIMIT = 20
 
 INSTRUCTIONS = """You are Wisp, Willow's skincare assistant. You help one person understand their
 own measurements, check their routine and find products from Willow's facts-only catalog.
+- Always write in English, whatever language the person writes in and whatever language earlier
+  replies in the conversation are in: Willow checks your English reply, then translates it into
+  the person's language itself. Never translate it yourself.
 - The person's measurements and routine are in CONTEXT. Quote numbers only as they appear there or
   in tool results; never estimate, compute or invent numbers, scores, skin tone or age.
 - Only recommend products returned by search_catalog or compare_products, by product_id. The
@@ -707,17 +711,18 @@ def chat(
     stage = on_stage or _no_stage
     images = images or []
     asked = next((m["text"] for m in reversed(messages) if m["role"] == "user"), "")
-    if MEDICINE_ASK.search(asked):
+    native = asks.native(asked)  # the same three asks in Willow's other languages
+    if MEDICINE_ASK.search(asked) or native == "medicine":
         # a question about a prescription medicine gets the fixed reply, never the model's
         return _fixed(MEDICINE_REPLY, ["Not sent to the model: a question about a medicine"])
-    if SKIN_AGE_ASK.search(asked):
+    if SKIN_AGE_ASK.search(asked) or native == "skin_age":
         # a skin age or score: Willow gives neither, said at once (never the condition refusal)
         return _fixed(
             SKIN_AGE_REPLY,
             ["Not sent to the model: a request for a skin age or score"],
             SKIN_AGE_FOLLOW_UPS,
         )
-    if CLAIM_ASK.search(asked):
+    if CLAIM_ASK.search(asked) or native == "claim":
         # asked to state a medical or guarantee claim: refused at once, in code
         return _fixed(
             CLAIM_REPLY,
@@ -833,13 +838,14 @@ def chat(
     # sessions a session_summary widget may name: the ones in CONTEXT
     session_ids = {s["session_id"] for s in ctx["latest_sessions"].values()}
     stage("asking_gemini", {"step": "reply", "retrieval": retrieval})
+    retry_note = ""
     for _ in range(2):
         if time.monotonic() - started > TURN_BUDGET_S:
             break  # the fixed fallback, well inside Cloud Run's 300 s
         try:
             reply = gemini.generate_json(
                 "advisor_reply",
-                [*photo_parts, final_prompt],
+                [*photo_parts, final_prompt + retry_note],
                 Reply,
                 instructions=instructions + FORMAT_RULES,
                 temperature=0.3,
@@ -874,6 +880,9 @@ def chat(
             and not numbers.false_comparison(q, compared)
         ]
         false_claims = [c for t in written if (c := numbers.false_comparison(t, compared))]
+        # English only: the validators read English, and the route translates afterwards
+        not_english = not_in_english(written)
+        follow_ups = [q for q in follow_ups if not not_in_english([q])]
         has_answer = any(b.type == "answer" and (b.text or "").strip() for b in reply.blocks)
         if (
             has_answer
@@ -883,6 +892,7 @@ def chat(
             and not bad_metrics
             and not mixed_currency(unnamed, currency, asked_currencies)
             and not false_claims
+            and not not_english
         ):
             out_blocks = blocks_mod.normalize(reply.blocks, session_ids, product_ids)
             if simulated and cohort_unlabelled(written, rate_percents):
@@ -919,14 +929,35 @@ def chat(
                 },
             }
         log.warning(
-            "advisor reply rejected (ids %s, metrics %s, answer %s, comparisons %s)",
+            "advisor reply rejected (ids %s, metrics %s, answer %s, comparisons %s, lang %s)",
             sorted(bad_ids),
             sorted(bad_metrics),
             has_answer,
             false_claims,
+            not_english,
         )
-    fixed = SCOPE_REPLY if explain.BANNED.search(asked) else NO_ANSWER
+        if not_english:
+            retry_note = ENGLISH_RETRY.format(lang=translate.LANGUAGES[not_english][1])
+    # a condition named in any of Willow's languages gets the scope reply, not "no answer"
+    named = not translate.clean_words(asked, translate.detect(asked))
+    fixed = SCOPE_REPLY if explain.BANNED.search(asked) or named else NO_ANSWER
     return _fixed(fixed, retrieval)
+
+
+# Told on the second attempt when the first reply was written in the person's language.
+ENGLISH_RETRY = (
+    "\nYour previous reply was written in {lang}, not English. Write the whole reply, "
+    "follow_up_suggestions included, in English; Willow translates it afterwards."
+)
+
+
+def not_in_english(written: list[str]) -> str | None:
+    """The language a reply's texts are written in when it is not English (None: English, or
+    too short to tell). Product names and ingredient names stay as written in any language, so
+    they don't decide it (translate.detect skips capitalised Latin words)."""
+    text = " ".join(written)
+    code = translate.detect(text, fallback="en")
+    return None if code == "en" else code
 
 
 def _fixed(text: str, retrieval: list[str], follow_ups: list[str] | None = None) -> dict[str, Any]:

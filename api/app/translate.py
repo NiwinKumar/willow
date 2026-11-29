@@ -348,6 +348,25 @@ _UI: dict[str, tuple[str, ...]] = {
 }  # fmt: skip
 
 
+# App phrases an answer leans on, beyond the labels (Nov 29 shopper eval: "no flags for your
+# profile" and "Willow's simulated cohort" were left in English inside translations). Told to the
+# translator with the glossary; not swapped in afterwards (word order differs by language), so a
+# translation that still leaves one in English is asked again, then dropped.
+PHRASE_ENGLISH = ("simulated cohort", "normal range", "no flags for your profile")
+_PHRASES: dict[str, tuple[str, ...]] = {
+    "hi": ("सिम्युलेटेड समूह", "सामान्य सीमा", "आपकी प्रोफ़ाइल के लिए कोई चेतावनी नहीं"),
+    "ta": ("உருவகப்படுத்தப்பட்ட குழு", "வழக்கமான வரம்பு", "உங்கள் சுயவிவரத்துக்கு எச்சரிக்கை இல்லை"),
+    "id": ("kelompok simulasi", "rentang normal", "tidak ada tanda untuk profil Anda"),
+    "ms": ("kohort simulasi", "julat biasa", "tiada tanda untuk profil anda"),
+    "zh": ("模拟人群", "正常范围", "你的档案没有提示"),
+    "ja": ("シミュレーション集団", "いつもの範囲", "あなたのプロフィールへの注意点なし"),
+    "ko": ("시뮬레이션 집단", "평소 범위", "프로필에 해당 주의 사항 없음"),
+    "th": ("กลุ่มจำลอง", "ช่วงปกติ", "ไม่มีข้อควรระวังสำหรับโปรไฟล์ของคุณ"),
+    "vi": ("nhóm mô phỏng", "khoảng bình thường", "không có lưu ý nào cho hồ sơ của bạn"),
+    "tl": ("ginayang grupo", "karaniwang saklaw", "walang babala para sa profile mo"),
+}  # fmt: skip
+
+
 def labels(lang: str | None) -> dict[str, dict[str, str]] | None:
     """{"metrics": {metric_id: name}, "ui": {key: label}} in `lang`; None for English (the app's
     own words) or a language without a glossary."""
@@ -366,6 +385,7 @@ def _glossary_lines(lang: str) -> str:
         return ""
     pairs = [(METRIC_ENGLISH[m][-1], got["metrics"][m]) for m in METRIC_ORDER]
     pairs += list(zip(UI_ENGLISH[:8], _UI[lang][:8], strict=True))
+    pairs += list(zip(PHRASE_ENGLISH, _PHRASES[lang], strict=True))
     listed = "; ".join(f"{en} = {own}" for en, own in pairs)
     return (
         "\n- Use exactly these words for the app's fixed terms, every time: "
@@ -523,11 +543,12 @@ _ID_MS = frozenset((
 ))  # fmt: skip
 _ID = frozenset((
     "bisa", "wajah", "gimana", "kapan", "karena", "saja", "mau", "kamu", "nggak", "gak", "enggak",
-    "banget", "sih", "dong", "aja", "apakah", "harus", "setelah", "sesudah", "pakainya", "cocok"
+    "banget", "sih", "dong", "aja", "apakah", "harus", "setelah", "sesudah", "pakainya", "cocok",
+    "dokter", "apoteker", "medis"
 ))  # fmt: skip
 _MS = frozenset((
-    "guna", "gunakan", "selepas", "macam", "bila", "kerana", "sahaja", "mahu", "nak", "awak",
-    "adakah", "mesti", "ialah"
+    "guna", "selepas", "macam", "bila", "kerana", "sahaja", "mahu", "nak", "awak",
+    "adakah", "mesti", "ialah", "doktor", "farmasi"
 ))  # fmt: skip
 _TL = frozenset((
     "ang", "ng", "mga", "sa", "na", "ko", "ako", "ba", "po", "ano", "paano", "bakit", "kailan",
@@ -661,24 +682,59 @@ _EVERYDAY = frozenset(
         "if",
         "but",
         "so",
+        # the app's own words, which a translation must not leave standing either
+        "simulated",
+        "cohort",
+        "flags",
+        "profile",
+        "range",
+        "normal",
+        "fewer",
+        "within",
+        "beyond",
+        "real",
+        "change",
     ]
 )
+# Latin-script languages: an English word that is not also a word of the language ("more
+# kemerahan", Nov 29). One is enough. Words a language shares are left out for it (Vietnamese
+# "to", "do", "an", "the"; Filipino "may", "at").
+_ENGLISH_ONLY = frozenset((
+    "the", "more", "fewer", "less", "your", "you", "than", "with", "which", "should", "would",
+    "and", "for", "of", "is", "are", "this", "that", "these", "within", "beyond", "about", "from",
+    "flags", "cohort", "simulated", "range", "changed", "fell", "rose", "moved", "steady",
+))  # fmt: skip
+_NOT_ENGLISH_ONLY = {"vi": frozenset(("the", "than", "is")), "tl": frozenset(("is",))}
+LATIN = ("id", "ms", "vi", "tl")
 RETRY_NOTE = (
     "\n- An earlier translation left English phrases in. Translate every English phrase; only "
     "product names, brand names and ingredient (INCI) names stay as written."
 )
 
 
-def left_in_english(text: str, lang: str) -> list[str]:
-    """English phrases a translation into a non-Latin-script language left standing (outside
-    its [product:...] and [metric:...] references)."""
-    if lang not in NON_LATIN:
-        return []
-    return [
-        run
-        for run in _ENGLISH_RUN.findall(_TOKEN.sub(" ", text))
-        if any(w in _EVERYDAY for w in run.split())
-    ]
+def left_in_english(text: str, lang: str, names: tuple[str, ...] = ()) -> list[str]:
+    """English words a translation left standing, outside its [product:...] and [metric:...]
+    references and the product `names` it may quote as written: in a non-Latin script, a run of
+    two or more English words with an everyday or app word in it; in a Latin script, any word
+    that is English only ("more", "your", "cohort")."""
+    flat = _TOKEN.sub(" ", text)
+    for name in sorted(names, key=len, reverse=True):
+        flat = re.sub(re.escape(name), " ", flat, flags=re.I)
+    if lang in NON_LATIN:
+        return [
+            run
+            for run in _ENGLISH_RUN.findall(flat)
+            if any(w.lower() in _EVERYDAY for w in run.split())
+        ]
+    if lang in LATIN:
+        skip = _NOT_ENGLISH_ONLY.get(lang, frozenset())
+        # capitalised words are names (brands, products, ingredients as printed)
+        return [
+            w
+            for w in re.findall(r"[A-Za-z][a-z'’]*", flat)
+            if w.islower() and w in _ENGLISH_ONLY and w not in skip
+        ]
+    return []
 
 
 def _ask(sources: list[str], lang: str, note: str = "") -> list[str]:
@@ -706,10 +762,18 @@ def _accepted(source: str, translated: str | None, lang: str) -> str | None:
     return t if t and same_numbers(source, t) and clean_words(t, lang) else None
 
 
-def texts(items: list[str], lang: str) -> list[str]:
-    """`items` in `lang`, each kept in English where its translation failed the number check.
-    One Gemini call for everything not translated before (and one more for any item that came
-    back with an English phrase left in it); English in, English out."""
+def texts(items: list[str], lang: str, names: tuple[str, ...] = ()) -> list[str]:
+    """`items` in `lang`, each kept in English where its translation failed the checks. One
+    Gemini call for everything not translated before (and one more for any item that came back
+    with English left in it); English in, English out."""
+    got = checked(items, lang, names)
+    return [g if g is not None else items[i] for i, g in enumerate(got)]
+
+
+def checked(items: list[str], lang: str, names: tuple[str, ...] = ()) -> list[str | None]:
+    """`items` in `lang`, None for each item no translation of passed the checks (numbers and
+    references unchanged, no banned word, no English left in it after one more try). `names`:
+    product names the text may quote as written."""
     lang = normalise(lang)
     if lang == "en" or not items:
         return list(items)
@@ -730,13 +794,13 @@ def texts(items: list[str], lang: str) -> list[str]:
             for j, i in enumerate(todo)
         }
         # an English phrase left standing: asked once more, used only if it comes back clean
-        again = [i for i in todo if kept[i] and left_in_english(kept[i], lang)]
+        again = [i for i in todo if kept[i] and left_in_english(kept[i], lang, names)]
         if again:
             second = _ask([items[i] for i in again], lang, RETRY_NOTE)
             for j, i in enumerate(again):
                 better = _accepted(items[i], second[j] if j < len(second) else None, lang)
-                if better and not left_in_english(better, lang):
-                    kept[i] = better
+                # still English in it: not shown (the caller keeps one language throughout)
+                kept[i] = better if better and not left_in_english(better, lang, names) else None
         for i in todo:
             if kept[i]:
                 out[i] = kept[i]
@@ -745,9 +809,9 @@ def texts(items: list[str], lang: str) -> list[str]:
                     while len(_cache) > _CACHE_MAX:
                         _cache.popitem(last=False)
             else:
-                log.info("translate to %s: no translation passed the checks, kept English", lang)
-                out[i] = items[i]
-    return [o if o is not None else items[i] for i, o in enumerate(out)]
+                log.info("translate to %s: no translation passed the checks", lang)
+                out[i] = None
+    return out
 
 
 def one(text: str | None, lang: str) -> str | None:
@@ -803,9 +867,19 @@ def wisp_reply(reply: dict, lang: str) -> dict:
     pairings = reply.get("pairings") or {}
     reasons = [x for p in pairings.values() for x in (p["issue"], p["suggestion"])]
     source = [*words, *follow, *reasons]
-    translated = texts(source, code)
-    if words and translated[: len(words)] == words:
-        return reply  # nothing came back translated: one language, not two
+    names = tuple(
+        n for p in reply.get("products") or [] for n in (f"{p['brand']} {p['name']}", p["name"])
+    )
+    translated = checked(source, code, names)
+    n_words, n_follow = len(words), len(follow)
+    if any(t is None for t in translated[:n_words] + translated[n_words + n_follow :]):
+        # a text or a reason that didn't pass: the whole answer in English, one language not
+        # two (Nov 29: English fragments inside translated answers)
+        return reply
+    # a follow-up chip that didn't pass is left out, never shown in English
+    chips = translated[n_words : n_words + n_follow]
+    follow = [q for q, t in zip(follow, chips, strict=True) if t is not None]
+    translated = [t for t in translated if t is not None]
     got = iter(translated)
     out_blocks = []
     for b in blocks:
@@ -819,7 +893,7 @@ def wisp_reply(reply: dict, lang: str) -> dict:
     pairings_t = {
         pid: {**p, "issue": next(got), "suggestion": next(got)} for pid, p in pairings.items()
     }
-    names = {p["product_id"]: f"{p['brand']} {p['name']}" for p in reply.get("products") or []}
+    cards = {p["product_id"]: f"{p['brand']} {p['name']}" for p in reply.get("products") or []}
     own = labels(code)
     return {
         **reply,
@@ -827,7 +901,7 @@ def wisp_reply(reply: dict, lang: str) -> dict:
         "follow_up_suggestions": follow_t,
         **({"pairings": pairings_t} if pairings else {}),
         "message": advisor_blocks.message_of(
-            out_blocks, names, own["metrics"] if own else advisor_blocks.METRIC_LABELS
+            out_blocks, cards, own["metrics"] if own else advisor_blocks.METRIC_LABELS
         ),
         "lang": code,
         **({"labels": own} if own else {}),

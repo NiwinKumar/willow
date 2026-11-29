@@ -197,3 +197,65 @@ def test_english_name_glued_to_han_text_or_split_by_a_no_break_space_is_translat
     translate._cache[translate._key("zh", "src dark spots")] = left
     assert translate.texts(["src dark spots"], "zh") == ["你的暗斑读数基本没有变化，暗斑变动了0.3%"]
     translate._cache.clear()
+
+
+# --- English left inside a translation (Nov 29 shopper eval) -----------------------------------
+
+
+def test_english_left_in_a_latin_script_translation_is_found():
+    assert translate.left_in_english("3 noda lebih sedikit, more kemerahan", "id") == ["more"]
+    assert translate.left_in_english("memiliki no flags for your profile", "id")
+    # product names (capitalised, or passed as names) and references are not English left in
+    assert not translate.left_in_english("Pakai [product:p1] dan The Ordinary Niacinamide", "id")
+    assert not translate.left_in_english(
+        "Pakai Moisturizer for dry skin", "id", names=("Moisturizer for dry skin",)
+    )
+    # words the language shares with English are not flagged ("to" is Vietnamese for big)
+    assert not translate.left_in_english("lỗ chân lông to hơn", "vi")
+
+
+def test_app_words_left_in_a_non_latin_translation_are_found():
+    assert translate.left_in_english("在 Willow's simulated cohort 中，改善率为 77%", "zh")
+    assert not translate.left_in_english("在 Willow 模拟人群中，Garnier Sakura Glow 有效", "zh")
+
+
+def test_english_still_left_after_the_second_try_drops_the_answer_to_english(monkeypatch):
+    calls = []
+
+    def fake(prompt_id, contents, schema, **kw):
+        calls.append(kw["instructions"])
+        return schema(texts=["Anda memiliki no flags for your profile", "Apa berikutnya?"][:1])
+
+    monkeypatch.setattr(translate.gemini, "generate_json", fake)
+    translate._cache.clear()
+    reply = {
+        "message": "You have no flags for your profile",
+        "blocks": [{"type": "answer", "text": "You have no flags for your profile"}],
+        "follow_up_suggestions": [],
+    }
+    assert translate.wisp_reply(reply, "id") is reply  # one language, never two
+    assert len(calls) == 2 and translate.RETRY_NOTE in calls[1]
+    assert "no flags for your profile = tidak ada tanda untuk profil Anda" in calls[0]
+
+
+def test_a_follow_up_chip_that_fails_is_dropped_not_shown_in_english(monkeypatch):
+    def fake(prompt_id, contents, schema, **kw):
+        return schema(texts=["Kemerahan Anda stabil", "Lalu bagaimana with your routine?"])
+
+    monkeypatch.setattr(translate.gemini, "generate_json", fake)
+    translate._cache.clear()
+    reply = {
+        "message": "Your redness is steady",
+        "blocks": [{"type": "answer", "text": "Your redness is steady"}],
+        "follow_up_suggestions": ["What about my routine?"],
+    }
+    out = translate.wisp_reply(reply, "id")
+    assert out["lang"] == "id" and out["message"] == "Kemerahan Anda stabil"
+    assert out["follow_up_suggestions"] == []
+
+
+def test_formal_indonesian_with_gunakan_reads_as_indonesian_not_malay():
+    # Nov 29 shopper eval: "gunakan" is Indonesian too; it made translated replies read as Malay
+    text = "Jangan gunakan produk lagi. Temui dokter atau apoteker jika tidak membaik."
+    assert translate.detect(text) == "id"
+    assert translate.detect("Jangan guna produk ini, jumpa doktor atau ahli farmasi") == "ms"
