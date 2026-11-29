@@ -200,6 +200,8 @@ export type RoutineEntry = {
   feel?: FeelAnswer | null
   /** One answer per week, oldest first (a new answer in the same week replaces it), at most 26. */
   feel_history?: FeelAnswer[]
+  /** Private answers on finishing it (PUT /v1/routine/{id}/finish); null until answered. */
+  finish?: FinishAnswer | null
   /** The person's one-line note, read into fixed tags by Gemini (PUT /v1/routine/{id}/note); tags are [] when none were read. */
   note?: RoutineNote | null
 }
@@ -280,3 +282,12 @@ export type Product = {
 
 /** A price read off one store's page on the day `checked` (YYYY-MM-DD); null when it was not found. Never estimated. */
 export type StorePrice = { amount: number; currency: string; checked: string }
+
+/** Finishing a product: three optional questions (api FinishIn). "skip" is a fine answer. */
+export type FinishAnswer = {
+  worked?: 'yes' | 'partly' | 'no' | 'not_sure'
+  liked?: 'yes' | 'ok' | 'no'
+  buy_again?: 'yes' | 'not_sure' | 'skip'
+  reasons: ('price' | 'finish' | 'packaging' | 'ran_out')[]
+  answered_at?: string
+}
