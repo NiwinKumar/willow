@@ -80,6 +80,21 @@ def test_an_english_measurement_name_left_in_a_translation_is_put_into_the_langu
     assert got[1] == "CeraVe Glow 精华"  # a product's own name is left as it is written
 
 
+def test_capitalised_and_singular_english_names_are_translated_but_product_names_are_not():
+    cases = {
+        "zh": (
+            "Dark spots 减少了，你的 dark spot 变化，Dark Spot Corrector 很好",
+            "暗斑 减少了，你的 暗斑 变化，Dark Spot Corrector 很好",
+        ),
+        "id": (
+            "Dark spots berubah, blemish dan pores stabil; CeraVe Glow bagus",
+            "bintik gelap berubah, noda kulit dan pori-pori stabil; CeraVe Glow bagus",
+        ),
+    }
+    for lang, (left, fixed) in cases.items():
+        assert translate.localise(left, lang) == fixed, lang
+
+
 def test_a_translated_answer_carries_its_labels_pairings_and_translated_names(monkeypatch):
     def fake(prompt_id, contents, schema, **kw):
         return schema(texts=["你的 [metric:redness] 稳定", "下一步？", "两者同晚使用", "隔晚使用"])

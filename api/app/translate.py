@@ -373,22 +373,48 @@ def _glossary_lines(lang: str) -> str:
     )
 
 
-# An English measurement name still standing in a translation, in lower case and outside
-# [metric:...] references (a capitalised word may be part of a product's own name: left alone).
+# Singular and other spellings of the same names that a translation may leave behind
+# ("你的 dark spot 变化": the question said "dark spot change").
+_STRAY_MORE = {
+    "dark spot": "pigment_spots",
+    "blemish": "blemishes",
+    "pore": "pores",
+    "fine line": "lines",
+    "under eye": "dark_circles",
+    "dark circles": "dark_circles",
+}
+_STRAY_TO_ID = {
+    **{w: m for m, ws in METRIC_ENGLISH.items() for w in ws},
+    **_STRAY_MORE,
+}
+# An English measurement name still standing in a translation, outside [metric:...] references.
+# Matched in any case, then kept only when it reads as a common word and not as part of a name:
+# "Dark spots" opening a sentence is replaced, "Dark Spot Corrector" and "Redness Relief" (a
+# product's own name) are left as written.
 _STRAY = re.compile(
     r"(?<![A-Za-z\[:_-])("
-    + "|".join(
-        re.escape(w)
-        for w in sorted({w for ws in METRIC_ENGLISH.values() for w in ws}, key=len, reverse=True)
-    )
-    + r")(?![A-Za-z\]_-])"
+    + "|".join(re.escape(w) for w in sorted(_STRAY_TO_ID, key=len, reverse=True))
+    + r")(?![A-Za-z\]_-])(?!\s+(?-i:[A-Z]))",
+    re.I,
 )
-_STRAY_TO_ID = {w: m for m, ws in METRIC_ENGLISH.items() for w in ws}
+
+
+def _is_name_in_prose(m: re.Match[str]) -> bool:
+    """A match that is the common word, not a product's name: lower case, or capitalised only
+    where a sentence or a non-Latin run begins ("CeraVe Glow serum" keeps its Glow)."""
+    found = m.group(1)
+    if found == found.lower():
+        return True
+    if found[1:] != found[1:].lower():
+        return False
+    before = m.string[: m.start()].rstrip()
+    return not before or not before[-1].isascii() or before[-1] in ".!?:;-*•\n"
 
 
 def stray_english(text: str) -> list[str]:
     """English measurement names left in a translated text (outside its references)."""
-    return _STRAY.findall(_TOKEN.sub(" ", text))
+    flat = _TOKEN.sub(lambda t: " " * len(t.group(0)), text)
+    return [m.group(1) for m in _STRAY.finditer(flat) if _is_name_in_prose(m)]
 
 
 def localise(text: str, lang: str) -> str:
@@ -397,13 +423,12 @@ def localise(text: str, lang: str) -> str:
     got = labels(lang)
     if not got or not _STRAY.search(text):
         return text
+
+    def swap(m: re.Match[str]) -> str:
+        return got["metrics"][_STRAY_TO_ID[m.group(1).lower()]] if _is_name_in_prose(m) else m[0]
+
     parts = re.split(f"({_TOKEN.pattern})", text)
-    return "".join(
-        part
-        if _TOKEN.fullmatch(part)
-        else _STRAY.sub(lambda m: got["metrics"][_STRAY_TO_ID[m.group(1)]], part)
-        for part in parts
-    )
+    return "".join(part if _TOKEN.fullmatch(part) else _STRAY.sub(swap, part) for part in parts)
 
 
 def clean_words(translated: str, lang: str) -> bool:

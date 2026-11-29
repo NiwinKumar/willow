@@ -208,6 +208,67 @@ def test_context_keeps_the_last_good_reading_and_rounds_like_the_screen(fake):
     assert latest["metrics"][0]["value"] == 3
 
 
+def test_advisor_context_quotes_the_band_the_verdict_used(fake):
+    """Mei's Oct 11 check-in: dark spots moved -0.302 (verdict within_noise) against the
+    baseline's band 1.644; the session's own spread, 0.248, is not what the verdict used."""
+    import json
+    from datetime import UTC, datetime
+
+    from app import numbers
+
+    def session(sid, mdc, delta, verdict):
+        return {
+            "status": "done",
+            "site": "face_full",
+            "capture_mode": "uncalibrated",
+            "n_frames": 5,
+            "measured": True,
+            "created_at": datetime.now(UTC),
+            "result_json": json.dumps(
+                {
+                    "frames_used": 5,
+                    "quality": {"passed": True},
+                    "metrics": [
+                        {
+                            "id": "pigment_spots",
+                            "label": "Dark spots",
+                            "unit": "pct_area",
+                            "value": 0.521,
+                            "delta": delta,
+                            "mdc95": mdc,
+                            "verdict": verdict,
+                            "confidence": "indicative",
+                        }
+                    ],
+                }
+            ),
+        }
+
+    fake.store.session_set("u_test", "s_base", session("s_base", 1.644, None, "no_baseline"))
+    fake.store.session_set("u_test", "s_now", session("s_now", 0.248, -0.302, "within_noise"))
+    fake.store.baseline_set(
+        "u_test",
+        "face_full__uncalibrated",
+        {
+            "session_id": "s_base",
+            "capture_mode": "uncalibrated",
+            "frames": 5,
+            "has_noise_band": True,
+            "metrics": {"pigment_spots": {"mean": 0.823, "mdc95": 1.644, "n_frames": 5}},
+        },
+    )
+    ctx = advisor.context(fake.store, "u_test")
+    shown = ctx["latest_sessions"]["face_full (uncalibrated)"]["metrics"][0]
+    assert shown["verdict"] == "within_noise"
+    assert abs(shown["delta"]) <= shown["mdc95"] and shown["mdc95"] == 1.64
+    # and the checker agrees "within" is true, "beyond" is false
+    pair = numbers.compared(ctx)
+    assert not numbers.false_comparison(
+        "Dark spots moved 0.3, within the 1.64 your photos vary.", pair
+    )
+    assert numbers.false_comparison("Dark spots moved 0.3, beyond the 1.64 your photos vary.", pair)
+
+
 def test_search_step_reads_like_words():
     line = advisor._retrieval_line(
         "search_catalog",
