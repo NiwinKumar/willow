@@ -147,3 +147,31 @@ echo "Done."
 # gcloud projects add-iam-policy-binding "$PROJECT_ID" --role=roles/modelarmor.user \
 #   --member="serviceAccount:sa-api@${PROJECT_ID}.iam.gserviceaccount.com" --condition=None
 # Then MODEL_ARMOR_TEMPLATE=wisp-input in infra/api-env.yaml (or --update-env-vars on willow-api).
+
+# ---------------------------------------------------------------------------------------------------
+# Durable engine queue (Nov 29, 2026): Cloud Tasks in front of the engine (api/app/tasks_queue.py).
+# Off until the api runs with ENGINE_QUEUE=tasks; everything below is already created in willow-511508.
+# gcloud services enable cloudtasks.googleapis.com cloudquotas.googleapis.com
+#
+# # 1. A service account that only Cloud Tasks uses to call the api's internal route. The route checks its
+# #    OIDC token (email = sa-tasks, audience = TASKS_URL) itself, so no Cloud Run role is needed on the
+# #    public willow-api; a PRIVATE api (the burst test's) also needs roles/run.invoker for it.
+# gcloud iam service-accounts create sa-tasks --display-name="Willow queued analyses (Cloud Tasks caller)"
+#
+# # 2. The queue. max-concurrent-dispatches = the engine's max instances minus what the api sends it directly
+# #    (api instances x ENGINE_SLOTS); production: 8 engine instances, so 8 here and a busy answer is asked again.
+# #    Failed or busy dispatches retry 10 times with 10-60 s backoff.
+# gcloud tasks queues create engine-analyze --location="$REGION" --max-concurrent-dispatches=8 \
+#   --max-dispatches-per-second=10 --max-attempts=10 --min-backoff=10s --max-backoff=60s --max-doublings=3
+#
+# # 3. Minimal IAM: the api may create tasks in THIS queue only, and may name sa-tasks as the token's identity
+# #    (serviceAccountUser on sa-tasks only, not project-wide).
+# gcloud tasks queues add-iam-policy-binding engine-analyze --location="$REGION" \
+#   --member="serviceAccount:${API_SA}" --role=roles/cloudtasks.enqueuer
+# gcloud iam service-accounts add-iam-policy-binding "sa-tasks@${PROJECT_ID}.iam.gserviceaccount.com" \
+#   --member="serviceAccount:${API_SA}" --role=roles/iam.serviceAccountUser
+#
+# # 4. Turn it on (a new willow-api revision; ENGINE_SLOTS must be set, the queue takes what no slot has room for):
+# #    ENGINE_QUEUE: "tasks"   TASKS_URL: "<willow-api url>/v1/internal/analyze-task"   TASKS_CONCURRENCY: "8"
+# #    (TASKS_QUEUE defaults to engine-analyze, TASKS_AUDIENCE to TASKS_URL, TASKS_SERVICE_ACCOUNT to sa-tasks.)
+# #    Turn it off: remove ENGINE_QUEUE; queued tasks still run (the route stays), new check-ins use the in-memory line.

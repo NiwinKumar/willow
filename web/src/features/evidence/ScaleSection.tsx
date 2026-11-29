@@ -59,6 +59,7 @@ export type Scale = {
     max_instances: number
     as_deployed: { succeeded: number }
     with_retry: { succeeded: number; wall_s: number; e2e_s: { p50: number; p95: number } }
+    queue_burst?: { people: number; engine_max_instances: number; succeeded: number; queued_closed_and_measured: number; wall_s: number; e2e_s: { p50: number } }
   }
 }
 
@@ -120,6 +121,12 @@ export function ScaleSection() {
       {scale.cloud_run ? (
         <p className="m-0 max-w-[640px] text-[13.5px] leading-[1.5] text-ink-2">
           Measured on Cloud Run: {scale.cloud_run.people} at once on {scale.cloud_run.max_instances} engine instances, {scale.cloud_run.with_retry.succeeded} of {scale.cloud_run.people} measured when a refused check-in asks again (half done in {span(scale.cloud_run.with_retry.e2e_s.p50)}, all in {span(scale.cloud_run.with_retry.wall_s)}); with no retry, {scale.cloud_run.as_deployed.succeeded} of {scale.cloud_run.people}.
+        </p>
+      ) : null}
+
+      {scale.cloud_run?.queue_burst ? (
+        <p className="m-0 max-w-[640px] text-[13.5px] leading-[1.5] text-ink-2">
+          With the durable queue (Cloud Tasks): {scale.cloud_run.queue_burst.people} at once on up to {scale.cloud_run.queue_burst.engine_max_instances} engine instances, {scale.cloud_run.queue_burst.succeeded} of {scale.cloud_run.queue_burst.people} measured, {scale.cloud_run.queue_burst.queued_closed_and_measured} of them after the app was closed (half done in {span(scale.cloud_run.queue_burst.e2e_s.p50)}, all in {span(scale.cloud_run.queue_burst.wall_s)}).
         </p>
       ) : null}
 
