@@ -363,6 +363,12 @@ class Conversation:
         self.said = ""  # Wisp's transcript for the turn in progress
         self.said_lang: str | None = None
         self.cut = False  # the turn in progress was stopped by a guard: drop what is left of it
+        # Wisp already gave an answer for what the person last asked (no tool round or new words
+        # since): a second spoken turn would repeat it, so it is dropped (the model sometimes
+        # answers twice after several tool rounds)
+        self.answered = False
+        self.spoke = False  # the turn in progress had audio or words
+        self.duplicate = False  # the turn in progress is such a repeat
         self.correcting = False  # the turn in progress is a correction: never corrected again
         self.reset_pending = False
         self._tasks: set[asyncio.Task[Any]] = set()  # kept referenced until done
@@ -372,6 +378,7 @@ class Conversation:
             "tool_calls": 0,
             "violations": 0,
             "refusals": 0,
+            "duplicates": 0,
             "reconnects": 0,
             "first_audio_ms": [],
             "connect_ms": [],
@@ -406,6 +413,7 @@ class Conversation:
         """A turn from Willow (not the person): the greeting, a correction, a refusal."""
         if self.session is None:
             return
+        self.answered = False
         await self.session.send_client_content(
             turns=types.Content(role="user", parts=[types.Part(text=text)]), turn_complete=True
         )
@@ -441,6 +449,7 @@ class Conversation:
             # the person spoke over Wisp (barge-in): Gemini stopped, so does the browser
             self.held = [h for h in self.held if h[0] not in ("audio", "said")]
             self.said, self.cut = "", False
+            self.answered = False
             await self.send({"type": "interrupted"})
         for part in (sc.model_turn.parts or []) if sc.model_turn else []:
             if part.inline_data and part.inline_data.data:
@@ -453,6 +462,7 @@ class Conversation:
     async def _heard(self, tr: types.Transcription) -> None:
         text = tr.text or ""
         self.heard += text
+        self.answered = False
         self.heard_lang = tr.language_code or self.heard_lang
         self.guard.heard(text)
         self.asked_at = time.monotonic()
@@ -475,6 +485,7 @@ class Conversation:
             # Tools only read the person's own data for the model; they run while the question is
             # screened (off the critical path), and nothing reaches the person until it clears.
             await self._tools(data)
+            await self._output("round", None)  # a new round: an answer after it is a new answer
             return
         if self.heard.strip() or self.screen is not None or self.releasing:
             self.held.append((kind, data))
@@ -516,8 +527,17 @@ class Conversation:
         if kind == "turn_complete":
             await self._turn_end()
             return
+        if kind == "round":
+            self.answered = False
+            return
         if self.cut:
             return
+        if kind in ("audio", "said"):
+            if self.answered and not self.spoke:
+                self.duplicate = True
+            if self.duplicate:
+                return
+            self.spoke = True
         if kind == "audio":
             if self.asked_at is not None:
                 waited = round((time.monotonic() - self.asked_at) * 1000)
@@ -533,6 +553,15 @@ class Conversation:
                 await self._correct(bad, ended=False)
 
     async def _turn_end(self) -> None:
+        if self.duplicate:
+            self.stats["duplicates"] += 1
+            _log("duplicate_turn_dropped")
+            self.duplicate = False
+            await self.send({"type": "turn_complete"})
+            return
+        if self.spoke and not self.cut:
+            self.answered = True
+        self.spoke = False
         if self.said and not self.cut:
             bad = self.guard.check(self.said, final=True, lang=self.said_lang)
             if bad:

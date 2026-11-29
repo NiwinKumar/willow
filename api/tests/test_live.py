@@ -257,6 +257,56 @@ def test_a_clean_question_is_held_only_until_screened(monkeypatch):
     assert "refused" not in h.kinds()
 
 
+def test_a_second_answer_in_the_same_question_is_dropped_but_a_new_round_or_question_speaks(
+    monkeypatch,
+):
+    armor_off(monkeypatch)
+    h = Harness(monkeypatch)
+
+    async def go():
+        await h.conv.open()
+        await h.conv.handle(heard("How are my readings?"))
+        await h.conv.handle(tool_call())
+        await h.conv.handle(msg(turn_complete=True))  # the tool round ends its turn, silent
+        await h.conv.handle(audio(b"a1"))
+        await h.conv.handle(said("Your blemishes are at twelve."))
+        await h.conv.handle(msg(turn_complete=True))  # the answer
+        await h.conv.handle(audio(b"a2"))
+        await h.conv.handle(said("Your blemishes are at twelve, as I said."))
+        await h.conv.handle(msg(turn_complete=True))  # the same answer again: dropped
+        await h.conv.handle(tool_call())  # but a new tool round is a new answer
+        await h.conv.handle(audio(b"b1"))
+        await h.conv.handle(msg(turn_complete=True))
+        await h.conv.handle(heard("And my routine?"))  # and so is a new question
+        await h.conv.handle(audio(b"c1"))
+        await h.conv.handle(msg(turn_complete=True))
+
+    asyncio.run(go())
+    assert h.audio == [b"a1", b"b1", b"c1"]
+    assert [e["text"] for e in h.events if e.get("role") == "wisp"] == [
+        "Your blemishes are at twelve."
+    ]
+    assert h.kinds().count("turn_complete") == 5  # the browser still sees every turn end
+    assert h.conv.stats["duplicates"] == 1 and h.conv.stats["turns"] == 1
+
+
+def test_a_correction_after_an_answer_is_still_spoken(monkeypatch):
+    armor_off(monkeypatch)
+    h = Harness(monkeypatch)
+
+    async def go():
+        await h.conv.open()
+        await h.conv.handle(heard("How are my readings?"))
+        await h.conv.handle(audio(b"a1"))
+        await h.conv.handle(said("Your blemishes are at 99."))  # not a tool number: corrected
+        await h.conv.handle(msg(turn_complete=True))
+        await h.conv.handle(audio(b"fix"))  # the correction turn
+        await h.conv.handle(msg(turn_complete=True))
+
+    asyncio.run(go())
+    assert h.audio == [b"a1", b"fix"]
+
+
 def _start(client, path, start, origin="http://localhost:5173"):
     with client.websocket_connect(path, headers={"origin": origin}) as ws:
         ws.send_text(json.dumps(start))
