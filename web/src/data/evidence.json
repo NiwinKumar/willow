@@ -1,7 +1,7 @@
 {
   "cost": {
-    "generated_at": "2026-11-28T09:24:25+00:00",
-    "window_days": 30,
+    "generated_at": "2026-11-29T06:38:22+00:00",
+    "window_days": 1,
     "priced_on": "2026-11-28",
     "prices": {
       "models_usd_per_1m_tokens": {
@@ -24,12 +24,12 @@
       {
         "unit": "Face check-in",
         "what": "Engine measurement, Gemini explanation, spot labels read twice",
-        "usd": 0.0253,
+        "usd": 0.0236,
         "parts": [
           {
             "engine_site": "face_full",
-            "runs_seen": 23,
-            "median_seconds": 40.8,
+            "runs_seen": 18,
+            "median_seconds": 18.9,
             "vcpu": 2,
             "gib": 4
           },
@@ -37,53 +37,59 @@
             "job": "explanation",
             "calls_seen": 4,
             "model": "gemini-3.8-flash",
-            "median_input_tokens": 2150,
-            "median_output_tokens": 341,
-            "median_seconds": 4.0,
+            "median_input_tokens": 2146,
+            "median_output_tokens": 242,
+            "median_seconds": 3.1,
             "per_unit": 1
           },
           {
             "job": "candidate_labels",
-            "calls_seen": 13,
+            "calls_seen": 10,
             "model": "gemini-3.8-flash",
             "median_input_tokens": 11680,
-            "median_output_tokens": 332,
-            "median_seconds": 3.8,
+            "median_output_tokens": 330,
+            "median_seconds": 3.7,
             "per_unit": 2
           }
-        ]
+        ],
+        "window_days": 1,
+        "measured_at": "2026-11-29T06:38:22+00:00"
       },
       {
         "unit": "Wisp answer",
         "what": "One advisor reply with its checks",
-        "usd": 0.0047,
+        "usd": 0.0046,
         "parts": [
           {
             "job": "advisor_reply",
-            "calls_seen": 23,
+            "calls_seen": 16,
             "model": "gemini-3.8-flash",
-            "median_input_tokens": 4714,
-            "median_output_tokens": 314,
+            "median_input_tokens": 4796,
+            "median_output_tokens": 280,
             "median_seconds": 3.8,
             "per_unit": 1
           }
-        ]
+        ],
+        "window_days": 1,
+        "measured_at": "2026-11-29T06:38:22+00:00"
       },
       {
         "unit": "Routine check",
         "what": "Rule table plus Gemini findings",
-        "usd": 0.0012,
+        "usd": 0.0018,
         "parts": [
           {
             "job": "routine_check",
-            "calls_seen": 9,
+            "calls_seen": 4,
             "model": "gemini-3.8-flash",
-            "median_input_tokens": 1359,
-            "median_output_tokens": 52,
-            "median_seconds": 2.1,
+            "median_input_tokens": 1448,
+            "median_output_tokens": 180,
+            "median_seconds": 2.2,
             "per_unit": 1
           }
-        ]
+        ],
+        "window_days": 1,
+        "measured_at": "2026-11-29T06:38:22+00:00"
       },
       {
         "unit": "Reading story",
@@ -99,24 +105,27 @@
             "median_seconds": 2.4,
             "per_unit": 1
           }
-        ]
+        ],
+        "window_days": 30,
+        "measured_at": "2026-11-28T09:24:25+00:00"
       },
       {
         "unit": "Proof Ask answer",
         "what": "One question over the aggregates",
-        "usd": 0.1446,
-        "note": "Measured before slicing: an answer now reads only the slices a question needs, ~5.5k tokens per question in the evals (was ~191k). No sliced calls in production logs yet.",
+        "usd": 0.0064,
         "parts": [
           {
             "job": "retailer_ask",
-            "calls_seen": 106,
+            "calls_seen": 39,
             "model": "gemini-3.8-flash",
-            "median_input_tokens": 191038,
-            "median_output_tokens": 342,
-            "median_seconds": 5.4,
+            "median_input_tokens": 6936,
+            "median_output_tokens": 309,
+            "median_seconds": 3.8,
             "per_unit": 1
           }
-        ]
+        ],
+        "window_days": 1,
+        "measured_at": "2026-11-29T06:38:22+00:00"
       }
     ]
   },

@@ -2,8 +2,10 @@
 
 Reads the last DAYS of Cloud Logging for willow-api (one JSON line per Gemini call: prompt_id,
 model, tokens, latency; app/gemini.py) and willow-engine (one line per analysis with its
-timings), takes medians per job, and prices them with the list prices below. Writes the `cost`
-key of web/src/data/evidence.json (the in-app Evidence page) and prints the table.
+timings), takes medians per job, and prices them with the list prices below. Merges the result
+into the `cost` key of web/src/data/evidence.json (the in-app Evidence page) and prints the table.
+A row this window measured is replaced (each row says its own window_days and measured_at); a row
+it saw no calls for is kept as it was; a hand-written row note stays until you delete it.
 
     cd api && uv run python scripts/cost_report.py [--days 30] [--no-write]
 
@@ -159,6 +161,35 @@ def report(days: int) -> dict:
     }
 
 
+def merge_cost(old: dict | None, new: dict) -> dict:
+    """`new` (this run's report) laid over `old` (the cost key already in evidence.json).
+
+    Measured rows replace their old row, stamped with this run's window; rows the window saw
+    nothing for stay, stamped with the window they were measured in (from `old`) if they carry
+    none. A row's own `note` is hand-written, so it survives unless the new row has one."""
+    old = old or {}
+    stamp = {"window_days": new["window_days"], "measured_at": new["generated_at"]}
+    old_rows = {r["unit"]: r for r in old.get("rows", [])}
+    seen = {r["unit"]: {**r, **stamp} for r in new["rows"]}
+    rows = []
+    for unit, was in old_rows.items():
+        if unit in seen:
+            row = seen.pop(unit)
+            if "note" in was and "note" not in row:
+                row["note"] = was["note"]
+            rows.append(row)
+        else:
+            rows.append(
+                {
+                    **was,
+                    "window_days": was.get("window_days", old.get("window_days")),
+                    "measured_at": was.get("measured_at", old.get("generated_at")),
+                }
+            )
+    rows.extend(seen.values())  # units that are new to the file
+    return {**new, "rows": rows}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--days", type=int, default=30)
@@ -171,10 +202,10 @@ def main() -> None:
             print("    ", p)
     if not a.no_write:
         data = json.loads(EVIDENCE.read_text()) if EVIDENCE.exists() else {}
-        data["cost"] = cost
+        data["cost"] = merge_cost(data.get("cost"), cost)
         EVIDENCE.parent.mkdir(parents=True, exist_ok=True)
         EVIDENCE.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
-        print(f"wrote cost to {EVIDENCE}")
+        print(f"merged cost into {EVIDENCE}")
 
 
 if __name__ == "__main__":
