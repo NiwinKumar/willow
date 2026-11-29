@@ -419,8 +419,8 @@ Rules:
   low_quality: the photo could not be compared.
 - confidence indicative: call it a trend.
 - Never explain how counting or measuring works (photos compared, marks confirmed, averages).
-- Never attribute causation with certainty; at most "may be linked to" a routine product, and only
-  if it started before this session.
+- Never link a change to the routine or to a product ("may be linked to your routine"): the
+  "What might explain it" sheet tests that with statistics, and a guess here can contradict it.
 - Skin tone (tone_ita) is descriptive: never better or worse, never lighter or darker as a goal.
 - No disease names, no diagnosis, no "better/worse" skin.
 - is_baseline in the session data tells you which kind of session this is: true means the first
