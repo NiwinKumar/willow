@@ -665,6 +665,8 @@ export const api = {
     request<ProductRequest>(token, '/v1/product-requests', { method: 'POST', ...json(body) }),
   seenProductRequest: (token: string, id: string) => request<void>(token, `/v1/product-requests/${id}`, { method: 'PATCH', ...json({ seen: true }) }),
   catalogProduct: (token: string, productId: string) => request<Product>(token, `/v1/catalog/${productId}`),
+  /** A catalog product on Mei's demo routine, no sign-in (api demo_routes.journey_catalog_product). */
+  demoCatalogProduct: (productId: string) => publicGet<Product>(`/v1/demo/catalog/${productId}`),
   labelScan: (token: string, images: { mime_type: string; data_base64: string }[]) =>
     request<LabelScanResponse>(token, '/v1/label-scan', { method: 'POST', ...json({ images }) }, LONG_TIMEOUT_MS),
   /** Snap your shelf: one photo, every pack matched to the catalog. Saves nothing (10 a day; 429 `daily_limit`). */

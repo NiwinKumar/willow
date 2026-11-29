@@ -8,7 +8,7 @@ import { ProductImage } from './productUi'
 import { compactName, imageOf, type Finding } from './routineModel'
 import { suggestionsOf } from './suggestedToday'
 import { useChecks } from '../../lib/safety'
-import { ProductChecked } from './checked'
+import { ProductChecked, type ChecksMap } from './checked'
 
 /**
  * "Suggested today" as a row of small tiles, built only from what the api answered: tonight's alternating pair
@@ -16,8 +16,10 @@ import { ProductChecked } from './checked'
  * schedules), a gap from the routine check ("Missing in the morning") and a product whose start was followed by a
  * real change ("◆"). Nothing to suggest: the section is not shown.
  */
-export function Suggestions({ findings, entries, sessions, usedLastNight, onFind, onAlternate }: {
+export function Suggestions({ findings, entries, sessions, usedLastNight, onFind, onAlternate, rowChecks }: {
   findings: Finding[]
+  /** The routine rows' checks with flagged pairings folded in (lib/pairing.ts), so a card never says "No flags" when the row says "Check this". */
+  rowChecks?: ChecksMap
   entries: RoutineEntry[]
   sessions: Session[]
   /** Ticked as used yesterday evening (decides which of a new pair goes tonight). */
@@ -102,7 +104,7 @@ export function Suggestions({ findings, entries, sessions, usedLastNight, onFind
               <span className={title} title={`It moved beyond your normal range since you started it on ${fmtDate(e.started_at)}. Timing is an association, not proof.`}>
                 {METRIC_META[o.metric].label} changed after you started {compactName(e)}.
               </span>
-              {e.product_id ? <ProductChecked check={checks.checks[e.product_id]} /> : null}
+              {e.product_id ? <ProductChecked check={rowChecks?.[e.product_id] ?? checks.checks[e.product_id]} /> : null}
             </div>
             <button type="button" onClick={() => navigate(`/result/${latest.id}`)} className={`${act} shadow-[inset_0_0_0_1px_var(--line-strong)] hover:bg-ink/5`}>
               See reading
