@@ -1,5 +1,6 @@
 import { retailerGet } from '../../../lib/api'
 import { useRetailData } from '../context'
+import { holdoutLink, recallText, type Finding } from '../discoverAct'
 import { useCompetitorNames } from '../orgData'
 import { sectionPath } from '../state'
 import { Badge, Button, EmptyState, ErrorState, int, PageHeader, Panel, pct, pts, SkeletonHeader, SkeletonPanel } from '../ui'
@@ -11,26 +12,6 @@ import { useView } from '../useView'
  * number and every word on a card is code's. A brand seat gets its own products and categories only.
  */
 
-type Finding = {
-  cell: string
-  direction: 'better' | 'worse'
-  subject: { kind: 'product' | 'category' | 'trait'; product_id: string | null; product: string | null; brand: string | null; category: string; trait: string | null; trait_label: string | null; goal: string | null; goal_label: string | null }
-  dim: string
-  dim_label: string
-  value: string
-  value_label: string
-  outcome: string
-  diff: number
-  lo: number
-  hi: number
-  p_adj: number
-  n_in: number
-  n_rest: number
-  rate_in: number
-  base_in: number
-  rate_rest: number
-  base_rest: number
-}
 type Score = { proposed: number | null; confirmed: number | null; true: number; false: number; precision: number | null; recall: number | null; planted: number | null; false_tone_region: number; false_tone: number; false_region: number; proposals_true: number; proposals_scored: number; proposal_precision: number | null }
 type DiscoverView = {
   proposer: 'gemini' | 'rule'
@@ -63,16 +44,31 @@ function segmentWords(f: Finding): string {
   return `the ${f.value_label.toLowerCase()} skin-tone band`
 }
 
-function ActOn({ f, brandSeat, carry }: { f: Finding; brandSeat: boolean; carry: string }) {
+function ActOn({ f, brandSeat, carry, filters }: { f: Finding; brandSeat: boolean; carry: string; filters: { cohort: string; range: string } }) {
   const pid = f.subject.product_id
   const join = (to: string) => `${to}${carry}${carry ? '&' : '?'}`
+  // a skin-type or goal finding: test it causally, a campaign to that segment only with a randomised holdout
+  const test = holdoutLink(f, sectionPath('campaigns'), filters, carry)
+  if (test)
+    return (
+      <span className="flex flex-wrap items-center gap-2">
+        {brandSeat && pid ? (
+          <Button size="sm" kind="ghost" to={`${join(sectionPath('products', pid))}claim=listing`}>
+            Draft a claim
+          </Button>
+        ) : null}
+        <Button size="sm" to={test}>
+          Act on it: test with a holdout campaign
+        </Button>
+      </span>
+    )
   if (pid && f.direction === 'better' && brandSeat) return <Button size="sm" to={`${join(sectionPath('products', pid))}claim=listing`}>Act on it: draft a claim</Button>
   if (pid && f.direction === 'better') return <Button size="sm" to={`${join(sectionPath('campaigns'))}new=${encodeURIComponent(pid)}${f.dim === 'skin_type' ? `&skins=${f.value}` : ''}`}>Act on it: target a campaign</Button>
   if (pid) return <Button size="sm" to={`${join(sectionPath('products', pid))}seg=${f.dim === 'goal' ? 'goal' : f.dim === 'tone' ? 'tone' : 'skin'}`}>Act on it: check the product</Button>
   return <Button size="sm" to={`${sectionPath('customers')}${carry}`}>Act on it: see who is under-served</Button>
 }
 
-function FindingCard({ f, name, own, brandSeat, carry }: { f: Finding; name: (b: string) => string; own: string | null; brandSeat: boolean; carry: string }) {
+function FindingCard({ f, name, own, brandSeat, carry, filters }: { f: Finding; name: (b: string) => string; own: string | null; brandSeat: boolean; carry: string; filters: { cohort: string; range: string } }) {
   return (
     <li className="flex flex-col gap-3 rounded-card border border-line bg-surface px-5 py-4">
       <div className="flex flex-wrap items-center gap-2">
@@ -89,7 +85,7 @@ function FindingCard({ f, name, own, brandSeat, carry }: { f: Finding; name: (b:
         <p className="m-0 text-proof-small text-ink tnum">
           Difference in lift {pts(f.diff)} (95% interval {pts(f.lo)} to {pts(f.hi)}) · adjusted p {f.p_adj < 0.001 ? '< 0.001' : f.p_adj.toFixed(3)}
         </p>
-        <ActOn f={f} brandSeat={brandSeat} carry={carry} />
+        <ActOn f={f} brandSeat={brandSeat} carry={carry} filters={filters} />
       </div>
     </li>
   )
@@ -127,7 +123,7 @@ function EvalFooter({ e }: { e: DiscoverView['eval'] }) {
               <td className="py-1 pr-3">{label}</td>
               <td className="py-1 pr-3">{share(s)}</td>
               <td className="py-1 pr-3">{`${s.true} / ${s.false}`}</td>
-              <td className="py-1 pr-3">{s.recall === null ? '—' : `${Math.round(s.recall * 100)}% of ${s.planted ?? 0}`}</td>
+              <td className="py-1 pr-3">{recallText(s.recall, s.planted)}</td>
               <td className="py-1">{`${s.false_tone ?? 0} / ${s.false_region ?? 0}`}</td>
             </tr>
           ))}
@@ -178,7 +174,7 @@ export default function Discover() {
       {d.confirmed.length ? (
         <ul className="m-0 flex list-none flex-col gap-3 p-0">
           {d.confirmed.map((f) => (
-            <FindingCard key={f.cell + f.direction} f={f} name={name} own={own} brandSeat={brand !== null} carry={carry} />
+            <FindingCard key={f.cell + f.direction} f={f} name={name} own={own} brandSeat={brand !== null} carry={carry} filters={filters} />
           ))}
         </ul>
       ) : (

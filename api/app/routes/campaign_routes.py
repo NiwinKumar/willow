@@ -30,6 +30,16 @@ def eligibility(user: AuthUser = Depends(current_user)) -> dict[str, Any]:
         raise campaigns.unavailable() from exc
 
 
+class FindingRef(BaseModel):
+    """A confirmed Discover finding the campaign tests (app/discover.py): its cell under the
+    Discover filter it was shown with. The api reads the finding's numbers itself."""
+
+    model_config = ConfigDict(extra="forbid")
+    cell: str = Field(pattern=r"^[A-Z]\d{1,3}/[a-z_]{1,12}=[A-Za-z0-9_-]{1,40}$")
+    cohort: Literal["simulated", "mixed", "real"] = "mixed"
+    range: Literal["30d", "90d", "all"] = "all"
+
+
 class CampaignCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     product_id: str = Field(min_length=1, max_length=80)
@@ -44,6 +54,8 @@ class CampaignCreate(BaseModel):
     placement: Literal["routine"] = "routine"
     # randomised holdout share (null: campaigns.HOLDOUT_PCT, 0.2)
     holdout_pct: float | None = Field(default=None, ge=0.1, le=0.5)
+    # a test of a Discover finding: the audience must be exactly the finding's segment
+    finding: FindingRef | None = None
 
     @field_validator("goals", "skin_types")
     @classmethod
@@ -97,6 +109,7 @@ def create_campaign(
         raise campaigns.unavailable() from exc
     if reasons:
         raise _not_eligible(reasons)
+    source = _finding_source(body, product["product_id"]) if body.finding else None
     if campaigns.live_on(store, user.uid, product["product_id"], member.instance):
         raise campaigns.already_running()
     if campaigns.active_count(store, user.uid) >= campaigns.MAX_ACTIVE:
@@ -112,8 +125,26 @@ def create_campaign(
         body.days,
         body.holdout_pct,
         member=member,
+        source=source,
     )
     return campaigns.view(store, cid, doc)
+
+
+def _finding_source(body: CampaignCreate, product_id: str) -> dict[str, Any]:
+    ref = body.finding
+    assert ref is not None
+    try:
+        card = campaigns.discover_finding(ref.cohort, ref.range, ref.cell)
+    except campaigns.Unavailable as exc:
+        raise campaigns.unavailable() from exc
+    if card is None:
+        raise _not_eligible(["This Discover finding is no longer confirmed."])
+    try:
+        return campaigns.finding_source(
+            card, product_id, list(body.goals), list(body.skin_types), ref.cohort, ref.range
+        )
+    except ValueError as exc:
+        raise _not_eligible([str(exc)]) from exc
 
 
 @router.get("/retailer/campaigns")
