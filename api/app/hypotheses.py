@@ -28,7 +28,7 @@ from typing import Any, Literal
 from fastapi import HTTPException
 from pydantic import BaseModel, Field
 
-from app import baselines, changes, cohort, explain, gemini, limits
+from app import baselines, catalog, changes, cohort, explain, gemini, limits, trial
 from app import why_stats as st
 from app.results import measured_result
 from app.store import Store
@@ -36,8 +36,8 @@ from app.store import Store
 log = logging.getLogger("willow.why")
 
 PROMPT_ID = "why_changed"
-VERSION = 3  # a new version recomputes kept answers (2: Holm across the request, directions;
-# 3: every tested explanation in plain words, `tested`)
+VERSION = 4  # a new version recomputes kept answers (2: Holm across the request, directions;
+# 3: every tested explanation in plain words, `tested`; 4: `tested[].trial`, the split-face offer)
 MAX_HYPOTHESES = 5
 METRIC_IDS = (
     "tone_ita", "pigment_spots", "tone_evenness", "redness", "blemishes", "pores", "texture",
@@ -170,6 +170,7 @@ def routine(store: Store, uid: str) -> dict[str, dict[str, Any]]:
         out[eid] = {
             "name": " ".join(x for x in (e.get("brand"), e.get("custom_name")) if x) or "a product",
             "category": e.get("category"),
+            "product_id": e.get("product_id"),
             "started": _day(e.get("started_at")),
             "stopped": _day(e.get("ended_at")),
             "concerns": list(e.get("concerns") or []),
@@ -599,13 +600,16 @@ def tested_line(
             and explain.way_of(m, m.get("delta")) == "improved"
             and day is not None
         )
+        offer = trial_offer(h, e, outcome, improved, label, said, m)
         if improved:
             text = (
                 f"{label} improved after you started {name} ({_date(day.isoformat())}); the "
                 f"timing test can't single it out yet ({said})."
             )
-            return {"kind": h.kind, "text": text, "outcome": outcome, "improved_since": True}
-        text = f"{what}; {said}"
+            return {"kind": h.kind, "text": text, "outcome": outcome, "improved_since": True,
+                    **offer}  # fmt: skip
+        return {"kind": h.kind, "text": f"{what}; {said}", "outcome": outcome,
+                "improved_since": False, **offer}  # fmt: skip
     elif h.kind == "usage_frequency":
         text = f"How often you used {name}: {said}"
     elif h.kind == "zone_specific":
@@ -619,6 +623,33 @@ def tested_line(
         short = changes.TAGS.get(h.tag or "", ("a note", ""))[0]
         text = f"Check-ins tagged {short}: {said}"
     return {"kind": h.kind, "text": text, "outcome": outcome, "improved_since": False}
+
+
+def trial_offer(
+    h: Hypothesis,
+    e: dict[str, Any],
+    outcome: str,
+    improved: bool,
+    label: str,
+    said: str,
+    m: dict[str, Any],
+) -> dict[str, Any]:
+    """{"trial": offer} when statistics could not confirm a product the person started and a
+    split-face trial could (app/trial.py): the reading improved after it or its timing test passed
+    alone but not once corrected; the product is still in the routine, from the catalog, and can
+    be used on one side for this reading (trial.testable). Else {} (no field)."""
+    if (
+        h.kind != "product_started"
+        or e.get("stopped")
+        or not (improved or outcome == "not_significant")
+    ):
+        return {}
+    product = catalog.by_id(e.get("product_id") or "")
+    if product is None or not trial.testable(product, m["id"]):
+        return {}
+    reason = f"timing test: {said}"
+    return {"trial": {"entry_id": h.product_id, "metric_id": m["id"], "label": label,
+                      "name": e.get("name", ""), "reason": reason}}  # fmt: skip
 
 
 ORDER = {"supported": 0, "not_significant": 2, "no_link": 3, "not_enough_data": 4}

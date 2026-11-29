@@ -67,8 +67,12 @@ export type Trial = {
     rules: string[]
     patch_test: string | null
     caveats: string[]
+    /** Why this trial, when it came from the why sheet: Gemini's sentence (checked) or code's. */
+    why?: string | null
     source: 'gemini' | 'template'
   }
+  /** The check-in and reading of the why sheet this trial came from. */
+  from_why?: { session_id: string; metric_id: string } | null
   /** The worked example only: simulated numbers, never a measurement. */
   simulated?: boolean
   analysis: TrialAnalysis
@@ -105,8 +109,9 @@ export function useTrialWrites() {
     [uid],
   )
   const start = useCallback(
-    async (entryId: string, startedAt: string) => {
-      const t = await request<Trial>(await getIdToken(), '/v1/trials', { method: 'POST', body: JSON.stringify({ entry_id: entryId, started_at: startedAt }) })
+    async (entryId: string, startedAt: string, why?: { session_id: string; metric_id: string } | null) => {
+      const body = { entry_id: entryId, started_at: startedAt, ...(why ? { why } : {}) }
+      const t = await request<Trial>(await getIdToken(), '/v1/trials', { method: 'POST', body: JSON.stringify(body) })
       put(t)
       return t
     },

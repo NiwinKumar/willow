@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
 import { useShell } from '../../components/shell/ShellContext'
@@ -8,29 +8,34 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { Disclaimer } from '../../components/willow/Disclaimer'
 import { VerdictGlyph } from '../../components/willow/Verdict'
 import { WillowLoader } from '../../components/willow/WillowLoader'
-import { localDay } from '../../lib/api'
+import { localDay, type WhyTrialOffer } from '../../lib/api'
 import { fmtDate } from '../../lib/format'
 import { Crumb, Page } from '../progress/parts'
 import { TrialChart } from './TrialChart'
 import { otherSide, sideWords, useTrial, useTrialWrites, type Trial, type TrialReading } from './trialApi'
 
-/** /trial/new?entry=… (start), /trial/example (simulated, labelled), /trial/:id (a running or ended trial). */
+/** /trial/new?entry=… (start; from the why sheet also &why=<check-in>&metric=<reading>), /trial/example (simulated,
+ * labelled), /trial/:id (a running or ended trial). */
 export default function TrialPage() {
   const { id = '' } = useParams()
   const [params] = useSearchParams()
-  if (id === 'new') return <StartTrial entryId={params.get('entry')} />
+  const sid = params.get('why')
+  const metric = params.get('metric')
+  if (id === 'new') return <StartTrial entryId={params.get('entry')} why={sid && metric ? { session_id: sid, metric_id: metric } : null} />
   return <TrialView id={id} />
 }
 
-function StartTrial({ entryId }: { entryId: string | null }) {
+function StartTrial({ entryId, why }: { entryId: string | null; why: { session_id: string; metric_id: string } | null }) {
   const navigate = useNavigate()
   const writes = useTrialWrites()
   const [busy, setBusy] = useState(false)
+  // the why sheet's words, for this page only (the api reads the reason back from the check-in itself)
+  const offer = (useLocation().state as { why?: WhyTrialOffer } | null)?.why ?? null
   const start = async () => {
     if (!entryId) return
     setBusy(true)
     try {
-      const t = await writes.start(entryId, localDay())
+      const t = await writes.start(entryId, localDay(), why)
       navigate(`/trial/${t.id}`, { replace: true })
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'The trial did not start.')
@@ -45,6 +50,12 @@ function StartTrial({ entryId }: { entryId: string | null }) {
         <p className="m-0 text-[15px] leading-[1.5] text-ink-2">
           Use this product on one side of your face only, for a few weeks. Willow compares that side with the other one at every check-in. Light, season and sleep reach both sides alike, so what is left is the product, on your skin.
         </p>
+        {why && offer && offer.entry_id === entryId ? (
+          <p className="m-0 rounded-[14px] bg-sunken p-3 text-[14px] leading-[1.45]">
+            <span className="text-ink-2">Why this trial: </span>
+            {offer.label} moved after you started {offer.name}, but your check-ins alone can't single it out ({offer.reason}). A split-face trial can tell whether it is {offer.name}, on your skin.
+          </p>
+        ) : null}
         <ul className="m-0 flex list-disc flex-col gap-1.5 pl-5 text-[14px] leading-[1.45]">
           <li>Willow picks the side at random, so neither side is favoured.</li>
           <li>You get a short protocol: what to apply where, and what to keep the same.</li>
@@ -157,6 +168,12 @@ function ProtocolCard({ trial }: { trial: Trial }) {
         </div>
       </div>
       {p.patch_test ? <p className="m-0 rounded-[14px] bg-sunken p-3 text-[13.5px] leading-[1.45]">{p.patch_test}</p> : null}
+      {p.why ? (
+        <p className="m-0 text-[14px] leading-[1.45]">
+          <span className="text-ink-2">Why this trial: </span>
+          {p.why}
+        </p>
+      ) : null}
       {p.caveats.map((c) => (
         <p key={c} className="m-0 text-[13.5px] leading-[1.45] text-ink-2">
           {c}

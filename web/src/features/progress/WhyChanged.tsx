@@ -1,16 +1,20 @@
+import { SplitSquareHorizontal } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
+import { ButtonLink } from '../../components/ui/Button'
 import { useData } from '../../data/useData'
 import { api, type WhyChanged as Why } from '../../lib/api'
 import { useAuth } from '../../lib/useAuth'
-import { otherTested } from './whyRows'
+import { otherTested, trialHref } from './whyRows'
 
 /**
  * "What might explain it" for one reading (api GET /v1/sessions/{id}/why/{metric}, the demo journey's public twin):
  * Gemini proposed explanations, code tested each on this person's own check-ins. The supported ones come first,
  * each with its test as a small "checked by" chip; below them, compactly, everything else that was tested and what
  * its test found, in words code wrote ("p 0.04, not significant once corrected for 4 tests"), so "nothing fits"
- * never hides the work. Fewer than five check-ins: "Not enough check-ins yet". Hidden while loading fails (the
+ * never hides the work. A product the person started that statistics could not single out, and that can go on one
+ * side of the face, gets "Test it with a split-face trial" (pre-filled; demo mode opens the labelled example). Also
+ * Wisp's why widget (advisor/widgets.tsx). Fewer than five check-ins: "Not enough check-ins yet". Hidden while loading fails (the
  * rest of the sheet stands on its own).
  */
 export function WhyChanged({ sessionId, metricId }: { sessionId: string; metricId: string }) {
@@ -55,7 +59,7 @@ export function WhyChanged({ sessionId, metricId }: { sessionId: string; metricI
               ))}
             </ul>
           )}
-          <Tested why={why} />
+          <Tested why={why} sessionId={sessionId} demo={mode === 'demo'} />
         </>
       )}
     </section>
@@ -63,7 +67,7 @@ export function WhyChanged({ sessionId, metricId }: { sessionId: string; metricI
 }
 
 /** Everything else that was tested, one compact line each with what its test found (code's words, never Gemini's). */
-function Tested({ why }: { why: Why }) {
+function Tested({ why, sessionId, demo }: { why: Why; sessionId: string; demo: boolean }) {
   const rows = otherTested(why)
   if (!rows.length) return null
   return (
@@ -75,7 +79,14 @@ function Tested({ why }: { why: Why }) {
             <span aria-hidden className="flex-none">
               {t.glyph}
             </span>
-            <span>{t.text}</span>
+            <span className="flex min-w-0 flex-col items-start gap-2">
+              <span>{t.text}</span>
+              {t.trial ? (
+                <ButtonLink to={trialHref(t.trial, sessionId, demo)} state={{ why: t.trial }} variant="outline" size="sm" icon={SplitSquareHorizontal} title={`A split-face trial can tell whether it is ${t.trial.name}, on your skin`}>
+                  Test it with a split-face trial
+                </ButtonLink>
+              ) : null}
+            </span>
           </li>
         ))}
       </ul>
