@@ -1,5 +1,6 @@
 import type { Campaign } from '../../../lib/api'
 import type { Insights, ProductRow } from '../types'
+import { headlineReady, rankKey } from '../ranking.ts'
 import { int, pct, pts } from '../ui/format.ts'
 
 /*
@@ -156,13 +157,17 @@ export function risingGoal(rows: GoalTrend[]): GoalTrend | null {
 const TIER_RANK: Record<string, number> = { proven: 0, promising: 1, unclear: 2 }
 
 /**
- * "How your products compare" (Home): measured products that have a comparison group (base rate and lift),
- * Proven first, then Promising, then no clear effect; within a tier the widest gap first (the figure the row
- * shows, so the column reads in order), then n.
+ * "How your products compare" / "Strongest in …" (Home): measured products that have a comparison group (base rate
+ * and lift), Proven first, then Promising, then no clear effect; within a tier the widest gap first, with each rate
+ * shrunk toward its category's mean for the order only (ranking.ts: a 100% of 32 no longer leads), then n.
+ * `minN`: the headline rule (ranking.HEADLINE_MIN_N) for the catalog-wide "Strongest" list; 0 keeps every product.
  * `count`: how many qualify in all, so the panel can say "5 of 14".
  */
-export function proofRows<R extends Pick<ProductRow, 'rate' | 'base_rate' | 'lift' | 'lift_lo' | 'n' | 'tier'>>(rows: R[], limit = 5): { rows: R[]; count: number } {
-  const ok = rows.filter((r) => r.rate !== null && r.base_rate !== null && r.lift !== null && r.n !== null && r.tier in TIER_RANK)
-  ok.sort((a, b) => TIER_RANK[a.tier] - TIER_RANK[b.tier] || (b.lift ?? 0) - (a.lift ?? 0) || (b.n ?? 0) - (a.n ?? 0))
-  return { rows: ok.slice(0, limit), count: ok.length }
+export function proofRows<R extends Pick<ProductRow, 'rate' | 'base_rate' | 'lift' | 'lift_lo' | 'n' | 'tier'> & { product_id?: string; category?: string | null }>(rows: R[], limit = 5, minN = 0): { rows: R[]; count: number } {
+  const ok = rows.filter((r) => r.rate !== null && r.base_rate !== null && r.lift !== null && r.n !== null && r.tier in TIER_RANK && headlineReady(r, minN))
+  const keyed = ok.map((r, i) => ({ ...r, product_id: r.product_id ?? String(i) }))
+  const key = rankKey(keyed)
+  const order = keyed.map((r, i) => ({ r: ok[i], k: key(r) }))
+  order.sort((a, b) => TIER_RANK[a.r.tier] - TIER_RANK[b.r.tier] || b.k - a.k || (b.r.n ?? 0) - (a.r.n ?? 0))
+  return { rows: order.slice(0, limit).map((x) => x.r), count: ok.length }
 }

@@ -50,6 +50,8 @@ export type DecisionCard = {
   lane: 'decide' | 'result'
   /** Range calls: what the decision is expected to do, with its uncertainty, and the fields it was worked out from. */
   effect?: { text: string; basis: string }
+  /** Rests on a cohort with simulated people: the card carries a "Simulated" tag (range calls name real brands' products). */
+  simulated?: boolean
 }
 
 export const TYPE_LABEL: Record<CardKind, string> = {
@@ -115,6 +117,8 @@ export type ComposeInput = {
   conflicts?: { routines: number | null; rows: { kind?: string; pair: string; n?: number; share: number; fix: string; resolves: string[] }[] }
   /** Another brand's name as this viewer may see it (the retailer's naming policy); identity when names are on. */
   nameOf?: (brand: string) => string
+  /** The cohort includes simulated people (insights cohort counts): range calls say so in words and with a tag. */
+  simulated?: boolean
 }
 
 /** A count with a true minus sign (−13). */
@@ -336,7 +340,7 @@ export function composeCards(x: ComposeInput): DecisionCard[] {
   // 4 · Evidence slipped (both): a live campaign or a saved claim on a product that no longer holds its tier
   for (const c of live) {
     const r = rowById.get(c.product_id)
-    if (c.status !== 'active' || !r || r.tier === 'proven' || (x.brand && r.brand !== x.brand)) continue
+    if (c.status !== 'active' || c.run_by || !r || r.tier === 'proven' || (x.brand && r.brand !== x.brand)) continue
     cards.push({
       key: `evidence_slipped--campaign-${c.id}`,
       kind: 'evidence_slipped',
@@ -489,7 +493,7 @@ export function composeCards(x: ComposeInput): DecisionCard[] {
       kind: 'campaign_result',
       type: TYPE_LABEL.campaign_result,
       title: c.status === 'ended' && cleared ? `${c.product ?? c.product_id} was promoted once: ${pts(inc.lift)} adoption. Run it again?` : `${c.product ?? c.product_id}: campaign result ${c.status === 'ended' ? 'in' : 'so far'}`,
-      trigger: `${c.sample ? 'Sample campaign, simulated. ' : ''}Adoption ${pts(inc.lift)} against the randomised holdout: ${pct(inc.exposed.rate)} of ${int(inc.exposed.n)} who could see the card, ${pct(inc.holdout.rate)} of ${int(inc.holdout.n)} held out.`,
+      trigger: `${c.run_by ? `Run by ${c.run_by}. ` : ''}${c.sample ? 'Sample campaign, simulated. ' : ''}Adoption ${pts(inc.lift)} against the randomised holdout: ${pct(inc.exposed.rate)} of ${int(inc.exposed.n)} who could see the card, ${pct(inc.holdout.rate)} of ${int(inc.holdout.n)} held out.`,
       figure: pts(inc.lift),
       figureNote: cleared ? 'interval above zero' : 'interval includes zero',
       n: inc.exposed.n + inc.holdout.n,
@@ -662,6 +666,15 @@ export function rangeCalls(x: ComposeInput, skip: Set<string> = new Set()): Deci
       },
     })
   }
+  // A range call names a real brand's product ("Review … for delisting"): on a simulated cohort it says so twice,
+  // in words ("In the simulated cohort, …") and with the card's Simulated tag (finals judges, Nov 29). The product
+  // stays the real one: a fictional substitute would break the catalog.
+  if (x.simulated)
+    for (const c of out) {
+      c.simulated = true
+      c.trigger = `In the simulated cohort, ${c.trigger.charAt(0).toLowerCase()}${c.trigger.slice(1)}`
+      if (c.effect) c.effect = { ...c.effect, basis: `Simulated cohort, not real shoppers. ${c.effect.basis}` }
+    }
   return out
 }
 

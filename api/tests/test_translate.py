@@ -1,6 +1,8 @@
 """Willow's words in the person's language (app/translate.py): English is validated first, and a
 translation is used only if it quotes exactly the same numbers and references."""
 
+import pytest
+
 from app import translate
 
 
@@ -18,6 +20,29 @@ def test_references_and_native_digits(monkeypatch):
     src = "Use [product:cerave-pm] at night; 2 weeks in"
     assert translate.same_numbers(src, "रात में [product:cerave-pm] लगाएँ; २ हफ़्ते")
     assert not translate.same_numbers(src, "रात में CeraVe लगाएँ; 2 हफ़्ते")  # reference lost
+
+
+@pytest.mark.parametrize(
+    "translated",
+    [
+        "Harga Rp 181.000",  # Indonesian: dot thousands separator
+        "Harga Rp181.000",  # glued to the currency
+        "Prix 181 000 THB",  # space separator
+        "Prix 181\u202f000 THB",  # narrow no-break space
+        "कीमत ₹1,81,000",  # Indian lakh grouping
+        "कीमत १,८१,०००",  # lakh grouping in Devanagari digits
+        "价格 181000",  # no grouping
+    ],
+)
+def test_a_grouped_number_is_the_same_number_in_every_locale(translated):
+    assert translate.same_numbers("Price 181,000", translated), translated
+
+
+def test_grouping_never_hides_a_changed_number():
+    assert not translate.same_numbers("Price 181,000", "Harga 181")  # not 181.0 any more
+    assert not translate.same_numbers("Price 181,000", "Harga 18.100")
+    assert not translate.same_numbers("Price 181,000", "कीमत 18,10,000")
+    assert translate.same_numbers("Lift 1.5 pts", "Lift 1,5 pts")  # a decimal comma stays a decimal
 
 
 def test_english_and_unknown_languages_never_call_gemini(monkeypatch):

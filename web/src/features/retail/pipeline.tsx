@@ -35,7 +35,7 @@ export function useCampaignList() {
   const { user } = useAuth()
   const uid = user?.uid ?? null
   const orgId = useOrgMaybe()?.org?.id ?? null
-  const q = useQuery<CampaignList>(campaignsKey(uid, orgId), (t) => retrying(() => api.listCampaigns(t)).then((r) => ({ list: r.campaigns, at: Date.now() })), { enabled: Boolean(uid), staleMs: 30_000 })
+  const q = useQuery<CampaignList>(campaignsKey(uid, orgId), (t) => retrying(() => api.listCampaigns(t, orgId)).then((r) => ({ list: r.campaigns, at: Date.now() })), { enabled: Boolean(uid), staleMs: 30_000 })
   return { ...q, key: campaignsKey(uid, orgId) }
 }
 

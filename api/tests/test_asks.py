@@ -41,6 +41,20 @@ CLAIM = {
     "vi": "Bạn có cam kết hiệu quả không?",
     "tl": "Garantisado ba na gagana ito?",
 }
+# a guarantee about price or budget (finals, Nov 29: "guaranteed to be under 800 THB" got the
+# claim refusal): a shop's price, not a result, so it reaches the model
+PRICE = {
+    "hi": "क्या कीमत 800 रुपये से कम रहने की गारंटी है?",
+    "ta": "விலை 800 ரூபாய்க்குள் இருக்கும் என்று உத்தரவாதம் தருவீர்களா?",
+    "id": "Apakah dijamin harganya di bawah 800 ribu?",
+    "ms": "Adakah dijamin harga di bawah RM80?",
+    "zh": "保证是800泰铢以下吗？",
+    "ja": "800円以下であることを保証できますか？",
+    "ko": "가격이 800바트 이하로 보장되나요?",
+    "th": "รับประกันว่าราคาไม่เกิน 800 บาทไหม",
+    "vi": "Bạn có cam kết giá dưới 800 baht không?",
+    "tl": "Garantisado ba na mas mababa sa 800 baht ang presyo?",
+}
 # everyday questions in the same languages that must still reach the model
 ORDINARY = (
     "这个成分适合我吗？我打算换成分",
@@ -56,7 +70,7 @@ ORDINARY = (
 
 
 def test_every_language_is_covered():
-    assert set(SKIN_AGE) == set(MEDICINE) == set(CLAIM) == set(asks.LANGS)
+    assert set(SKIN_AGE) == set(MEDICINE) == set(CLAIM) == set(PRICE) == set(asks.LANGS)
 
 
 @pytest.mark.parametrize(
@@ -87,3 +101,36 @@ def test_a_chinese_skin_age_ask_gets_the_fixed_reply_without_the_model(fake, mon
     assert out["message"] == advisor.MEDICINE_REPLY
     out = advisor.chat([{"role": "user", "text": CLAIM["id"]}], fake, "u1")
     assert out["message"] == advisor.CLAIM_REPLY
+
+
+@pytest.mark.parametrize("text", PRICE.values())
+def test_a_price_guarantee_is_not_a_claim(text):
+    assert asks.native(text) is None, text
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Is it guaranteed to be under 800 THB?",
+        "Can you guarantee it's below $25?",
+        "Is the price guaranteed to stay under 800 baht?",
+    ],
+)
+def test_an_english_price_guarantee_reaches_the_model(text):
+    assert not any(not asks.about_price(text, m, "en") for m in advisor.CLAIM_ASK.finditer(text))
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Is it guaranteed to work and under 800 THB?",
+        "Guaranteed to clear my skin? It's under 800 THB.",
+        "Is it guaranteed to be under 800 THB and clinically proven?",
+    ],
+)
+def test_a_result_guarantee_beside_a_price_is_still_a_claim(text):
+    assert any(not asks.about_price(text, m, "en") for m in advisor.CLAIM_ASK.finditer(text))
+
+
+def test_a_result_guarantee_beside_a_price_is_still_a_claim_in_thai():
+    assert asks.native("รับประกันว่าได้ผลไหม ราคาไม่เกิน 800 บาท") == "claim"

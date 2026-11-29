@@ -227,14 +227,14 @@ function Drafts({ d, x, filters }: { d: Claims; x: ProductDetail; filters: Filte
       {d.rejected?.length ? (
         <details className="rounded-ctl border border-line px-3 py-2 text-proof-small text-ink-2">
           <summary className="cursor-pointer">
-            {d.rejected.length} {d.rejected.length === 1 ? 'draft' : 'drafts'} rejected by the checks
+            The checks caught {d.rejected.length} {d.rejected.length === 1 ? 'draft' : 'drafts'}
           </summary>
           <ul className="m-0 mt-2 flex list-none flex-col gap-2 p-0">
             {d.rejected.map((r, i) => (
               <li key={i} className="flex flex-col gap-0.5">
                 <span className="text-ink line-through decoration-line-strong [text-wrap:pretty]">{r.subject ? `${r.subject} · ` : ''}{r.text}</span>
                 <span>
-                  Rejected: {r.why}
+                  Caught: {r.why}
                   {r.round > 1 ? ' (after one retry, dropped)' : ' (sent back once with this reason)'}
                 </span>
               </li>

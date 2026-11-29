@@ -690,10 +690,10 @@ export const api = {
   demoRoutine: () => publicGet<{ entries: RoutineEntry[] }>(`/v1/demo/routine?today=${localDay()}`),
   demoRoutineLog: (range: { from: string; to: string }) =>
     publicGet<{ from: string; to: string; days: RoutineLogDay[] }>(`/v1/demo/routine/log?${new URLSearchParams(range).toString()}`),
+  demoTrialExample: () => publicGet<Record<string, unknown>>('/v1/demo/trial-example'),
   demoRoutineCheck: () => publicGet<RoutineCheck>('/v1/demo/routine/check'),
   demoRoutineFixes: (today: string) => publicGet<{ fixes: RoutineFix[] }>(`/v1/demo/routine/fixes?today=${today}`),
   startSample: (token: string, sampleId: string) =>
-  demoTrialExample: () => publicGet<Record<string, unknown>>('/v1/demo/trial-example'),
     request<{ session_id: string; site: Site; n_frames: number }>(token, `/v1/demo/samples/${sampleId}/session`, { method: 'POST' }, LONG_TIMEOUT_MS),
   /** The judge tour's "Try it on yourself": a session for the judge's own selfies (3 for the normal range, then 1); upload, then analyze. Never sent to Gemini. */
   noiseTry: (token: string, part: 'baseline' | 'later', contentTypes: string[]) =>
@@ -751,7 +751,8 @@ export const api = {
   /** Retailer campaigns (Willow Proof "Promote"): sign-in, guest ok. */
   eligibility: (token: string) => request<{ products: PromoEligibility[] }>(token, '/v1/retailer/eligibility'),
   createCampaign: (token: string, body: NewCampaign) => request<Campaign>(token, '/v1/retailer/campaigns', { method: 'POST', ...json(body) }),
-  listCampaigns: (token: string) => request<{ campaigns: Campaign[] }>(token, '/v1/retailer/campaigns'),
+  /** With `orgId` (a brand org): also the retailer's campaigns on the brand's products, read-only (`run_by`). */
+  listCampaigns: (token: string, orgId?: string | null) => request<{ campaigns: Campaign[] }>(token, `/v1/retailer/campaigns${orgId ? `?org_id=${encodeURIComponent(orgId)}` : ''}`),
   updateCampaign: (token: string, id: string, body: { status: 'active' | 'paused' | 'ended' }) => request<Campaign>(token, `/v1/retailer/campaigns/${encodeURIComponent(id)}`, { method: 'PATCH', ...json(body) }),
   deleteCampaign: (token: string, id: string) => request<void>(token, `/v1/retailer/campaigns/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   /** AutoCampaign (api autopilot_routes.py): standing rules, their activity feed and the check that runs them. */
@@ -880,6 +881,8 @@ export type Campaign = {
   workspace: string
   /** The Proof organisation it was made under (null: before organisations, or the dev seed). Missing from older api builds. */
   org_id?: string | null
+  /** Set on a brand seat for a campaign its retailer ran on the brand's product: the retailer's name. Read-only there. */
+  run_by?: string | null
   product_id: string
   goals: string[]
   skin_types: SkinType[]
