@@ -14,7 +14,7 @@ import { campaignFor, pipelineSteps, ProofPipeline, useCampaigns } from '../pipe
 import { ProductImage } from '../../routine/productUi'
 import { useProductDetail, useProducts } from '../productData'
 import { spotlightOf } from '../productModel'
-import { headlineReady, HEADLINE_MIN_N, rankKey } from '../ranking'
+import { headlineReady, HEADLINE_MIN_N, RANK_NOTE, RANK_NOTE_TITLE, rankKey } from '../ranking'
 import { purposeOf, RANGES, sectionPath, useRetailState } from '../state'
 import type { Brief, BriefCard, Insights, ProductRow } from '../types'
 import { Badge, Bone, Button, cohortKind, CurveChart, EmptyState, ErrorState, int, MIN_GROUP, PageHeader, Panel, pct, pts, SkeletonKpis, SkeletonPanel, TierDot, ToolButton } from '../ui'
@@ -420,7 +420,11 @@ function TopProducts({ rows, brand, className }: { rows: ProductRow[]; brand: st
       id="top-h"
       className={className}
       flush
-      description={`Ranked by extra people with a visible change per 100 users, against people with the same goals who don’t use it; products measured in ${HEADLINE_MIN_N}+ people, small groups weighed toward their category.`}
+      description={
+        <>
+          Extra people with a visible change per 100 users, against people with the same goals who don’t use it; products measured in {HEADLINE_MIN_N}+ people. <span title={RANK_NOTE_TITLE}>{RANK_NOTE}.</span>
+        </>
+      }
       actions={
         <Link to={`${sectionPath('products')}${carry}`} className="inline-flex items-center gap-1 text-proof-small text-ink-2 no-underline hover:text-ink">
           View all <ArrowRight size={14} strokeWidth={1.6} aria-hidden />
