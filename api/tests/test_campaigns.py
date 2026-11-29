@@ -140,6 +140,80 @@ def test_create_a_campaign(client, fake):
     assert doc["owner_uid"] == "u_test" and doc["ends_at"] - doc["starts_at"] == timedelta(days=14)
 
 
+def _finding(pid=PROVEN, dim="skin_type", value="oily") -> dict:
+    """A confirmed Discover card (app/discover.py card) as discover_finding returns it."""
+    return {
+        "cell": f"P3/{dim}={value}",
+        "direction": "better",
+        "subject": {"kind": "product", "product_id": pid},
+        "dim": dim,
+        "value": value,
+        "value_label": "Oily",
+        "diff": 0.124,
+        "lo": 0.05,
+        "hi": 0.2,
+        "p_adj": 0.0042,
+        "n_in": 140,
+        "n_rest": 610,
+        "citation": "Discover finding: oily skin +12 pts, found on 30%, confirmed on 70% "
+        "(BH q = 0.004)",
+    }
+
+
+def _create_test(client, skin=("oily",), goals=("dark_spots",), cell="P3/skin_type=oily"):
+    join = {"instance": "willow", "org_id": "willow", "role": "analyst"}
+    assert client.post("/v1/proof/join", json=join).status_code == 200
+    body = {"product_id": PROVEN, "workspace": "retailer", "goals": list(goals)}
+    body |= {"skin_types": list(skin), "days": 14}
+    return client.post(
+        "/v1/retailer/campaigns",
+        json=body | {"finding": {"cell": cell, "cohort": "mixed", "range": "all"}},
+    )
+
+
+def test_a_campaign_tests_a_discover_finding(client, fake, monkeypatch):
+    seen = []
+    monkeypatch.setattr(campaigns, "discover_finding", lambda *a: seen.append(a) or _finding())
+    res = _create_test(client)
+    assert res.status_code == 201
+    src = res.json()["source"]
+    # the numbers and the citation are the api's card, not anything the client sent
+    assert seen == [("mixed", "all", "P3/skin_type=oily")]
+    assert src["kind"] == "discover" and (src["dim"], src["value"]) == ("skin_type", "oily")
+    assert src["diff"] == 0.124 and src["p_adj"] == 0.0042 and src["n_in"] == 140
+    assert src["citation"].startswith("Discover finding: oily skin +12 pts, found on 30%")
+    assert res.json()["skin_types"] == ["oily"] and res.json()["holdout_pct"] == 0.0
+    # a category or trait finding: any of its products can test it
+    category = _finding(pid=None) | {"cell": "C2/skin_type=oily"}
+    category["subject"] = {"kind": "category", "product_id": None, "product_ids": [PROVEN_4]}
+    monkeypatch.setattr(campaigns, "discover_finding", lambda *a: category)
+    body = {"product_id": PROVEN_4, "workspace": "retailer", "goals": ["dark_spots"], "days": 7}
+    body |= {"skin_types": ["oily"], "finding": {"cell": "C2/skin_type=oily"}}
+    assert (
+        client.post("/v1/retailer/campaigns", json=body).json()["source"]["cell"]
+        == "C2/skin_type=oily"
+    )
+    # a campaign made without a finding still works, with no source
+    assert _create(client, pid=PROVEN_3).json()["source"] is None
+
+
+def test_a_finding_test_targets_only_that_segment_of_that_product(client, fake, monkeypatch):
+    monkeypatch.setattr(campaigns, "discover_finding", lambda *a: _finding())
+    wide = _create_test(client, skin=())  # every skin type: not a test of oily skin
+    assert wide.status_code == 422 and "only oily" in wide.json()["detail"]["reasons"][0]
+    assert _create_test(client, skin=("oily", "dry")).status_code == 422
+    monkeypatch.setattr(campaigns, "discover_finding", lambda *a: _finding(pid=PROVEN_2))
+    other = _create_test(client)
+    assert other.json()["detail"]["reasons"] == ["The finding is about another product."]
+    monkeypatch.setattr(campaigns, "discover_finding", lambda *a: _finding(dim="region"))
+    assert _create_test(client, cell="P3/region=IN").status_code == 422
+    monkeypatch.setattr(campaigns, "discover_finding", lambda *a: None)
+    gone = _create_test(client)
+    assert gone.json()["detail"]["reasons"] == ["This Discover finding is no longer confirmed."]
+    assert _create_test(client, cell="not a cell").status_code == 422
+    assert not fake.store.campaigns
+
+
 def test_only_proven_products(client, fake):
     res = _create(client, pid=PROMISING, goals=("blemishes",))
     assert res.status_code == 422

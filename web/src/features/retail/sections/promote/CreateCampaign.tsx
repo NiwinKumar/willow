@@ -6,6 +6,7 @@ import { useAuth } from '../../../../lib/useAuth'
 import { blockedReasons, DAYS, DEFAULT_HOLDOUT, goalLabel, HOLDOUT_RANGE, MAX_ACTIVE, promoError, reachRange, skinLabel, type Days, type PromoError } from '../../promote'
 import type { ProductRow, Segments } from '../../types'
 import { Button, int, LiftValue, pct, ProductCell, ProofTierChip, SearchField, Segmented, SidePanel } from '../../ui'
+import { holdoutTarget, type Finding, type FindingRef } from '../../discoverAct'
 import { prefillSkins } from '../../proofAi'
 import { useView } from '../../useView'
 import { ErrorBox } from './CampaignCard'
@@ -18,9 +19,11 @@ const endDate = (days: number) => new Date(Date.now() + days * 86_400_000).toLoc
  * greyed with the reason on hover), 2 audience (the goals and skin types the evidence covers, all ticked; they
  * can only be narrowed), 3 duration and holdout, 4 the exact card a shopper will see. The api checks everything
  * again; its refusals (422 reasons, 429 cap) show above the footer. `?new=<product_id>` opens it with the
- * product chosen (`&skins=` narrows the skin types, from a next step), or with the reasons it can't be promoted.
+ * product chosen (`&skins=` / `&goals=` narrow the audience, from a next step), or with the reasons it can't be promoted.
+ * With a Discover finding (`finding`), it is a holdout test of that finding: the audience is locked to its segment and
+ * the finding's citation shows; the api reads the finding again and refuses a wider audience.
  */
-export function CreateCampaign({ open, onClose, eligible, blocked, all, brand, rows, workspace, initialProduct, initialSkins = [], running, onCreated, onShowCampaigns }: {
+export function CreateCampaign({ open, onClose, eligible, blocked, all, brand, rows, workspace, initialProduct, initialSkins = [], initialGoals = [], finding = null, running, onCreated, onShowCampaigns }: {
   open: boolean
   onClose: () => void
   /** Products this workspace may promote. */
@@ -35,6 +38,10 @@ export function CreateCampaign({ open, onClose, eligible, blocked, all, brand, r
   initialProduct: string | null
   /** Skin types to tick for the link's product (a next step's segment); empty or uncovered = every covered one. */
   initialSkins?: string[]
+  /** Goals to tick for the link's product; empty or uncovered = every covered one. */
+  initialGoals?: string[]
+  /** The Discover finding this campaign tests (its card once Discover has answered; null card: no longer confirmed). */
+  finding?: { ref: FindingRef; card: Finding | null; loading: boolean } | null
   running: number
   onCreated: (c: Campaign) => void
   /** Close and go to the campaigns list (the way out of a 429: pause one first). */
@@ -50,16 +57,16 @@ export function CreateCampaign({ open, onClose, eligible, blocked, all, brand, r
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<PromoError | null>(null)
 
-  const choose = (p: PromoEligibility | undefined, wanted: string[] = []) => {
+  const choose = (p: PromoEligibility | undefined, wanted: string[] = [], wantedGoals: string[] = []) => {
     setProductId(p?.product_id ?? null)
-    setGoals(p ? [...p.goals] : [])
+    setGoals(p ? prefillSkins(p.goals, wantedGoals) : [])
     setSkins(p ? prefillSkins(p.skin_types, wanted) : [])
     setPicking(!p)
     setError(null)
   }
   // Each opening starts fresh, with the link's product when it can be promoted. (Adjusted while rendering, when
   // the panel opens or its product changes, rather than in an effect: no extra render with stale values.)
-  const opening = open ? `open|${initialProduct ?? ''}|${initialSkins.join(',')}` : 'closed'
+  const opening = open ? `open|${initialProduct ?? ''}|${initialSkins.join(',')}|${initialGoals.join(',')}|${finding?.ref.cell ?? ''}` : 'closed'
   const [seen, setSeen] = useState('closed')
   if (opening !== seen) {
     setSeen(opening)
@@ -67,6 +74,7 @@ export function CreateCampaign({ open, onClose, eligible, blocked, all, brand, r
       choose(
         eligible.find((p) => p.product_id === initialProduct),
         initialSkins,
+        initialGoals,
       )
       setDays(14)
       setHoldout(DEFAULT_HOLDOUT)
@@ -74,6 +82,14 @@ export function CreateCampaign({ open, onClose, eligible, blocked, all, brand, r
   }
 
   const product = eligible.find((p) => p.product_id === productId) ?? null
+  // A holdout test of a Discover finding: only for the finding's product, with the audience exactly its segment.
+  const target = finding?.card ? holdoutTarget(finding.card) : null
+  const test = target && product && target.productIds.includes(product.product_id) ? target : null
+  // the picker lists only the finding's products that can be promoted to its segment (all eligible ones when none can)
+  const ofFinding = target ? eligible.filter((p) => carries(target, p)) : []
+  const pickable = ofFinding.length ? ofFinding : eligible
+  const uncovered = test ? [...test.skins.filter((s) => !product?.skin_types.includes(s)), ...test.goals.filter((g) => !product?.goals.includes(g))] : []
+  const testing = test && !uncovered.length ? test : null
   const linkBlocked = open && initialProduct && !eligible.some((p) => p.product_id === initialProduct) ? { p: all.find((x) => x.product_id === initialProduct), reasons: blockedReasons(all.find((x) => x.product_id === initialProduct), brand) } : null
 
   const launch = async () => {
@@ -85,11 +101,13 @@ export function CreateCampaign({ open, onClose, eligible, blocked, all, brand, r
         product_id: product.product_id,
         workspace: workspace.id,
         goals,
-        // every covered skin type ticked = "all eligible" ([]), which keeps following the evidence
-        skin_types: (skins.length === product.skin_types.length ? [] : skins) as SkinType[],
+        // every covered skin type ticked = "all eligible" ([]), which keeps following the evidence; a finding test
+        // names its one skin type, since the api checks the audience is exactly the finding's segment
+        skin_types: (skins.length === product.skin_types.length && !testing?.skins.length ? [] : skins) as SkinType[],
         days,
         placement: 'routine',
         holdout_pct: holdout,
+        ...(testing && finding ? { finding: finding.ref } : {}),
       })
       onCreated(c)
     } catch (e) {
@@ -125,8 +143,8 @@ export function CreateCampaign({ open, onClose, eligible, blocked, all, brand, r
               <Button kind="ghost" onClick={onClose}>
                 Cancel
               </Button>
-              <Button kind="primary" onClick={() => void launch()} disabled={!product || !goals.length || !skins.length || busy || capped}>
-                {busy ? 'Launching…' : 'Launch campaign'}
+              <Button kind="primary" onClick={() => void launch()} disabled={!product || !goals.length || !skins.length || busy || capped || Boolean(finding && test && !testing)}>
+                {busy ? 'Launching…' : testing ? 'Launch holdout test' : 'Launch campaign'}
               </Button>
             </div>
           </div>
@@ -140,6 +158,7 @@ export function CreateCampaign({ open, onClose, eligible, blocked, all, brand, r
           void launch()
         }}
       >
+        {finding ? <FindingNote finding={finding} product={product} eligible={eligible} uncovered={uncovered} holdout={holdout} /> : null}
         <Step n={1} title="Product">
           {linkBlocked ? (
             <div role="alert" className="flex flex-col gap-1.5 rounded-card border border-line bg-pf-amber-soft/50 p-4">
@@ -163,12 +182,12 @@ export function CreateCampaign({ open, onClose, eligible, blocked, all, brand, r
               </Button>
             </div>
           ) : (
-            <ProductPicker eligible={eligible} blocked={blocked} rows={rows} value={productId} onChoose={(p) => choose(p)} />
+            <ProductPicker eligible={pickable} blocked={ofFinding.length ? [] : blocked} rows={rows} value={productId} onChoose={(p) => (finding ? choose(p, initialSkins, initialGoals) : choose(p))} />
           )}
         </Step>
 
         <Step n={2} title="Audience" hint="Only the goals and skin types this product’s evidence covers. Untick to narrow; you can’t widen.">
-          {product ? <Audience product={product} goals={goals} setGoals={setGoals} skins={skins} setSkins={setSkins} /> : <Waiting />}
+          {product ? <Audience product={product} goals={goals} setGoals={setGoals} skins={skins} setSkins={setSkins} lock={testing ? (testing.skins.length ? 'skins' : 'goals') : null} /> : <Waiting />}
         </Step>
 
         <Step n={3} title="Duration and holdout">
@@ -222,6 +241,39 @@ function Step({ n, title, hint, children }: { n: number; title: string; hint?: s
       {hint ? <p className="-mt-2 m-0 pl-[34px] text-proof-small text-ink-2 max-sm:pl-0">{hint}</p> : null}
       <div className="flex min-w-0 flex-col gap-4 pl-[34px] max-sm:pl-0">{children}</div>
     </fieldset>
+  )
+}
+
+/** Whether this product can carry a holdout test of the finding: one of its products, with evidence covering the segment. */
+function carries(t: NonNullable<ReturnType<typeof holdoutTarget>>, p: PromoEligibility): boolean {
+  return t.productIds.includes(p.product_id) && t.skins.every((s) => p.skin_types.includes(s)) && t.goals.every((g) => p.goals.includes(g))
+}
+
+/** The Discover finding this campaign tests: its citation and what the holdout will measure (or why it can't). */
+function FindingNote({ finding, product, eligible, uncovered, holdout }: { finding: { ref: FindingRef; card: Finding | null; loading: boolean }; product: PromoEligibility | null; eligible: PromoEligibility[]; uncovered: string[]; holdout: number }) {
+  const c = finding.card
+  const t = c ? holdoutTarget(c) : null
+  const ids = t?.productIds ?? []
+  const open = t ? eligible.filter((p) => carries(t, p)).length : 0
+  const why = finding.loading
+    ? 'Reading the finding from Discover…'
+    : !c
+      ? 'This Discover finding is no longer confirmed under that filter, so this would be an ordinary campaign.'
+      : !product
+        ? open
+          ? `Choose one of the finding’s products to carry the test: ${open} of its ${ids.length} can be promoted to ${c.value_label.toLowerCase()}.`
+          : `None of the finding’s ${ids.length} products can be promoted to ${c.value_label.toLowerCase()} yet (Proven, with evidence there), so it can’t be tested with a campaign.`
+        : !ids.includes(product.product_id)
+          ? 'The finding is about other products, so this would be an ordinary campaign.'
+          : uncovered.length
+          ? `This product’s evidence doesn’t cover ${c.value_label.toLowerCase()} yet, so a campaign can’t target the finding’s segment.`
+          : null
+  return (
+    <div role="note" className="flex flex-col gap-1 rounded-card border border-proof-leaf-line bg-proof-leaf-soft/40 px-4 py-3 text-proof-small">
+      <span className="font-medium text-ink">Testing a Discover finding</span>
+      {c?.citation ? <span className="text-ink tnum">{c.citation}</span> : null}
+      <span className="text-ink-2">{why ?? `The audience is locked to ${c?.value_label.toLowerCase()}; the ${Math.round(holdout * 100)}% randomised holdout measures what the campaign itself causes.${finding.ref.cohort === 'real' ? '' : ' The finding includes simulated data.'}`}</span>
+    </div>
   )
 }
 
@@ -293,13 +345,15 @@ function BlockedRow({ p, cell }: { p: PromoEligibility; cell: { product: string;
   )
 }
 
-function Chip({ on, onClick, children, last }: { on: boolean; onClick: () => void; children: ReactNode; last: boolean }) {
+const LOCKED = 'Locked to the Discover finding’s segment'
+
+function Chip({ on, onClick, children, last, why }: { on: boolean; onClick: () => void; children: ReactNode; last: boolean; why?: string }) {
   return (
     <button
       type="button"
       aria-pressed={on}
       aria-disabled={last || undefined}
-      title={last ? 'At least one is needed' : undefined}
+      title={last ? (why ?? 'At least one is needed') : undefined}
       onClick={() => !last && onClick()}
       className={`hit44 inline-flex h-8 items-center gap-1.5 rounded-pill border px-3 text-proof-small transition-colors ${on ? 'border-proof-leaf-line bg-proof-leaf-soft text-ink' : 'border-line text-ink-2 hover:border-line-strong hover:text-ink'} ${last ? 'cursor-not-allowed' : ''}`}
     >
@@ -309,7 +363,7 @@ function Chip({ on, onClick, children, last }: { on: boolean; onClick: () => voi
   )
 }
 
-function Audience({ product, goals, setGoals, skins, setSkins }: { product: PromoEligibility; goals: string[]; setGoals: (g: string[]) => void; skins: string[]; setSkins: (s: string[]) => void }) {
+function Audience({ product, goals, setGoals, skins, setSkins, lock = null }: { product: PromoEligibility; goals: string[]; setGoals: (g: string[]) => void; skins: string[]; setSkins: (s: string[]) => void; lock?: 'skins' | 'goals' | null }) {
   // The cohort's skin type × goal counts on the same evidence as eligibility (mixed cohort, all time).
   const seg = useView<Segments>('segments|mixed|all', () => retailerSegments({ cohort: 'mixed', range: 'all' }))
   const toggle = (list: string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id])
@@ -322,7 +376,7 @@ function Audience({ product, goals, setGoals, skins, setSkins }: { product: Prom
         </span>
         <div className="flex flex-wrap gap-1.5">
           {product.goals.map((g) => (
-            <Chip key={g} on={goals.includes(g)} last={goals.length === 1 && goals[0] === g} onClick={() => setGoals(toggle(goals, g))}>
+            <Chip key={g} on={goals.includes(g)} last={(goals.length === 1 && goals[0] === g) || lock === 'goals'} why={lock === 'goals' ? LOCKED : undefined} onClick={() => setGoals(toggle(goals, g))}>
               {goalLabel(g)}
             </Chip>
           ))}
@@ -334,7 +388,7 @@ function Audience({ product, goals, setGoals, skins, setSkins }: { product: Prom
         </span>
         <div className="flex flex-wrap gap-1.5">
           {product.skin_types.map((s) => (
-            <Chip key={s} on={skins.includes(s)} last={skins.length === 1 && skins[0] === s} onClick={() => setSkins(toggle(skins, s))}>
+            <Chip key={s} on={skins.includes(s)} last={(skins.length === 1 && skins[0] === s) || lock === 'skins'} why={lock === 'skins' ? LOCKED : undefined} onClick={() => setSkins(toggle(skins, s))}>
               {skinLabel(s)}
             </Chip>
           ))}
