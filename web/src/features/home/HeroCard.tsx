@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import { greetingAt } from './derive'
 import { useHomeFit } from './fit'
@@ -10,7 +10,7 @@ export type HeroLine = { g: string; t: string }
  * The sunrise greeting card: serif greeting, two or three glyph lines built from real verdicts, and the
  * blurred bloom. The design uses a photo of a flower; it is recreated here with CSS (no images in the repo).
  */
-export function HeroCard({ name, lines, onAsk, askLabel = 'Ask about today', next, recap }: { name: string | null; lines: HeroLine[]; onAsk?: () => void; askLabel?: string; next?: string | null; recap?: string | null }) {
+export function HeroCard({ name, lines, onAsk, askLabel = 'Ask about today', next, recap, chip }: { name: string | null; lines: HeroLine[]; onAsk?: () => void; askLabel?: string; next?: string | null; recap?: string | null; /** one small extra pill beside the schedule (a running split-face trial) */ chip?: ReactNode }) {
   // The greeting and date are read once per visit (they do not tick while the page is open).
   const [now] = useState(() => new Date())
   const greet = greetingAt(now.getHours())
@@ -51,7 +51,12 @@ export function HeroCard({ name, lines, onAsk, askLabel = 'Ask about today', nex
           <span />
         )}
         {/* The check-in schedule: "Check-in due today", "2 days late", "Next check-in Sat 17 Oct". */}
-        {next ? <span className="shrink-0 rounded-pill bg-white/55 px-3 py-1.5 text-[12.5px] backdrop-blur-[10px]">{next}</span> : null}
+        {chip || next ? (
+          <span className="flex shrink-0 items-center gap-1.5">
+            {chip}
+            {next ? <span className="shrink-0 rounded-pill bg-white/55 px-3 py-1.5 text-[12.5px] backdrop-blur-[10px]">{next}</span> : null}
+          </span>
+        ) : null}
       </div>
       <div className={`flex flex-col ${fit ? 'gap-[clamp(8px,1.6vh,16px)]' : 'gap-4'}`}>
         <h1 className={`m-0 font-serif leading-[.9] font-normal tracking-[-0.02em] ${fit ? 'text-[clamp(32px,min(3.8vw,5vh),58px)]' : 'text-[clamp(40px,3.8vw,58px)]'}`}>
