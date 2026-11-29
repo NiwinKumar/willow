@@ -1,6 +1,6 @@
 /** Thin client for willow-api (docs/CONTRACT.md section 3, api/README.md). Every call sends the Firebase ID token. */
 
-import type { AnalysisResult, Explanation, FeelTag, FeelVerdict, Product, ProductTest, RoutineCheck, RoutineEntry, RoutineFix, RoutineLogDay, RoutineSchedule, ViewName } from '../data/types'
+import type { AnalysisResult, Explanation, FeelTag, FeelVerdict, FinishAnswer, Product, ProductTest, RoutineCheck, RoutineEntry, RoutineFix, RoutineLogDay, RoutineSchedule, ViewName } from '../data/types'
 import { DEV_UID } from './devAuth'
 import { langHeader } from './language'
 import type { LabelDetail } from './spotLabels'
@@ -678,6 +678,7 @@ export const api = {
   deleteRoutine: (token: string, id: string) => request<void>(token, `/v1/routine/${id}`, { method: 'DELETE' }),
   /** How the product feels to the person (self-reported): a verdict and up to 4 look-and-feel tags. Answers the entry. */
   putFeel: (token: string, id: string, body: { verdict: FeelVerdict; tags: FeelTag[] }) => request<RoutineEntry>(token, `/v1/routine/${id}/feel`, { method: 'PUT', ...json(body) }),
+  putFinish: (token: string, id: string, body: Omit<FinishAnswer, 'answered_at'>) => request<RoutineEntry>(token, `/v1/routine/${id}/finish`, { method: 'PUT', ...json(body) }),
   putNote: (token: string, id: string, text: string) => request<RoutineEntry>(token, `/v1/routine/${id}/note`, { method: 'PUT', ...json({ text }) }),
   routineFixes: (token: string, today: string) => request<{ fixes: RoutineFix[] }>(token, `/v1/routine/fixes?today=${today}`, { method: 'POST' }, LONG_TIMEOUT_MS),
   /** Routine use ticks; days are the person's own calendar days (YYYY-MM-DD, see localDay). Default range: last 14 days. */
