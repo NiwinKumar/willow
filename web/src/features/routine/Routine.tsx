@@ -31,6 +31,7 @@ import { failureText, useRoutineWrites } from './writes'
 import { useChecks, useEvidenceClock, useSafety } from '../../lib/safety'
 import type { ClickSurface } from '../../lib/clicks'
 import { isSample } from './actives'
+import { showSampleBanner } from './sampleRoutine'
 import { CheckForMe } from './checked'
 import { EntryActions } from './EntryActions'
 import { ReactionSheet, type ReactionTarget } from './ReactionSheet'
@@ -93,7 +94,7 @@ export default function Routine() {
 
   const productIds = useMemo(() => current.map((e) => e.product_id).filter((x): x is string => Boolean(x)), [current])
   const checks = useChecks(productIds)
-  const sample = current.some(isSample)
+  const sample = showSampleBanner(current)
   const onPick = (id: 'details' | 'test' | 'reaction' | 'swap', e: RoutineEntry) => {
     if (id === 'details') setInfo({ entry: e })
     else if (id === 'test') setTesting({ entry_id: e.id, product_id: e.product_id ?? undefined, name: entryName(e) })
