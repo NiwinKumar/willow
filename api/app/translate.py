@@ -393,7 +393,9 @@ _STRAY_TO_ID = {
 # product's own name) are left as written.
 _STRAY = re.compile(
     r"(?<![A-Za-z\[:_-])("
-    + "|".join(re.escape(w) for w in sorted(_STRAY_TO_ID, key=len, reverse=True))
+    + "|".join(
+        re.escape(w).replace(r"\ ", r"\s+") for w in sorted(_STRAY_TO_ID, key=len, reverse=True)
+    )
     + r")(?![A-Za-z\]_-])(?!\s+(?-i:[A-Z]))",
     re.I,
 )
@@ -425,7 +427,8 @@ def localise(text: str, lang: str) -> str:
         return text
 
     def swap(m: re.Match[str]) -> str:
-        return got["metrics"][_STRAY_TO_ID[m.group(1).lower()]] if _is_name_in_prose(m) else m[0]
+        key = " ".join(m.group(1).lower().split())  # a no-break space or double space still reads
+        return got["metrics"][_STRAY_TO_ID[key]] if _is_name_in_prose(m) else m[0]
 
     parts = re.split(f"({_TOKEN.pattern})", text)
     return "".join(part if _TOKEN.fullmatch(part) else _STRAY.sub(swap, part) for part in parts)
@@ -715,6 +718,8 @@ def texts(items: list[str], lang: str) -> list[str]:
     with _lock:
         for i, t in enumerate(items):
             hit = _cache.get(_key(lang, t)) if t.strip() else t
+            if hit is not None and hit is not t:
+                hit = localise(hit, lang)  # an entry cached before the glossary grew
             out.append(hit)
             if hit is None:
                 todo.append(i)

@@ -187,3 +187,13 @@ def test_the_answer_comes_back_in_the_language_of_the_question(client, fake, mon
     ask = {"messages": [{"role": "user", "text": "Can I use it at night?"}]}
     res = client.post("/v1/advisor/chat", json=ask, headers={"X-Willow-Lang": "zh"})
     assert "lang" not in res.json() and res.json()["message"] == "Use it at night."
+
+
+def test_english_name_glued_to_han_text_or_split_by_a_no_break_space_is_translated(monkeypatch):
+    left = "你的dark spots读数基本没有变化，dark spots变动了0.3%"
+    assert translate.localise(left, "zh") == "你的暗斑读数基本没有变化，暗斑变动了0.3%"
+    # an answer cached before the glossary grew is fixed on its way out
+    translate._cache.clear()
+    translate._cache[translate._key("zh", "src dark spots")] = left
+    assert translate.texts(["src dark spots"], "zh") == ["你的暗斑读数基本没有变化，暗斑变动了0.3%"]
+    translate._cache.clear()
