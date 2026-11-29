@@ -311,3 +311,15 @@ def test_ask_also_gets_what_users_said_labelled_self_reported(client, fake, proo
     # Proof rows unavailable: Ask still answers from its own aggregates
     monkeypatch.setattr(retail_intel, "facts", lambda *a: (_ for _ in ()).throw(RuntimeError()))
     assert proof_ai.perception_rows("mixed", "all") == []
+
+
+def test_a_draft_may_not_describe_what_the_product_is_or_does():
+    _, rate = _rate("efficacy")
+    for claim in (
+        "Specifically formulated to balance surface sebum",
+        "A high-strength vitamin and mineral formula",
+        "It regulates oil and repairs the skin barrier",
+    ):
+        why, _ = _check(f"{claim}: {rate}.")
+        assert why == "a product-function claim the evidence does not make", claim
+    assert _check(f"Visibly brighter, and it holds: {rate}.")[0] is None

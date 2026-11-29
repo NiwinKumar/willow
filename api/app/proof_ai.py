@@ -172,6 +172,18 @@ CLINICAL = re.compile(
     r"dermatologist[- ](?:approved|recommended|tested)|stud(?:y|ies)|trials?|lab)\b",
     re.I,
 )
+# What a product is or does as a formulation: never measured by Willow, so it may only appear when a
+# cited statement itself says it (a draft that wrote "formulated to balance surface sebum" or
+# "high-strength vitamin and mineral formula" described the product, not the measured outcome).
+FUNCTION_CLAIM = re.compile(
+    r"\b(formulated (?:to|with|for)|specifically formulated|designed to|engineered to|"
+    r"balanc(?:es|ing|e) (?:the )?(?:skin|surface|sebum|oil)|regulat(?:es|ing)|"
+    r"high[- ]strength|(?:vitamin|mineral|active|powerful|potent) formula|"
+    r"repairs?|repairing|boosts? collagen|collagen[- ]boosting|strengthens?|"
+    r"nourish(?:es|ing)|restores?|rejuvenat\w*|detox\w*|deeply (?:hydrat|penetrat)\w*|"
+    r"clinically|dermatologist[- ]tested)\b",
+    re.I,
+)
 # Too close to a statement: the juror's "near-verbatim copies of the code's statements".
 VERBATIM = 0.8
 
@@ -229,6 +241,9 @@ def check_draft(
     clinical = {m.lower() for m in CLINICAL.findall(text)}
     if clinical - {m.lower() for m in CLINICAL.findall(evidence_text)}:
         return "a clinical claim the evidence does not make", []
+    said_function = {m.lower() for m in FUNCTION_CLAIM.findall(text)}
+    if said_function - {m.lower() for m in FUNCTION_CLAIM.findall(evidence_text)}:
+        return "a product-function claim the evidence does not make", []
     plain = CLINICAL.sub(" ", text)  # what is left once the evidence-backed clinical words go
     if BANNED.search(plain):
         return "a medical or condition word", []

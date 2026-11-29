@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
 
 import { useCampaigns } from '../pipeline'
-import { purposeOf } from '../state'
 import { Badge, Panel, pts } from '../ui'
 import { defaults, measuredLift, outcome, SCENARIOS, type Inputs, type Scenario } from '../worth'
 
@@ -45,7 +44,6 @@ export default function Worth() {
           What Proof is worth to a retailer <Badge tone="amber">Your assumptions</Badge>
         </h1>
         <p className="m-0 text-proof-body text-ink-2">A way to test the case for promoting Proven products with your own numbers. Proof measures adds to a routine, continuation and skin outcomes; it does not measure your sales or returns, so those inputs are yours, and the result is a range from your assumptions, not a forecast.</p>
-        <p className="m-0 pt-0.5 text-proof-small text-ink-2">{purposeOf('worth')}</p>
       </header>
 
       <Panel id="worth-out" title="What it could add each month" description="From your assumptions, in your currency" footnote="Annual is twelve times a month.">

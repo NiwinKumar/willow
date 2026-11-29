@@ -104,8 +104,11 @@ export function ShelfScan({ onDone }: { onDone: () => void }) {
       ) : null}
 
       {photo ? (
-        <div className="relative overflow-hidden rounded-[24px] bg-sunken" style={{ animation: 'wFadeIn .35s both' }}>
-          <img src={photo} alt="Your shelf photo" className="block max-h-[260px] w-full object-contain" />
+        <div className="flex justify-center overflow-hidden rounded-[24px] bg-sunken" style={{ animation: 'wFadeIn .35s both' }}>
+         {/* the boxes are fractions of the photo, so they sit in a wrapper that is exactly the photo's size
+             (a letterboxed object-contain image would put them beside the packs) */}
+         <div className="relative">
+          <img src={photo} alt="Your shelf photo" className="block max-h-[260px] w-auto max-w-full" />
           {phase === 'reading' ? <span aria-hidden className="shelf-scanline pointer-events-none absolute inset-x-0 top-0 h-16" /> : null}
           {phase !== 'reading'
             ? items.map((it, i) => {
@@ -126,6 +129,7 @@ export function ShelfScan({ onDone }: { onDone: () => void }) {
                 )
               })
             : null}
+         </div>
         </div>
       ) : null}
 
