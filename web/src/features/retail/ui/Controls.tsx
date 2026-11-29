@@ -1,5 +1,5 @@
 import { ChevronDown, Search } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 
 import { int } from './format'
 
@@ -52,7 +52,27 @@ export function Tabs<T extends string>({ tabs, value, onChange, label, panelId }
     ro.observe(tab)
     return () => ro.disconnect()
   }, [value, tabs.length])
+  // A fade at the edge where more tabs are hidden (phones), so a row that scrolls never just looks clipped.
+  const [more, setMore] = useState({ left: false, right: false })
+  useEffect(() => {
+    const row = ref.current
+    if (!row) return
+    const read = () => {
+      const left = row.scrollLeft > 2
+      const right = row.scrollLeft + row.clientWidth < row.scrollWidth - 2
+      setMore((m) => (m.left === left && m.right === right ? m : { left, right }))
+    }
+    read()
+    row.addEventListener('scroll', read, { passive: true })
+    const ro = new ResizeObserver(read)
+    ro.observe(row)
+    return () => {
+      row.removeEventListener('scroll', read)
+      ro.disconnect()
+    }
+  }, [tabs.length])
   return (
+    <div className="relative max-w-full">
     <div ref={ref} role="tablist" aria-label={label} onKeyDown={move} className="no-scrollbar relative flex max-w-full gap-6 overflow-x-auto border-b border-line">
       <span ref={bar} aria-hidden className="pointer-events-none absolute bottom-0 left-0 h-0.5 rounded-full bg-ink transition-[transform,width] duration-200 ease-[var(--ease-standard)] motion-reduce:transition-none" />
       {tabs.map((t) => {
@@ -74,6 +94,9 @@ export function Tabs<T extends string>({ tabs, value, onChange, label, panelId }
           </button>
         )
       })}
+    </div>
+    {more.left ? <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-surface to-transparent" /> : null}
+    {more.right ? <span aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-surface to-transparent" /> : null}
     </div>
   )
 }

@@ -1027,7 +1027,7 @@ export type RetailerProducts = RetailerHead & {
 export type RetailerSeg = { id: string; label: string; n: number | null; rate: number | null; base_rate: number | null; suppressed: boolean }
 type RetailerProductRef = { product_id: string; product: string; brand: string }
 export type RetailerProductDetail = RetailerHead & {
-  product: RetailerProductRow & { key_actives: { name: string; pct: number | null }[]; size: string | null; price: { amount: number; currency: string } | null; image_source: string | null; stores: number }
+  product: RetailerProductRow & { key_actives: { name: string; pct: number | null }[]; size: string | null; price: { amount: number; currency: string } | null; image_source: string | null; stores: number; variants?: { product_id: string; name: string; size: string | null }[] }
   curve: { weeks: number[]; users: (number | null)[]; base: (number | null)[] }
   segments: { skin: RetailerSeg[]; tone: RetailerSeg[]; goal: RetailerSeg[] }
   competitors: { rows: (RetailerProductRow & { is_self: boolean })[]; rank: number | null; of: number; note?: string }

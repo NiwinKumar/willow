@@ -173,6 +173,7 @@ function Body({ target, onClose, onAdd, surface }: { target: ProductTarget; onCl
       <div className="flex flex-col gap-1.5 px-2 py-1.5">
         <span className="text-[14px] text-ink-2">{metaLine(brand, category, product?.size)}</span>
         <h3 className="text-[26px] leading-[1.1] font-normal tracking-[-0.02em]">{name}</h3>
+        {product?.variants?.length ? <span className="text-[13px] text-ink-2">Also sold as: {product.variants.map((v) => v.name).join(' · ')}</span> : null}
         {product?.price ? (
           <span className="text-[16px]">
             {fmtPrice(product.price)} <span className="text-[14px] text-ink-2">· catalog price, checked {fmtDate(product.last_verified, { day: 'numeric', month: 'short', year: 'numeric' })}</span>
