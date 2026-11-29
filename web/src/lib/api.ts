@@ -580,7 +580,9 @@ export type ProactiveOut = { actions: ProactiveAction[]; source: 'gemini' | 'rul
 export type WatchlistItem = { key: string; kind: 'result_matured' | 'tier_changed' | 'proven_no_campaign'; ref: string; line: string; people: number; product: { id: string; name: string; brand: string; image_url: string | null; category: string } }
 export type WatchlistOut = { items: WatchlistItem[]; source: 'gemini' | 'rules'; computed_at: string }
 
-export type VoiceGuardProbe = { line: string; stopped: boolean; kind: string | null; number: string | null; correction: string | null }
+export type VoiceGuardProbe = { line: string; stopped: boolean; kind: string | null; number: string | null; correction: string | null; cut_at?: string }
+/** Free text on the voice guard: Gemini writes the line, the guard decides (api guard_try.py). `refused`: the input screens said no before any model call. */
+export type VoiceGuardTry = ({ refused: false } & VoiceGuardProbe) | { refused: true; reply: string }
 
 async function publicGet<T>(path: string): Promise<T> {
   const res = await timedFetch(`${API_URL}${path}`, undefined, TIMEOUT_MS)
@@ -617,6 +619,14 @@ export const api = {
   /** The same on the demo journey (Mei), public and read-only. */
   /** The live voice's number check on a scripted line, in text (api live_routes.py); Mei's readings, no sign-in. */
   demoVoiceGuard: (probe: string) => publicGet<VoiceGuardProbe>(`/v1/demo/voice-guard/${probe}`),
+  demoVoiceGuardTry: async (ask: string) => {
+    const res = await timedFetch(`${API_URL}/v1/demo/voice-guard`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, ...json({ ask }) }, LONG_TIMEOUT_MS)
+    if (!res.ok) {
+      const detail = ((await res.json().catch(() => null)) as { detail?: { message?: string } } | null)?.detail
+      throw new ApiError(res.status, detail?.message ?? 'The guard try is unavailable', null)
+    }
+    return (await res.json()) as VoiceGuardTry
+  },
   demoWhyChanged: (sessionId: string, metricId: string) => publicGet<WhyChanged>(`/v1/demo/why/${sessionId}/${metricId}`),
   metricStory: (token: string, sessionId: string, metricId: string) => request<MetricStory>(token, `/v1/sessions/${sessionId}/story/${metricId}`, undefined, LONG_TIMEOUT_MS),
   patchSession: (token: string, sessionId: string, body: { note?: string | null; deviation?: boolean; changes?: { tags: ChangeTag[]; other: string | null; nothing: boolean } | null }) =>
@@ -700,6 +710,9 @@ export const api = {
   demoRoutineLog: (range: { from: string; to: string }) =>
     publicGet<{ from: string; to: string; days: RoutineLogDay[] }>(`/v1/demo/routine/log?${new URLSearchParams(range).toString()}`),
   demoTrialExample: () => publicGet<Record<string, unknown>>('/v1/demo/trial-example'),
+  /** The split-face trial plan from Mei's why answer (read-only, nothing started). */
+  demoTrialPlan: (sessionId: string, metricId: string) =>
+    publicGet<Record<string, unknown>>(`/v1/demo/trial-plan?${new URLSearchParams({ session_id: sessionId, metric_id: metricId }).toString()}`),
   demoRoutineCheck: () => publicGet<RoutineCheck>('/v1/demo/routine/check'),
   demoRoutineFixes: (today: string) => publicGet<{ fixes: RoutineFix[] }>(`/v1/demo/routine/fixes?today=${today}`),
   startSample: (token: string, sampleId: string) =>

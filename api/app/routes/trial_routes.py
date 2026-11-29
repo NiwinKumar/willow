@@ -77,6 +77,27 @@ def _protocol(
     return out
 
 
+def protocol_doc(
+    plan: dict[str, Any], product: dict, others: list[dict], entry: dict, start: date
+) -> dict[str, Any]:
+    """The stored protocol: the plan's words plus code's fixed rules, patch test and caveats."""
+    caveats = []
+    used = (start - date.fromisoformat(str(entry.get("started_at") or start)[:10])).days
+    if used >= 7:
+        caveats.append(trial.ALREADY_USING.format(days=used))
+    fresh = trial.new_actives(product, others)
+    return {
+        "steps": plan["steps"],
+        "keep_same": plan["keep_same"],
+        "invalid_if": plan["invalid_if"],
+        "rules": trial.FIXED_RULES,
+        "patch_test": trial.PATCH_NOTE.format(actives=", ".join(fresh)) if fresh else None,
+        "caveats": caveats,
+        "why": plan.get("why"),
+        "source": plan["source"],
+    }
+
+
 @router.get("/trials")
 def list_trials(
     user: AuthUser = Depends(current_user), store: Store = Depends(get_store)
@@ -130,11 +151,6 @@ def start_trial(
             context = None
     plan = _protocol(store, user.uid, product, others, allowed, context)
     start = body.started_at or datetime.now(UTC).date()
-    caveats = []
-    used = (start - date.fromisoformat(str(entry.get("started_at") or start)[:10])).days
-    if used >= 7:
-        caveats.append(trial.ALREADY_USING.format(days=used))
-    fresh = trial.new_actives(product, others)
     now = datetime.now(UTC)
     tid = trial.new_id()
     doc = {
@@ -147,16 +163,7 @@ def start_trial(
         "started_at": start.isoformat(),
         "weeks": plan["weeks"],
         "readings": plan["watch"],
-        "protocol": {
-            "steps": plan["steps"],
-            "keep_same": plan["keep_same"],
-            "invalid_if": plan["invalid_if"],
-            "rules": trial.FIXED_RULES,
-            "patch_test": trial.PATCH_NOTE.format(actives=", ".join(fresh)) if fresh else None,
-            "caveats": caveats,
-            "why": plan.get("why"),
-            "source": plan["source"],
-        },
+        "protocol": protocol_doc(plan, product, others, entry, start),
         "from_why": (
             {"session_id": body.why.session_id, "metric_id": context["metric_id"]}
             if body.why and context
