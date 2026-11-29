@@ -7,7 +7,7 @@ import { useShell } from '../../components/shell/ShellContext'
 import { Button } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { Skeleton } from '../../components/ui/Skeleton'
-import { activeIn, useRoutine, useRoutineCheck, useRoutineLog, useSetRoutineUse, useSpotCheckIns } from '../../data/hooks'
+import { activeIn, useRoutine, useRoutineCheck, useRoutineLog, useSetRoutineUse } from '../../data/hooks'
 import { useCheckin, useCheckinDue } from '../../data/useCheckin'
 import type { RoutineEntry, Session, Site } from '../../data/types'
 import { demoUnavailable } from '../../data/demoSource'
@@ -37,7 +37,6 @@ import { HomeFit } from './fit'
 import { LeadCard, type Lead } from './LeadCard'
 import { topUpNeed } from '../checkin/topup'
 import { RoutineEmpty, RoutineToday } from './RoutineToday'
-import { SpotDiaryTile } from './SpotDiaryTile'
 import { BaselineTile, PhotosTile, ProductTestTile } from './Tiles'
 
 const EMPTY: Session[] = []
@@ -94,9 +93,12 @@ function Frame({ children, busy, fit = false }: { children: ReactNode; busy?: bo
   // banner, fonts); a state change only when it moved.
   useLayoutEffect(() => {
     if (!fit) return
+    // Read through the offset chain, not getBoundingClientRect: the page's own rise-in (a transform) would
+    // otherwise be read as where it starts, and the cards would resize once it settled.
     const measure = () => {
-      const el = own.current
-      if (el) setTop(Math.round(el.getBoundingClientRect().top + window.scrollY))
+      let y = 0
+      for (let e: HTMLElement | null = own.current; e; e = e.offsetParent as HTMLElement | null) y += e.offsetTop
+      if (own.current) setTop(Math.round(y))
     }
     measure()
     const late = window.setTimeout(measure, 600)
@@ -110,7 +112,7 @@ function Frame({ children, busy, fit = false }: { children: ReactNode; busy?: bo
     <main
       ref={own}
       aria-busy={busy || undefined}
-      className={`relative mx-auto flex max-w-[1320px] flex-col gap-3.5 ${fit ? 'overflow-hidden' : ''}`}
+      className="relative mx-auto flex max-w-[1320px] flex-col gap-3.5"
       style={fit ? { padding: `8px clamp(16px,2vw,32px) ${FIT_GAP}px`, height: `calc(100dvh - ${top}px)` } : { padding: 'clamp(10px,1.6vw,22px) clamp(16px,3vw,32px) 24px' }}
     >
       {children}
@@ -119,53 +121,48 @@ function Frame({ children, busy, fit = false }: { children: ReactNode; busy?: bo
 }
 
 /**
- * Home fills the screen when the window is a desktop one at least 640px tall (760px with goals) and the cards sit in one row
- * (the grid at least 960px wide: narrower, with Wisp open beside a laptop-sized page, the cards stack in
- * pairs and the page scrolls as before), and every column under the hero holds its cards at their least
- * height (below). Tells the shell to drop its bottom padding while it does.
+ * Home's layout, decided once from what doesn't change while the page is open: the page's width (the window,
+ * the sidebar, Wisp open or not), the window's height, and which cards there are (Home waits for the data that
+ * decides them: HomeBody `ready`). Never from measuring whether the cards fit, so the same account in the same
+ * window gets the same Home on every load.
  *
- * The least height is each card's own: a card that grows with its column keeps its header, its foot and room
- * for one row of its list (cards.tsx), a card that doesn't keeps its natural height. When a column can't hold
- * its cards at that (measured after every render and whenever a card changes size), Home first sheds what it
- * can spare, one step at a time (`shed`, SHED_STEPS), and only then scrolls; either way it keeps that until the
- * page is wider or the window taller than when it didn't fit (never flipping back and forth at one size). Measured in a layout effect, so the switch lands before paint (and inside a page
- * morph's update: components/shell/morph.ts).
+ * Fitted (`fit`): a desktop window at least 640px tall (760px with goals: more cards under the hero) with the
+ * cards three across (the grid at least 960px wide). Home is then exactly one screen high and the cards in each
+ * column share its height; a card shrinks its content (its lists show the rows that fit and say "N more"), never
+ * moves. A card that still can't fit its least height (a header, a foot, one row) makes the page scroll a little
+ * instead of being cut (Frame keeps overflow visible). Otherwise the page scrolls, with the same cards in the
+ * same order. Tells the shell to drop its bottom padding while fitted.
  *
- * The Wisp button sits over the bottom-right corner of the last column: the card there (whichever it is) keeps
- * its content left of the button, by that much more padding on its right (HomeBody).
+ * `wide`: the cards sit three across (fitted or not), so each column is a third of the page.
+ *
+ * The Wisp button sits over the bottom-right corner of the last column: the card there keeps its content left
+ * of the button, by that much more padding on its right (HomeBody).
  */
 function useFitScreen(dense: boolean, wispOpen: boolean) {
-  // A person with goals has six cards under the hero: they need a taller window (760px) to fit without
-  // squeezing every list to one row; fewer cards fit from 640px.
   const tall = useMediaQuery(`(min-width: 900px) and (min-height: ${dense ? 760 : 640}px)`)
   const [width, setWidth] = useState(0)
-  const [vh, setVh] = useState(() => (typeof window === 'undefined' ? 900 : window.innerHeight))
-  // How many shedding steps this size needed (SHED_STEPS), for this width and height or smaller; past the last, Home scrolls.
-  const [shedAt, setShedAt] = useState<{ w: number; h: number; n: number } | null>(null)
   const [corner, setCorner] = useState<number | null>(null)
   const grid = useRef<HTMLDivElement | null>(null)
   const ro = useRef<ResizeObserver | null>(null)
   const gridRef = useCallback((el: HTMLDivElement | null) => {
     ro.current?.disconnect()
     grid.current = el
-    if (!el) return
-    // flushSync: when Wisp or the sidebar moves the page (a view transition, components/shell/morph.ts), the
-    // switch between fitted and scrolling lands before the transition captures the new layout, so it is
-    // cross-faded with everything else instead of jumping after it.
-    ro.current = new ResizeObserver(([e]) => flushSync(() => setWidth(Math.round((e.target as HTMLElement).getBoundingClientRect().width))))
-    // the page (main) around the grid: its full width, padding included
-    if (el.parentElement) ro.current.observe(el.parentElement)
+    const page = el?.parentElement
+    if (!page) return
+    // the page (main) around the grid: its full width, padding included; read at once (before the first paint)
+    // and again whenever it changes (the window, the sidebar, Wisp). flushSync: when Wisp or the sidebar moves
+    // the page (a view transition, components/shell/morph.ts), the switch lands before the transition captures
+    // the new layout.
+    const read = () => setWidth(Math.round(page.getBoundingClientRect().width))
+    read()
+    ro.current = new ResizeObserver(() => flushSync(read))
+    ro.current.observe(page)
   }, [])
-  useEffect(() => {
-    const onResize = () => setVh(window.innerHeight)
-    window.addEventListener('resize', onResize)
-    return () => window.removeEventListener('resize', onResize)
-  }, [])
-  // The grid's width once fitted (its side padding is clamp(16px, 2vw, 32px) then, 3vw scrolling): measured on
-  // the page itself, so being fitted or not never changes the answer.
-  const fitPad = Math.min(32, Math.max(16, (typeof window === 'undefined' ? 1440 : window.innerWidth) * 0.02))
-  const shed = shedAt && width <= shedAt.w && vh <= shedAt.h ? shedAt.n : 0
-  const fit = tall && width - 2 * fitPad >= 960 && shed <= SHED_STEPS
+  // The grid's side padding: clamp(16px, 2vw, 32px) fitted, clamp(16px, 3vw, 32px) scrolling (Frame).
+  const vw = typeof window === 'undefined' ? 1440 : window.innerWidth
+  const pad = (k: number) => Math.min(32, Math.max(16, vw * k))
+  const fit = tall && width - 2 * pad(0.02) >= 960
+  const wide = width - 2 * pad(fit ? 0.02 : 0.03) >= 960
   useLayoutEffect(() => {
     if (!fit) return
     const html = document.documentElement
@@ -174,55 +171,14 @@ function useFitScreen(dense: boolean, wispOpen: boolean) {
       delete html.dataset.homeFit
     }
   }, [fit])
-  // Every render while fitted: do the columns hold their cards, and where is the Wisp button's corner? (Each
-  // state is set only when its value changed, so this settles in one pass.)
+  // Where the Wisp button's corner is (its padding only; the cards never move for it).
   useLayoutEffect(() => {
     const el = grid.current
-    if (!fit || !el) {
-      setCorner((c) => (c ? null : c))
-      return
-    }
-    const cols = Array.from(el.querySelectorAll<HTMLElement>(':scope > [data-fit-col]'))
-    const check = () => {
-      // The page may already have its new width (Wisp opening re-renders Home through the shell before the
-      // resize observer reports it): decide only on the width this render was laid out for.
-      const live = el.parentElement ? Math.round(el.parentElement.getBoundingClientRect().width) : width
-      if (live !== width) {
-        setWidth(live)
-        return
-      }
-      for (const col of cols) {
-        const last = col.lastElementChild
-        if (!last) continue
-        if (last.getBoundingClientRect().bottom > col.getBoundingClientRect().bottom + 1) {
-          setShedAt({ w: width, h: window.innerHeight, n: shed + 1 })
-          return
-        }
-      }
-      const next = fabCorner(cols.at(-1)?.lastElementChild ?? null, wispOpen)
-      setCorner((c) => (c === next ? c : next))
-    }
-    check()
-    // a card that grows after this render (a font, a photo, a list re-fit) is checked again in the same frame
-    const watch = new ResizeObserver(() => flushSync(check))
-    for (const col of cols) for (const c of Array.from(col.children)) watch.observe(c)
-    return () => watch.disconnect()
+    const next = fit && el ? fabCorner(Array.from(el.querySelectorAll<HTMLElement>(':scope > [data-fit-col]')).at(-1)?.lastElementChild ?? null, wispOpen) : null
+    setCorner((c) => (c === next ? c : next))
   })
-  return { fit, gridRef, corner, shed: fit ? shed : 0 }
+  return { fit, wide, gridRef, corner }
 }
-
-/**
- * What a fitted Home gives up, in order, when its columns can't hold their cards (a 13-inch laptop's default
- * window, 1440x790 or 1366x768, with goals: six cards need about 490px under the hero and get about 420).
- *  1. The week band: its sentence is the greeting's first line, and "See progress" is on the goals card too.
- *  2. The spot diary and the routine's effect, each a link in a "More" card under Routine today: both have pages
- *     of their own (Spots, Routine), while the goals, the last photos, what changed and today's routine are
- *     what Home is for. Merging "Since your baseline" into the goals card was the other choice; it would hide
- *     every reading that isn't a goal, which is what that card is there to show.
- * Past the last step Home scrolls, as it did before.
- */
-const SHED_STEPS = 2
-const SHED_TO_MORE = new Set(['spots', 'effect'])
 
 /** Card padding that already keeps content off the card's edge (p-4). */
 const CARD_PAD = 16
@@ -294,7 +250,6 @@ function HomeBody() {
   const setUse = useSetRoutineUse()
   const check = useRoutineCheck(entries)
   const tests = useProductTests()
-  const spotCheckIns = useSpotCheckIns()
   const byId = useMemo(() => new Map((entries ?? []).map((e) => [e.id, e])), [entries])
 
   const day = today()
@@ -407,7 +362,7 @@ function HomeBody() {
   // together) and the baseline tile under the goals: two tall cards never share one column while another holds
   // Routine today alone, which then stretched its panels into empty space (the demo journey). Without goals (a
   // first check-in) the effect keeps the left column.
-  const { fit, gridRef, corner, shed } = useFitScreen(Boolean(measured && trends.length), shell.advisorOpen)
+  const { fit, wide, gridRef, corner } = useFitScreen(Boolean(measured && trends.length), shell.advisorOpen)
   // A tall window has room for Routine today's full panels even when it shares its column: 940px beside the
   // baseline tile, 1100px beside the routine's effect (a person with goals).
   const roomy = useMediaQuery(`(min-height: ${measured && trends.length ? 1100 : 940}px)`)
@@ -417,8 +372,7 @@ function HomeBody() {
   const effectNode = effect?.rows.length ? <RoutineEffectCard className="flex-1" effect={effect} sessions={outcomeSessions} asOfTime={asOf} asOf={asOfSession ? shortDay(asOfSession.created_at) : null} onOpen={() => navigate('/routine')} onAsk={(q) => ask(q, 'Routine effect')} /> : null
   const baselineNode = read.baseline ? <BaselineTile className="flex-1" baseline={read.baseline} asOf={asOfSession?.created_at ?? null} onOpen={() => navigate('/progress')} /> : null
   // Fitted to the screen with goals (an active person, the demo journey), six cards no longer fit three columns
-  // one screen high as they stack when scrolling. Fitted: the goals have the first column (the spot diary under
-  // them), the photos sit over what changed, and the routine's effect sits under Routine today (the routine and
+  // one screen high as they stack when scrolling. Fitted: the goals have the first column, the photos sit over what changed, and the routine's effect sits under Routine today (the routine and
   // whether it moves anything, together); the baseline tile gives way (the goals card already says "Since your
   // baseline, 23 Aug").
   const fitGoals = fit && goalsShown
@@ -430,9 +384,6 @@ function HomeBody() {
   const last: Slot[] = []
   if (lastPhotos) last.push({ key: 'photos', node: <PhotosTile className="flex-1" session={lastPhotos} frameUrls={lastPhotosView?.session.frame_urls ?? null} next={due?.label ?? null} demo={demo} shared={fit && Boolean(measured)} onOpen={() => openResult(lastPhotos)} /> })
   if (measured) last.push({ key: 'changed', node: changedNode('flex-1'), grow: true })
-  // The spot diary (every face check-in, with every counted mark): fitted with goals it sits under them.
-  const weeks = !demo ? (spotCheckIns.data?.check_ins ?? []) : []
-  if (weeks.length) (fitGoals ? aims : last).push({ key: 'spots', node: <SpotDiaryTile className="flex-1" weeks={weeks} onOpen={() => navigate('/spots')} /> })
   const daily: Slot[] = [{ key: 'routine', node: null, grow: !(effectNode && goalsShown) }]
   if (effectNode && goalsShown) daily.push({ key: 'effect', node: effectNode, grow: true })
   if (forearm) daily.push({ key: 'test', node: <ProductTestTile className="flex-1" read={forearm} onOpen={() => navigate('/test')} /> })
@@ -466,6 +417,7 @@ function HomeBody() {
       <RoutineToday
         className={routineCls}
         compact={fit && daily.length > 1 && !roomy}
+        list={wide}
         am={am}
         pm={pm}
         used={used}
@@ -478,21 +430,16 @@ function HomeBody() {
   }
 
   daily[0].node = routineCard
-  // Shedding (SHED_STEPS): the spot diary and the routine's effect become links in one small card under Routine today.
-  const more: { key: string; label: string; to: string }[] = []
-  if (shed >= 2) {
-    for (const col of [aims, last, daily]) {
-      for (const c of col.filter((x) => SHED_TO_MORE.has(x.key))) {
-        more.push(c.key === 'spots' ? { key: c.key, label: 'Spot diary', to: '/spots' } : { key: c.key, label: 'Is your routine working?', to: '/routine' })
-        col.splice(col.indexOf(c), 1)
-      }
-    }
-    if (more.length) daily.push({ key: 'more', node: <MoreCard links={more} onOpen={navigate} /> })
-  }
   const columns = [aims, last, daily].filter((c) => c.length)
   const spans = rowSpans(columns.length)
 
   const week = demo ? null : weekOf(own, read, goals, weeklyDayOf(checkin))
+
+  // Which cards Home has depends on the routine (Routine today, the routine's effect) and the product tests (the
+  // test tile): until both answered (or failed), the skeleton, so the cards are placed once and never move.
+  // Everything else on the cards (ticks, the routine check's tip, photos, the recap line) only fills them in.
+  const ready = routine.status !== 'loading' && (demo || tests.status !== 'loading')
+  if (!ready) return <HomeSkeleton />
 
   return (
     <HomeFit.Provider value={fit}>
@@ -505,7 +452,8 @@ function HomeBody() {
           </button>
         </div>
       ) : null}
-      {week && shed < 1 ? <WeekBand {...week} onProgress={() => navigate('/progress')} /> : null}
+      {/* fitted, the week band gives way: its sentence is the greeting's first line, and "See progress" is on the goals card */}
+      {week && !fit ? <WeekBand {...week} onProgress={() => navigate('/progress')} /> : null}
       <div ref={gridRef} className={`@container grid grid-cols-12 items-stretch gap-3.5 ${fit ? 'min-h-0 flex-[1_1_0] grid-rows-[max-content_minmax(0,1fr)]' : ''}`}>
         <div className="col-span-12 flex min-w-0 @min-[720px]:col-span-6 [&>section]:flex-1">
           <HeroCard
@@ -525,7 +473,7 @@ function HomeBody() {
             {col.map((c, k) => {
               const grow = col.some((x) => x.grow) ? c.grow : k === col.length - 1
               // Fitted: a growing card takes the column's rest (its lists show what fits) but never less than its
-              // least height (no min-h-0: useFitScreen falls back to scrolling instead); the others their own height.
+              // least height (no min-h-0: past it the page scrolls a little instead of cutting the card); the others their own height.
               // The card under the Wisp button: its content keeps left of the button (its padding, 16px, plus how far the button reaches in).
               const inCorner = corner && i === columns.length - 1 && k === col.length - 1
               return (
@@ -543,20 +491,6 @@ function HomeBody() {
       </div>
     </Frame>
     </HomeFit.Provider>
-  )
-}
-
-/** The cards a tight fitted Home moved off the screen (SHED_STEPS), one link each to where they live. */
-function MoreCard({ links, onOpen }: { links: { key: string; label: string; to: string }[]; onOpen: (to: string) => void }) {
-  return (
-    <nav aria-label="More on Home" className="card flex min-w-0 flex-1 flex-wrap content-center items-center gap-2 p-4">
-      <h2 className="m-0 mr-1 text-[13px] font-normal text-ink-2">More</h2>
-      {links.map((l) => (
-        <button key={l.key} type="button" onClick={() => onOpen(l.to)} className="inline-flex min-h-9 items-center gap-1 rounded-pill bg-white/60 px-3 text-[12.5px] whitespace-nowrap text-ink shadow-[inset_0_0_0_1px_rgba(18,18,18,.08)] transition-[background,scale] duration-200 ease-standard hover:bg-white/85 active:scale-[.97]">
-          {l.label} <span aria-hidden>→</span>
-        </button>
-      ))}
-    </nav>
   )
 }
 
@@ -860,7 +794,7 @@ function HomeSkeleton() {
         <div className="col-span-12 @min-[720px]:col-span-6">
           <span aria-hidden className="skeleton block min-h-[320px] rounded-[36px]" />
         </div>
-        {rowSpans(4).map((cls, i) => (
+        {rowSpans(3).map((cls, i) => (
           <div key={i} className={cls}>
             <CardSkeleton label="Loading" />
           </div>
