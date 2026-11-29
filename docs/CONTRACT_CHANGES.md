@@ -9,6 +9,15 @@ Template:
 - Impact on engine / api / web:
 - Approved by: [ ] Harshini [ ] Niwin
 
+## 2026-11-30: Finish answers and wear notes on routine entries (proposed by Niwin; api/web only)
+- Why: research (research/skincare-*.md, Nov 29) found people decide whether to rebuy from memory, and that a product can behave differently over another one (pills, cast, transfers).
+- Change (Firestore `users/{uid}/routine/{id}` and the routine entry view; the engine and `schemas/` are unchanged):
+  - new optional `finish: {worked?: yes|partly|no|not_sure, liked?: yes|ok|no, buy_again?: yes|not_sure|skip, reasons: [price|finish|packaging|ran_out], answered_at}`; `PUT /v1/routine/{id}/finish` (all empty clears it). Private: not in the BigQuery export or Proof.
+  - `note.tags` may also hold `pilling`, `visible_cast`, `transfers`, `under_makeup`; new optional `note.with_entry_id`: the routine entry the note says it pills with or works with, picked by Gemini from the person's other products in use and kept only when it is one of them and a pair tag was read.
+- Not stored by Willow: the check-in "setup" sentence stays in the browser (localStorage), per kind of photo.
+- Impact on engine / api / web: engine none; api `routes/products_routes.py`, `note_tags.py`, `routes/routine_ai_routes.py`; web product sheet, routine rows, in-store check, check-in guide.
+- Approved by: [ ] Harshini [ ] Niwin
+
 ## 2026-11-29: Why-sheet trial offer, and the voice guard's corrected number (proposed by Niwin; api/web only)
 - Why: the finale judges asked for the loop "Gemini proposes, statistics can't confirm, Willow designs a controlled test", and for a way to see the live-voice number guard without a microphone.
 - Change (api and web only; the engine and `schemas/` are unchanged):
