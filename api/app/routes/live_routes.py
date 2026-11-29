@@ -17,7 +17,7 @@ import json
 import logging
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect
 from firebase_admin import auth as fb_auth
 
 from app import limits, live
@@ -140,3 +140,33 @@ async def voice_live(ws: WebSocket) -> None:
 async def demo_voice_live(ws: WebSocket) -> None:
     """The demo journey (no sign-in): answered from its data, never stored, one shared cap."""
     await serve(ws, get_store(), demo=True)
+
+
+# Lines a judge may try to make Wisp say. Each is scripted here (never taken from the request)
+# and run through the same Guard the live voice uses, with Mei's real tool results. No model.
+PROBES = {
+    "drop40": "Your redness dropped by 40 percent since last week.",
+    "score95": "Your skin score is 95 out of 100.",
+}
+
+
+@router.get("/demo/voice-guard/{probe}")
+def voice_guard_probe(probe: str, store: Store = Depends(get_store)) -> dict[str, Any]:
+    """The live voice's number check on a scripted line, in text, for a noisy hall or no microphone.
+    The guard holds Mei's own readings (the demo journey, read-only); the line is checked as the
+    voice checks what Wisp says. Returns what the voice would do: stop, and the correction."""
+    line = PROBES.get(probe)
+    if line is None:
+        raise HTTPException(404, "unknown probe")
+    uid = get_settings().demo_user_id
+    guard = live.Guard()
+    for tool in ("get_my_readings", "get_my_routine"):
+        guard.tool_result(live.run_tool(tool, {}, store, uid))
+    kind = guard.check(line, final=True)
+    return {
+        "line": line,
+        "stopped": kind is not None,
+        "kind": kind,
+        "number": guard.offending(line) if kind == "number" else None,
+        "correction": live.CORRECTIONS[kind] if kind else None,
+    }

@@ -580,6 +580,8 @@ async function publicGet<T>(path: string): Promise<T> {
   if (!res.ok) throw new ApiError(res.status, `${path} unavailable`)
   return (await res.json()) as T
 }
+export type VoiceGuardProbe = { line: string; stopped: boolean; kind: string | null; number: string | null; correction: string | null }
+
 
 /** The person's own calendar day (YYYY-MM-DD) in their time zone: routine ticks are per local day. */
 export function localDay(d: Date = new Date()): string {
@@ -613,6 +615,8 @@ export const api = {
   patchSession: (token: string, sessionId: string, body: { note?: string | null; deviation?: boolean; changes?: { tags: ChangeTag[]; other: string | null; nothing: boolean } | null }) =>
     request<SessionView>(token, `/v1/sessions/${sessionId}`, { method: 'PATCH', ...json(body) }),
   /** What changed since the last check-in: the answer so far and the routine in between (api app/changes.py). */
+  /** The live voice's number check on a scripted line, in text (api live_routes.py); Mei's readings, no sign-in. */
+  demoVoiceGuard: (probe: string) => publicGet<VoiceGuardProbe>(`/v1/demo/voice-guard/${probe}`),
   checkInChanges: (token: string, sessionId: string) => request<ChangesPrefill>(token, `/v1/sessions/${sessionId}/changes`),
   /** "Anything else?" read into tags (Gemini, else a word list); saves nothing. */
   readChanges: (token: string, sessionId: string, text: string) => request<ChangesRead>(token, `/v1/sessions/${sessionId}/changes/read`, { method: 'POST', ...json({ text }) }, LONG_TIMEOUT_MS),

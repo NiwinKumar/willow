@@ -62,6 +62,17 @@ def only_known(text: str, allowed: set[str]) -> bool:
     return True
 
 
+def first_unknown(text: str, allowed: set[str]) -> str | None:
+    """The first number in `text` that is not in `allowed`, as written (same rule as only_known)."""
+    text = GROUPED.sub(
+        lambda g: " " if re.sub(r"[,.]", "", g.group()) in allowed else g.group(), text
+    )
+    for m in NUMBER.findall(text):
+        if m.replace("−", "-").replace(",", ".").lstrip("+-") not in allowed:
+            return m.lstrip("+-−")
+    return None
+
+
 def percents(obj: Any) -> set[str]:
     """Shares in the aggregates written as whole (or one-decimal) percents.
 

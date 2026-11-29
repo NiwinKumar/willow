@@ -134,6 +134,11 @@ export function VoiceMode({ initial, make, onClosed }: { initial: VoiceSession; 
               {copy.line}
             </p>
           </div>
+          {snap.correction && !done ? (
+            <p role="status" className="vm-caption max-w-[340px] rounded-[14px] bg-coral px-3.5 py-2 text-center text-[13.5px] leading-snug text-ink">
+              {snap.correction}
+            </p>
+          ) : null}
           {captions && !done ? (
             <div className="flex min-h-[72px] w-full max-w-[360px] flex-col gap-1.5" aria-live="polite" aria-label="Live captions">
               {snap.captions.length ? (
