@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowRight, Lightbulb } from 'lucide-react'
 
@@ -9,6 +10,7 @@ import { dayNote, restsOn } from '../routine/schedule'
 import { isSample } from '../routine/actives'
 import { distinctNames, orbColours } from './derive'
 import { HomeCard } from './cards'
+import { FIT_HIDDEN, useFitCount, useHomeFit } from './fit'
 import { Pill } from './parts'
 
 type Slot = 'am' | 'pm'
@@ -62,7 +64,7 @@ function tipText(c: { names: string[]; fix: string | null }): string {
   return c.fix ? `${c.fix.charAt(0).toUpperCase()}${c.fix.slice(1)} for ${names}` : `${names}: see how to pair them`
 }
 
-export function RoutineToday({ am, pm, used, onToggle, missingSunscreen, conflict, onRoutine, className, compact = false }: {
+export function RoutineToday({ am, pm, used, onToggle, missingSunscreen, conflict, onRoutine, className, compact = false, list = false }: {
   am: RoutineEntry[]
   pm: RoutineEntry[]
   used: (entryId: string, slot: Slot) => boolean
@@ -73,9 +75,12 @@ export function RoutineToday({ am, pm, used, onToggle, missingSunscreen, conflic
   className?: string
   /** Home fitted to the screen, sharing its column: the two panels side by side, orbs in two rows. */
   compact?: boolean
+  /** A third of a desktop page (a tall, narrow column): each panel lists its products top to bottom, a photo and a name per row, as many as fit (ListPanel). */
+  list?: boolean
 }) {
   const navigate = useNavigate()
   const fitted = compact
+  const listed = list
   // The guest starter routine (api demo.py marks it): say so, and offer a real one.
   const sample = [...am, ...pm].some(isSample)
   // Two products with the same short name (two niacinamide serums) carry their brand, so they can be told apart.
@@ -121,7 +126,7 @@ export function RoutineToday({ am, pm, used, onToggle, missingSunscreen, conflic
           </span>
         </button>
       ) : null}
-      <div className="flex flex-1 flex-wrap gap-2.5">
+      <div className={`flex flex-1 gap-2.5 ${listed ? 'min-h-0' : 'flex-wrap'}`}>
         {(['am', 'pm'] as const).map((slot) => {
           const list = slot === 'am' ? am : pm
           const p = PANEL[slot]
@@ -129,6 +134,10 @@ export function RoutineToday({ am, pm, used, onToggle, missingSunscreen, conflic
           // Due today: everything not resting on its schedule (a resting product used anyway counts too).
           const due = list.filter((e) => !restsOn(e) || used(e.id, slot)).length
           const { rows, cols, px } = fit(list.length + (slot === 'am' && missingSunscreen ? 1 : 0), fitted)
+          if (listed)
+            return (
+              <ListPanel key={slot} slot={slot} entries={list} names={names} used={used} onToggle={onToggle} sunscreen={slot === 'am' && missingSunscreen} ticked={ticked} due={due} onRoutine={onRoutine} />
+            )
           return (
             <div key={slot} className={`relative flex min-w-0 flex-col overflow-hidden rounded-[24px] squircle ${fitted ? 'flex-[1_1_116px] gap-1.5 px-3 pt-2 pb-2' : 'flex-[1_1_250px] gap-2.5 px-3.5 pt-3.5 pb-3'} ${p.fg}`} style={{ background: p.bg }}>
               <div className="flex items-baseline justify-between">
@@ -170,7 +179,6 @@ export function RoutineToday({ am, pm, used, onToggle, missingSunscreen, conflic
 }
 
 function Orb({ entry, name, slot, on, px, named, ring, badgeRing, onToggle }: { entry: RoutineEntry; name: string; slot: Slot; on: boolean; px: number; named: boolean; ring: string; badgeRing: string; onToggle: (on: boolean) => void }) {
-  const [c0, c1, c2] = orbColours(entry)
   const full = [entry.custom_name, entry.brand].filter(Boolean).join(' · ')
   const rest = restsOn(entry)
   const note = dayNote(entry, slot)
@@ -183,9 +191,21 @@ function Orb({ entry, name, slot, on, px, named, ring, badgeRing, onToggle }: { 
       title={full}
       className="group relative flex w-full min-w-0 flex-col items-center gap-1.5 p-0 text-inherit"
     >
+      <Thumb entry={entry} on={on} px={px} ring={ring} badgeRing={badgeRing} />
+      {named ? <span className={`line-clamp-2 text-center leading-[1.2] ${px >= 42 ? 'text-[11.5px]' : 'text-[10.5px]'}`}>{name}</span> : null}
+      {note && named ? <span className="min-h-[11px] font-mono text-[9.5px] tracking-[.05em] opacity-75">{note}</span> : null}
+    </button>
+  )
+}
+
+/** A product's photo (or its orb), dimmed until it is ticked, with the ✓ badge in its corner. */
+function Thumb({ entry, on, px, ring, badgeRing }: { entry: RoutineEntry; on: boolean; px: number; ring: string; badgeRing: string }) {
+  const [c0, c1, c2] = orbColours(entry)
+  const rest = restsOn(entry)
+  return (
       <span
         aria-hidden
-        className="relative rounded-full transition-[box-shadow,scale] duration-[350ms] ease-bounce group-hover:scale-[1.08] group-active:scale-[.92]"
+        className="relative flex-none rounded-full transition-[box-shadow,scale] duration-[350ms] ease-bounce group-hover:scale-[1.08] group-active:scale-[.92]"
         style={{ width: px, height: px, outline: `1.5px solid ${on ? ring : 'transparent'}`, outlineOffset: 3 }}
       >
         <ProductImage
@@ -214,9 +234,100 @@ function Orb({ entry, name, slot, on, px, named, ring, badgeRing, onToggle }: { 
           ✓
         </span>
       </span>
-      {named ? <span className={`line-clamp-2 text-center leading-[1.2] ${px >= 42 ? 'text-[11.5px]' : 'text-[10.5px]'}`}>{name}</span> : null}
-      {note && named ? <span className="min-h-[11px] font-mono text-[9.5px] tracking-[.05em] opacity-75">{note}</span> : null}
-    </button>
+  )
+}
+
+/** A list row's photo: big enough to know the product by, small enough for a row a tap target high. */
+const ROW_PX = 30
+
+/**
+ * One slot (Morning or Evening) as a list: a row per product, its photo and short name, tapped to tick it as
+ * before. On a fitted Home the list takes the panel's height and shows the rows that fit, then "N more" (to the
+ * Routine page); scrolling, it shows them all. The two panels sit side by side, so each list has the card's
+ * whole height (stacked, each had half and showed fewer rows). The count (ticked of due) stays in the panel's header.
+ */
+function ListPanel({ slot, entries, names, used, onToggle, sunscreen, ticked, due, onRoutine }: {
+  slot: Slot
+  entries: RoutineEntry[]
+  names: Map<string, string>
+  used: (entryId: string, slot: Slot) => boolean
+  onToggle: (entry: RoutineEntry, slot: Slot, on: boolean) => void
+  sunscreen: boolean
+  ticked: number
+  due: number
+  onRoutine: () => void
+}) {
+  const p = PANEL[slot]
+  const fit = useHomeFit()
+  const rows: { key: string; node: ReactNode }[] = entries.map((e) => {
+    const on = used(e.id, slot)
+    const full = [e.custom_name, e.brand].filter(Boolean).join(' · ')
+    const rest = restsOn(e)
+    const note = dayNote(e, slot)
+    return {
+      key: e.id,
+      node: (
+        <button
+          type="button"
+          onClick={() => onToggle(e, slot, !on)}
+          aria-pressed={on}
+          aria-label={`${on ? 'Used today' : 'Mark used today'}: ${full}${rest && !on ? ' (rests today)' : ''}`}
+          title={full}
+          className="group flex min-h-11 w-full min-w-0 items-center gap-2 rounded-[14px] px-1.5 text-left text-inherit transition-colors duration-200 hover:bg-white/10"
+        >
+          <Thumb entry={e} on={on} px={ROW_PX} ring={p.ring} badgeRing={p.badgeRing} />
+          <span className={`line-clamp-2 min-w-0 flex-1 text-[12.5px] leading-[1.25] break-words transition-opacity duration-300 ${on || !rest ? '' : 'opacity-60'}`}>{names.get(e.id) ?? ''}</span>
+          {note ? <span className="flex-none font-mono text-[9.5px] tracking-[.05em] opacity-75">{note}</span> : null}
+        </button>
+      ),
+    }
+  })
+  if (sunscreen)
+    rows.push({
+      key: 'sunscreen',
+      node: (
+        // Named by its own visible words ("Sunscreen missing"), with what to do after them for screen readers.
+        <button type="button" onClick={onRoutine} title="Add a sunscreen" className="flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-[14px] px-1.5 text-left text-inherit transition-colors duration-200 hover:bg-white/10">
+          <span aria-hidden className="grid flex-none place-items-center rounded-full border-[1.5px] border-dashed border-ink/35 bg-white/50 text-[14px]" style={{ width: ROW_PX, height: ROW_PX }}>
+            +
+          </span>
+          <span className="min-w-0 flex-1 truncate text-[12.5px]">Sunscreen</span> <span className="flex-none text-[10.5px] opacity-75">Missing</span>
+          <span className="sr-only"> in Morning. Find one</span>
+        </button>
+      ),
+    })
+  const { ref, n, least } = useFitCount<HTMLDivElement>(rows.length, { enabled: fit, start: rows.length })
+  const more = rows.length - n
+  return (
+    <div className={`relative flex min-w-0 flex-[1_1_0] flex-col gap-1 overflow-hidden rounded-[24px] squircle px-1.5 pt-3 pb-2 ${p.fg}`} style={{ background: p.bg }}>
+      <div className="flex items-baseline justify-between px-1.5">
+        <span className="text-[13px] font-medium">{p.name}</span>
+        <span className="font-dot text-[17px]" aria-label={`${ticked} of ${due} used today`}>
+          {ticked}/{due}
+        </span>
+      </div>
+      {rows.length === 0 ? (
+        <button type="button" onClick={onRoutine} className="min-h-11 self-start px-1.5 text-left text-[13px] underline-offset-4 hover:underline">
+          Nothing in your {slot === 'am' ? 'morning' : 'evening'} routine yet
+        </button>
+      ) : (
+        <>
+          {/* fitted: the list's height comes from the panel (flex-basis 0), and it keeps room for its first row */}
+          <div ref={ref} className={`relative flex min-w-0 flex-col ${fit ? 'min-h-0 flex-[1_1_0] overflow-hidden' : ''}`} style={fit ? { minHeight: least } : undefined}>
+            {rows.map((r, i) => (
+              <div key={r.key} className="min-w-0" style={fit && i >= n ? FIT_HIDDEN : undefined}>
+                {r.node}
+              </div>
+            ))}
+          </div>
+          {more > 0 ? (
+            <button type="button" onClick={onRoutine} className="min-h-9 self-start rounded-pill px-2 text-[12px] opacity-80 underline-offset-4 hover:underline">
+              {more} more
+            </button>
+          ) : null}
+        </>
+      )}
+    </div>
   )
 }
 

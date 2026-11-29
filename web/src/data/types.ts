@@ -131,6 +131,8 @@ export type Session = {
   id: string
   site: Site
   capture_mode: CaptureMode
+  /** Torch close-ups keep their own baseline and series, never mixed with room-light ones. */
+  light?: 'torch' | 'room'
   created_at: string
   status: 'uploading' | 'processing' | 'done' | 'failed'
   n_frames: number

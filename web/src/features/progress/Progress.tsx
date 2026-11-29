@@ -18,7 +18,7 @@ import { CLOSE_UPS, METRIC_META, SITE_LABEL, byGoalOrder, unitOf } from '../../l
 import { DayDetail } from './DayDetail'
 import { PatternsCard } from './PatternsCard'
 import { routineMarkers } from './markers'
-import { DAY_BG, DAY_RANK, DAY_WORDS, bandText, chartable, currentBaseline, dayOf, dayStatus, usedFrames, type DayStatus } from './model'
+import { DAY_BG, DAY_RANK, DAY_WORDS, bandText, chartable, currentBaseline, dayOf, dayStatus, lightOf, usedFrames, type DayStatus, type Light } from './model'
 import { MetricSwitcher, Page } from './parts'
 import { metricSeries, type MetricSeries } from './series'
 import { routineNotes, sessionNotes, type Note } from './timeline'
@@ -31,7 +31,7 @@ const isSite = (v: string | null): v is Site => v !== null && (SITE_ORDER as str
 const KEY_ORDER: DayStatus[] = ['baseline', 'improved', 'otherWay', 'shifted', 'normal', 'notEnough', 'rejected', 'other']
 
 /** One metric of one place, charted against that place's current baseline (the capture mode of its latest check-in). */
-type Track = { site: Site; mode: CaptureMode; metric: MetricId; label: string }
+type Track = { site: Site; mode: CaptureMode; light: Light; metric: MetricId; label: string }
 
 /**
  * Progress (design "History and compare"): /progress is one calendar of every place and a metric over time
@@ -68,8 +68,11 @@ export default function Progress() {
     () =>
       PLACES.flatMap((p) => {
         const list = data.series(p)?.sessions ?? []
-        const last = [...list].reverse().find((s) => s.status === 'done')
-        return last ? [{ site: p, mode: last.capture_mode, sessions: list }] : []
+        // torch and room-light close-ups are separate series, each against its own baseline
+        return (['room', 'torch'] as const).flatMap((light) => {
+          const last = [...list].reverse().find((s) => s.status === 'done' && lightOf(s) === light)
+          return last ? [{ site: p, mode: last.capture_mode, light, sessions: list }] : []
+        })
       }),
     [data],
   )
@@ -78,21 +81,22 @@ export default function Progress() {
     const raw: Omit<Track, 'label'>[] = []
     for (const p of places) {
       const ids = new Set<MetricId>()
-      for (const s of chartable(p.sessions, p.mode)) for (const m of s.result?.metrics ?? []) if (m.value !== null) ids.add(m.id)
-      for (const id of ids) raw.push({ site: p.site, mode: p.mode, metric: id })
+      for (const s of chartable(p.sessions, p.mode, p.light)) for (const m of s.result?.metrics ?? []) if (m.value !== null) ids.add(m.id)
+      for (const id of ids) raw.push({ site: p.site, mode: p.mode, light: p.light, metric: id })
     }
     const cmp = byGoalOrder(data.goals)
     const twice = (id: MetricId) => raw.filter((t) => t.metric === id).length > 1
     return raw
-      .sort((a, b) => cmp(a.metric, b.metric) || PLACES.indexOf(a.site) - PLACES.indexOf(b.site))
-      .map((t) => ({ ...t, label: twice(t.metric) ? `${METRIC_META[t.metric].label} · ${SITE_LABEL[t.site].toLowerCase()}` : METRIC_META[t.metric].label }))
+      .sort((a, b) => cmp(a.metric, b.metric) || PLACES.indexOf(a.site) - PLACES.indexOf(b.site) || a.light.localeCompare(b.light))
+      .map((t) => ({ ...t, label: twice(t.metric) ? `${METRIC_META[t.metric].label} · ${SITE_LABEL[t.site].toLowerCase()}${t.light === 'torch' ? ' (phone light)' : ''}` : METRIC_META[t.metric].label }))
   }, [places, data.goals])
   const qMetric = params.get('metric')
   const qSite = params.get('site')
-  const track = tracks.find((t) => t.metric === qMetric && (!isSite(qSite) || t.site === qSite)) ?? tracks.find((t) => t.metric === qMetric) ?? tracks.find((t) => t.site === qSite) ?? tracks[0] ?? null
+  const qLight = params.get('light') === 'torch' ? 'torch' : 'room'
+  const track = tracks.find((t) => t.metric === qMetric && (!isSite(qSite) || t.site === qSite) && t.light === qLight) ?? tracks.find((t) => t.metric === qMetric && (!isSite(qSite) || t.site === qSite)) ?? tracks.find((t) => t.metric === qMetric) ?? tracks.find((t) => t.site === qSite) ?? tracks[0] ?? null
   const metric = track?.metric ?? null
-  const trackSessions = useMemo(() => places.find((p) => p.site === track?.site)?.sessions ?? [], [places, track])
-  const series = useMemo(() => (track ? metricSeries(trackSessions, track.mode, track.metric) : null), [trackSessions, track])
+  const trackSessions = useMemo(() => places.find((p) => p.site === track?.site && p.light === track.light)?.sessions ?? [], [places, track])
+  const series = useMemo(() => (track ? metricSeries(trackSessions, track.mode, track.metric, null, track.light) : null), [trackSessions, track])
   const entries = useMemo(() => routine.data ?? [], [routine.data])
   const routineDays = useMemo(() => {
     const m: Record<string, string[]> = {}
@@ -205,12 +209,12 @@ export default function Progress() {
 
           <section aria-label="Metric over time" className="flex flex-col justify-between gap-4 rounded-[44px] bg-selected p-[clamp(20px,3vw,30px)] text-inverse shadow-[0_40px_80px_-50px_rgba(0,0,0,.7)] squircle">
             <MetricSwitcher
-              options={tracks.map((t) => ({ key: `${t.site}.${t.metric}`, label: t.label }))}
-              value={track ? `${track.site}.${track.metric}` : null}
+              options={tracks.map((t) => ({ key: `${t.site}.${t.light}.${t.metric}`, label: t.label }))}
+              value={track ? `${track.site}.${track.light}.${track.metric}` : null}
               label={label || 'Over time'}
               onChange={(key) => {
-                const t = tracks.find((x) => `${x.site}.${x.metric}` === key)
-                if (t) setQuery({ metric: t.metric, site: t.site })
+                const t = tracks.find((x) => `${x.site}.${x.light}.${x.metric}` === key)
+                if (t) setQuery({ metric: t.metric, site: t.site, light: t.light === 'torch' ? 'torch' : null })
               }}
             />
             {read ? (
@@ -325,9 +329,9 @@ function useMarkers(sessions: Session[], entries: { started_at: string; custom_n
 }
 
 /** Every place's current baseline: each place is compared only with its own. */
-function BaselinesCard({ places, onCheckIn }: { places: { site: Site; mode: CaptureMode; sessions: Session[] }[]; onCheckIn: () => void }) {
-  const rows = places.map((p) => ({ site: p.site, baseline: currentBaseline(p.sessions, p.mode) }))
-  const set = rows.filter((r): r is { site: Site; baseline: Session } => r.baseline !== null)
+function BaselinesCard({ places, onCheckIn }: { places: { site: Site; mode: CaptureMode; light: Light; sessions: Session[] }[]; onCheckIn: () => void }) {
+  const rows = places.map((p) => ({ site: p.site, light: p.light, baseline: currentBaseline(p.sessions, p.mode, p.light) }))
+  const set = rows.filter((r): r is { site: Site; light: Light; baseline: Session } => r.baseline !== null)
   const thin = set.some((r) => usedFrames(r.baseline) < 3)
   return (
     <section
@@ -339,10 +343,10 @@ function BaselinesCard({ places, onCheckIn }: { places: { site: Site; mode: Capt
       {set.length ? (
         <>
           <ul className="m-0 flex list-none flex-col p-0">
-            {rows.map(({ site, baseline }) => (
-              <li key={site} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-ink/10 py-3 last:border-b-0">
+            {rows.map(({ site, light, baseline }) => (
+              <li key={`${site}.${light}`} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-ink/10 py-3 last:border-b-0">
                 <span className="flex min-w-0 flex-col gap-0.5">
-                  <span className="text-[13px] text-ink-2">{SITE_LABEL[site]}</span>
+                  <span className="text-[13px] text-ink-2">{SITE_LABEL[site]}{light === 'torch' ? ' (phone light)' : ''}</span>
                   <span className="font-serif text-[clamp(22px,2.2vw,30px)] leading-none">{baseline ? fmtDate(baseline.created_at, { day: 'numeric', month: 'long' }) : 'Not set yet'}</span>
                 </span>
                 {baseline ? (

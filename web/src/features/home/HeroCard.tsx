@@ -10,7 +10,7 @@ export type HeroLine = { g: string; t: string }
  * The sunrise greeting card: serif greeting, two or three glyph lines built from real verdicts, and the
  * blurred bloom. The design uses a photo of a flower; it is recreated here with CSS (no images in the repo).
  */
-export function HeroCard({ name, lines, onAsk, askLabel = 'Ask about today', next }: { name: string | null; lines: HeroLine[]; onAsk?: () => void; askLabel?: string; next?: string | null }) {
+export function HeroCard({ name, lines, onAsk, askLabel = 'Ask about today', next, recap }: { name: string | null; lines: HeroLine[]; onAsk?: () => void; askLabel?: string; next?: string | null; recap?: string | null }) {
   // The greeting and date are read once per visit (they do not tick while the page is open).
   const [now] = useState(() => new Date())
   const greet = greetingAt(now.getHours())
@@ -33,9 +33,25 @@ export function HeroCard({ name, lines, onAsk, askLabel = 'Ask about today', nex
         className="absolute inset-0 -z-10 opacity-55 mix-blend-overlay"
         style={{ backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E\")" }}
       />
-      <div className="flex min-h-8 flex-wrap items-center justify-end gap-3">
+      <div className="flex min-h-8 items-center justify-between gap-3">
+        {/* The week's recap, written by Gemini from the person's own verdicts (api reminder_text.py) and checked; one calm line. */}
+        {recap ? (
+          <p
+            key={recap}
+            title="Written by Gemini from your own results, and checked"
+            className="m-0 flex min-w-0 animate-[wWord_1.2s_.5s_both] items-start gap-1.5 text-[12.5px] leading-[1.3] font-light text-ink/80"
+          >
+            <svg aria-hidden viewBox="0 0 16 16" className="mt-px size-3.5 shrink-0 text-ink/60" fill="currentColor">
+              <path d="M6.5 1.5l1.2 3.3 3.3 1.2-3.3 1.2-1.2 3.3-1.2-3.3L2 6l3.3-1.2zM12 9.5l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6z" />
+            </svg>
+            <span className="line-clamp-2">{recap}</span>
+            <span className="sr-only">Written by Gemini from your own results, and checked.</span>
+          </p>
+        ) : (
+          <span />
+        )}
         {/* The check-in schedule: "Check-in due today", "2 days late", "Next check-in Sat 17 Oct". */}
-        {next ? <span className="rounded-pill bg-white/55 px-3 py-1.5 text-[12.5px] backdrop-blur-[10px]">{next}</span> : null}
+        {next ? <span className="shrink-0 rounded-pill bg-white/55 px-3 py-1.5 text-[12.5px] backdrop-blur-[10px]">{next}</span> : null}
       </div>
       <div className={`flex flex-col ${fit ? 'gap-[clamp(8px,1.6vh,16px)]' : 'gap-4'}`}>
         <h1 className={`m-0 font-serif leading-[.9] font-normal tracking-[-0.02em] ${fit ? 'text-[clamp(32px,min(3.8vw,5vh),58px)]' : 'text-[clamp(40px,3.8vw,58px)]'}`}>

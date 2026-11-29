@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import type { RoutineEntry, Session } from '../src/data/types.ts'
-import { article, brandedName, checkInsSince, distinctNames, firstRead, greetingAt, readHome, shortName, spanOfUse } from '../src/features/home/derive.ts'
+import { article, brandedName, checkInsSince, distinctNames, firstRead, greetingAt, readHome, recapLine, shortName, spanOfUse } from '../src/features/home/derive.ts'
 import { scaledPlot } from '../src/features/home/trendScale.ts'
 
 const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString()
@@ -104,4 +104,9 @@ test('the greeting follows the local hour: after midnight is still evening, neve
   assert.equal(greetingAt(5), 'Good morning')
   assert.equal(greetingAt(12), 'Good afternoon')
   assert.equal(greetingAt(22), 'Good evening')
+})
+
+test('the weekly recap shows only when the api sent real text', () => {
+  assert.equal(recapLine('  A calm week with your serum. '), 'A calm week with your serum.')
+  for (const none of [null, undefined, '', '   ', 42]) assert.equal(recapLine(none), null)
 })

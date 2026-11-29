@@ -8,6 +8,9 @@ import { localDay } from '../../lib/api'
 import { fmtDate } from '../../lib/format'
 import { METRIC_META, VERDICT_RANK, byGoalOrder, fmtSigned, fmtValue, isCloseUp, unitOf, fmtReading } from '../../lib/metrics'
 import { CHANGE_WORDS, VERDICT_WORDS, changeCounts, verdictKind, wordsFor, type VerdictKind } from '../../lib/verdict'
+import { chartable, currentBaseline, lightOf, type Light } from './lights'
+
+export { chartable, currentBaseline, lightOf, type Light }
 
 export const MODE_LABEL: Record<CaptureMode, string> = { calibrated_raw: 'RAW', uncalibrated: 'Camera' }
 export const MODE_LONG: Record<CaptureMode, string> = { calibrated_raw: 'RAW', uncalibrated: 'Camera photo' }
@@ -36,11 +39,6 @@ export function sessionState(s: Session): SessionState {
 /** A failure a second try can fix (a busy or unreachable engine), never an unreadable file. */
 export function retryable(s: Session): boolean {
   return s.status === 'failed' && (!s.error?.code || ['engine_timeout', 'engine_unreachable', 'internal'].includes(s.error.code))
-}
-
-/** Sessions with numbers worth charting: analysed and measured (quality-failed ones stay as gaps). */
-export function chartable(sessions: Session[], mode: CaptureMode): Session[] {
-  return sessions.filter((s) => s.capture_mode === mode && s.status === 'done' && s.measured !== false && s.result)
 }
 
 /** The person's own calendar day of a session (local time). */
@@ -186,12 +184,6 @@ export function counts(s: Session): Record<VerdictKind, number> & { values: numb
     if (m.value !== null) out.values++
   }
   return out
-}
-
-/** The current baseline of a site and mode. */
-export function currentBaseline(sessions: Session[], mode: CaptureMode): Session | null {
-  // the person's own baseline; a sample run's baseline (someone else's photos) only when there is no other
-  return sessions.find((s) => s.is_baseline && s.capture_mode === mode && !s.sample_id) ?? sessions.find((s) => s.is_baseline && s.capture_mode === mode) ?? null
 }
 
 /** Session label in lists: "15 Oct 2026, 13:59 · baseline · not usable". */
