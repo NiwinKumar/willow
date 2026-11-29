@@ -42,7 +42,7 @@ class FindingRef(BaseModel):
 
 class CampaignCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    product_id: str = Field(min_length=1, max_length=80)
+    product_id: str = Field(min_length=1, max_length=160)  # catalog ids run to 120 chars
     workspace: str = Field(min_length=1, max_length=80)  # 'retailer' or a catalog brand
     # the Proof org it is created under (app/proof_orgs.py); null: the caller's fitting one
     org_id: str | None = Field(default=None, min_length=1, max_length=80)
