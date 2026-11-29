@@ -37,7 +37,7 @@ export type Retest = {
   by_reading: { metric_id: string; pairs: number; false_changes: number; median_move_vs_noise_band: number | null }[]
   by_tone_band: { band: string; people: number; readings: number; false_changes: number }[]
 }
-export type Evidence = { evals?: Evals; armor?: { configured: boolean; mode?: 'block' | 'log' }; cost?: Cost; a11y?: A11y; retest?: Retest }
+export type Evidence = { evals?: Evals; armor?: { configured: boolean; mode?: 'block' | 'log' }; cost?: Cost; a11y?: A11y; retest?: Retest; scale?: unknown }
 
 export const evidence = raw as unknown as Evidence
 
