@@ -224,3 +224,15 @@ def test_research_facts_come_from_the_code(client):
     assert metrics["tone_ita"]["better"] is None and metrics["tone_ita"]["outcome"] is False
     # BigQuery is offline in tests: the counts are null, the method still stands
     assert got["data_available"] is False and got["cohort"] is None
+
+
+def test_each_brand_is_one_org_in_the_picker_whatever_the_stores_spelled():
+    from app import catalog, proof_orgs
+
+    names = [o["name"] for o in proof_orgs.instance("willow")["orgs"] if o["kind"] == "brand"]
+    assert not set(catalog.BRAND_ALIASES) & set(names)  # an alias is never a seat of its own
+    for main in ("Purito Seoul", "Dear, Klairs", "Kikumasamune", "DAP BY WATSONS"):
+        assert names.count(main) == 1
+    # no two seats differ only by case, accents or punctuation (KOSE Suncut is a different line)
+    folded = [proof_orgs.slug_of(n) for n in names]
+    assert len(folded) == len(set(folded))

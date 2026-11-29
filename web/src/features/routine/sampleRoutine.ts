@@ -7,6 +7,10 @@ import type { RoutineEntry } from '../../data/types'
 /** A routine entry carries `sample: true` when the guest starter routine made it (api demo.py). */
 export const isSample = (e: RoutineEntry) => Boolean((e as RoutineEntry & { sample?: boolean }).sample)
 
+/** The "this is a sample routine" banner shows only while the routine is nothing but the starter: once the person has
+ * a product of their own (a shelf scan, an add), the routine is theirs and the banner goes. */
+export const showSampleBanner = (entries: RoutineEntry[]) => entries.some(isSample) && !entries.some((e) => !isSample(e))
+
 /**
  * Saving a built plan replaces the sample instead of adding to it: every sample entry is removed, and each pick is
  * added unless the person's own current routine already has it (a pick the sample had is added again as their own).
