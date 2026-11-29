@@ -6,6 +6,13 @@ series of check-ins with small, honest tests, and returns `supported`, `not_supp
 tests (exact for small series, a fixed-seed sample past that) and a Welch t-test whose p-value
 comes from the regularized incomplete beta function, so every number can be checked by hand.
 
+Across one request (Nov 29): every hypothesis with a p-value is one test in a family, and
+`holm` adjusts their p-values together (Holm-Bonferroni). A hypothesis is supported only when its
+own test passes AND its adjusted p is under ALPHA, so the more explanations are proposed, the
+stricter each one's bar: the chance of any false "fits" on a series where nothing happened stays
+at or under 5% however many are proposed. A test that itself looks several ways (photo conditions:
+three covariates) enters the family with its within-test Bonferroni p (`looks`).
+
 Never a cause: a supported hypothesis "fits" or "lines up with" the readings. The words are
 written by app/hypotheses.py from these numbers.
 """
@@ -358,7 +365,9 @@ def capture(points: list[Point]) -> dict[str, Any]:
         return check("not_enough_data", test, n=len(points), needed=MIN_POINTS)
     name, rho, p, n = best
     ok = p < ALPHA / 3
-    return check("supported" if ok else "not_supported", test, covariate=name, n=n, rho=rho, p=p)
+    return check(
+        "supported" if ok else "not_supported", test, covariate=name, n=n, rho=rho, p=p, looks=3
+    )
 
 
 def season(points: list[Point]) -> dict[str, Any]:
@@ -399,3 +408,35 @@ def tagged(points: list[Point], tag: str, direction: str) -> dict[str, Any]:
         band=band,
         p=p,
     )
+
+
+# ---------------------------------------------------------------------------------------------
+# One request's hypotheses together
+
+
+def holm(results: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Holm-Bonferroni across one request's tests. Each result with a p-value (status supported
+    or not_supported) is one member of the family; its p is first multiplied by its own `looks`
+    (the within-test Bonferroni). Adds `p_adj` and `family` (how many were tested together) and
+    turns a supported result whose adjusted p is not under ALPHA into not_supported. Results
+    without a test (not_enough_data) are returned as they are."""
+    tested = [
+        i
+        for i, r in enumerate(results)
+        if r.get("p") is not None and r["status"] in ("supported", "not_supported")
+    ]
+    m = len(tested)
+    raw = {i: min(1.0, results[i]["p"] * results[i].get("looks", 1)) for i in tested}
+    adj: dict[int, float] = {}
+    running = 0.0
+    for rank, i in enumerate(sorted(tested, key=lambda i: raw[i])):
+        running = max(running, min(1.0, (m - rank) * raw[i]))
+        adj[i] = running
+    out = []
+    for i, r in enumerate(results):
+        if i in adj:
+            r = {**r, "p_adj": round(adj[i], 4), "family": m}
+            if r["status"] == "supported" and adj[i] >= ALPHA:
+                r = {**r, "status": "not_supported", "reason": "not significant once corrected"}
+        out.append(r)
+    return out

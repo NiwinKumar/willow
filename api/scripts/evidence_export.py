@@ -60,7 +60,7 @@ PRODUCTION = re.compile(
 
 
 def latest_results() -> Path:
-    files = sorted(RESULTS.glob("*.json"))
+    files = sorted(RESULTS.glob("20*.json"))  # the dated eval runs, not why-ablation-*.json
     if not files:
         raise SystemExit(f"no results in {RESULTS}")
     return files[-1]
@@ -293,6 +293,19 @@ def build(path: Path) -> dict[str, Any]:
     }
 
 
+def why() -> dict[str, Any] | None:
+    """The latest planted-cause ablation of "Why did it change?" (api/evals/why_ablation.py):
+    its summary, without the per-timeline rows."""
+    files = sorted(RESULTS.glob("why-ablation-*.json"))
+    if not files:
+        return None
+    r = json.loads(files[-1].read_text())
+    keep = ("generated_at", "timelines", "mix", "model", "alpha", "correction", "rule", "gemini",
+            "gemini_only_found", "rule_only_found", "gemini_only_proposed", "rule_only_proposed",
+            "gemini_failed", "gemini_fell_back", "gemini_rejected_direction", "calls")  # fmt: skip
+    return {"source": str(files[-1].relative_to(ROOT)), **{k: r[k] for k in keep if k in r}}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--no-write", action="store_true")
@@ -319,6 +332,8 @@ def main() -> None:
     }
     if a.a11y:
         data["a11y"] = a11y(a.a11y)
+    if (w := why()) is not None:
+        data["why"] = w
     EVIDENCE.parent.mkdir(parents=True, exist_ok=True)
     EVIDENCE.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
     print(f"wrote evals and armor to {EVIDENCE}")

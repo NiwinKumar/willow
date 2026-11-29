@@ -1,0 +1,5324 @@
+{
+ "generated_at": "2026-11-29T09:20:12+00:00",
+ "started_at": "2026-11-29T09:18:16+00:00",
+ "timelines": 100,
+ "seed": 20261129,
+ "mix": {
+  "capture_conditions": 15,
+  "product_started": 30,
+  "note_event": 10,
+  "product_stopped": 15,
+  "none": 30
+ },
+ "model": "gemini-3.8-flash",
+ "fallback_model": "gemini-3.5-flash-lite",
+ "noise_source": "web/src/data/evidence.json instrument_retest.metrics (MST-E retest)",
+ "alpha": 0.05,
+ "correction": "Holm across each request's tests; capture test keeps its x3 Bonferroni",
+ "rule": {
+  "planted": 70,
+  "recall": 0.129,
+  "truth_proposed": 0.857,
+  "recall_uncorrected": 0.386,
+  "null": 30,
+  "null_any_false_fits": 0.0,
+  "null_any_false_fits_uncorrected": 0.033,
+  "false_fits_per_timeline": 0.07,
+  "any_false_fits_planted": 0.057,
+  "rank_1": 9,
+  "mean_rank": 1,
+  "tests_per_request": 3.46,
+  "by_kind": {
+   "capture_conditions": {
+    "n": 15,
+    "found": 3,
+    "proposed": 15
+   },
+   "note_event": {
+    "n": 10,
+    "found": 0,
+    "proposed": 0
+   },
+   "product_started": {
+    "n": 30,
+    "found": 4,
+    "proposed": 30
+   },
+   "product_stopped": {
+    "n": 15,
+    "found": 2,
+    "proposed": 15
+   }
+  }
+ },
+ "gemini": {
+  "planted": 70,
+  "recall": 0.186,
+  "truth_proposed": 0.929,
+  "recall_uncorrected": 0.443,
+  "null": 30,
+  "null_any_false_fits": 0.0,
+  "null_any_false_fits_uncorrected": 0.033,
+  "false_fits_per_timeline": 0.03,
+  "any_false_fits_planted": 0.043,
+  "rank_1": 13,
+  "mean_rank": 1,
+  "tests_per_request": 3.27,
+  "by_kind": {
+   "capture_conditions": {
+    "n": 15,
+    "found": 4,
+    "proposed": 15
+   },
+   "note_event": {
+    "n": 10,
+    "found": 2,
+    "proposed": 8
+   },
+   "product_started": {
+    "n": 30,
+    "found": 5,
+    "proposed": 27
+   },
+   "product_stopped": {
+    "n": 15,
+    "found": 2,
+    "proposed": 15
+   }
+  }
+ },
+ "gemini_only_found": 4,
+ "rule_only_found": 0,
+ "gemini_only_proposed": 8,
+ "rule_only_proposed": 3,
+ "gemini_failed": 0,
+ "gemini_fell_back": 0,
+ "gemini_rejected_direction": 3,
+ "gemini_dropped_invalid": 0,
+ "calls": {
+  "gemini-3.8-flash": 100,
+  "gemini-3.5-flash-lite": 1
+ },
+ "tokens": {
+  "gemini-3.8-flash": {
+   "input": 152253,
+   "output": 17416,
+   "thinking": 0
+  },
+  "gemini-3.5-flash-lite": {
+   "input": 1496,
+   "output": 190,
+   "thinking": 0
+  }
+ },
+ "rows": [
+  {
+   "k": 0,
+   "metric": "blemishes",
+   "n": 6,
+   "truth": {
+    "kind": "capture_conditions"
+   },
+   "rule": {
+    "proposed": 2,
+    "tests": 2,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 3,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 3.61
+   }
+  },
+  {
+   "k": 1,
+   "metric": "pigment_spots",
+   "n": 7,
+   "truth": {
+    "kind": "product_started",
+    "product_id": "r_00"
+   },
+   "rule": {
+    "proposed": 3,
+    "tests": 3,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 5,
+    "tests": 4,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 5,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "product_stopped",
+      1
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 4.15
+   }
+  },
+  {
+   "k": 2,
+   "metric": "redness",
+   "n": 8,
+   "truth": {
+    "kind": "note_event",
+    "tag": "period"
+   },
+   "rule": {
+    "proposed": 1,
+    "tests": 1,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 3,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      2
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 4.74
+   }
+  },
+  {
+   "k": 3,
+   "metric": "lines",
+   "n": 5,
+   "truth": {
+    "kind": "product_stopped",
+    "product_id": "r_05"
+   },
+   "rule": {
+    "proposed": 5,
+    "tests": 5,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 3,
+    "tests": 3,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 3,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "product_stopped",
+      1
+     ]
+    ],
+    "latency_s": 8.58
+   }
+  },
+  {
+   "k": 4,
+   "metric": "dark_circles",
+   "n": 10,
+   "truth": {
+    "kind": "none"
+   },
+   "rule": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 1
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 3,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 2,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_stopped",
+      1
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 5.36
+   }
+  },
+  {
+   "k": 5,
+   "metric": "shine",
+   "n": 10,
+   "truth": {
+    "kind": "none"
+   },
+   "rule": {
+    "proposed": 2,
+    "tests": 2,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_stopped",
+      1
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 4.37
+   }
+  },
+  {
+   "k": 6,
+   "metric": "tone_evenness",
+   "n": 7,
+   "truth": {
+    "kind": "product_stopped",
+    "product_id": "r_05"
+   },
+   "rule": {
+    "proposed": 5,
+    "tests": 5,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 1
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "product_stopped",
+      1
+     ]
+    ],
+    "latency_s": 2.82
+   }
+  },
+  {
+   "k": 7,
+   "metric": "glow",
+   "n": 6,
+   "truth": {
+    "kind": "product_started",
+    "product_id": "r_02"
+   },
+   "rule": {
+    "proposed": 2,
+    "tests": 2,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 5,
+    "tests": 4,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 5,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "seasonal_or_time",
+      1
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 2.79
+   }
+  },
+  {
+   "k": 8,
+   "metric": "blemishes",
+   "n": 10,
+   "truth": {
+    "kind": "product_started",
+    "product_id": "r_04"
+   },
+   "rule": {
+    "proposed": 5,
+    "tests": 5,
+    "truth_proposed": true,
+    "found": true,
+    "rank": 1,
+    "false_fits": [
+     "product_started",
+     "product_started",
+     "product_started"
+    ],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 3
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": true,
+    "found": true,
+    "rank": 1,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 5.7
+   }
+  },
+  {
+   "k": 9,
+   "metric": "pigment_spots",
+   "n": 7,
+   "truth": {
+    "kind": "product_started",
+    "product_id": "r_03"
+   },
+   "rule": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 2
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 3.07
+   }
+  },
+  {
+   "k": 10,
+   "metric": "redness",
+   "n": 5,
+   "truth": {
+    "kind": "product_stopped",
+    "product_id": "r_04"
+   },
+   "rule": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 3,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "product_stopped",
+      1
+     ]
+    ],
+    "latency_s": 2.3
+   }
+  },
+  {
+   "k": 11,
+   "metric": "lines",
+   "n": 10,
+   "truth": {
+    "kind": "none"
+   },
+   "rule": {
+    "proposed": 5,
+    "tests": 5,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 3,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 2.49
+   }
+  },
+  {
+   "k": 12,
+   "metric": "dark_circles",
+   "n": 9,
+   "truth": {
+    "kind": "product_started",
+    "product_id": "r_04"
+   },
+   "rule": {
+    "proposed": 5,
+    "tests": 5,
+    "truth_proposed": true,
+    "found": true,
+    "rank": 1,
+    "false_fits": [
+     "product_started",
+     "product_started"
+    ],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 2
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": true,
+    "found": true,
+    "rank": 1,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 2.37
+   }
+  },
+  {
+   "k": 13,
+   "metric": "shine",
+   "n": 6,
+   "truth": {
+    "kind": "product_started",
+    "product_id": "r_04"
+   },
+   "rule": {
+    "proposed": 5,
+    "tests": 5,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 3,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      2
+     ]
+    ],
+    "latency_s": 2.36
+   }
+  },
+  {
+   "k": 14,
+   "metric": "tone_evenness",
+   "n": 10,
+   "truth": {
+    "kind": "product_stopped",
+    "product_id": "r_02"
+   },
+   "rule": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": true,
+    "found": true,
+    "rank": 1,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 3,
+    "truth_proposed": true,
+    "found": true,
+    "rank": 1,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "product_stopped",
+      1
+     ]
+    ],
+    "latency_s": 2.73
+   }
+  },
+  {
+   "k": 15,
+   "metric": "glow",
+   "n": 5,
+   "truth": {
+    "kind": "note_event",
+    "tag": "diet_sugar"
+   },
+   "rule": {
+    "proposed": 5,
+    "tests": 5,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 5,
+    "tests": 4,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 5,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "product_stopped",
+      1
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 3.53
+   }
+  },
+  {
+   "k": 16,
+   "metric": "blemishes",
+   "n": 5,
+   "truth": {
+    "kind": "capture_conditions"
+   },
+   "rule": {
+    "proposed": 3,
+    "tests": 3,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 2,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 1.87
+   }
+  },
+  {
+   "k": 17,
+   "metric": "pigment_spots",
+   "n": 10,
+   "truth": {
+    "kind": "none"
+   },
+   "rule": {
+    "proposed": 2,
+    "tests": 2,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 2,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      2
+     ],
+     [
+      "seasonal_or_time",
+      1
+     ]
+    ],
+    "latency_s": 2.55
+   }
+  },
+  {
+   "k": 18,
+   "metric": "redness",
+   "n": 5,
+   "truth": {
+    "kind": "capture_conditions"
+   },
+   "rule": {
+    "proposed": 2,
+    "tests": 2,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 3,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 2.69
+   }
+  },
+  {
+   "k": 19,
+   "metric": "lines",
+   "n": 7,
+   "truth": {
+    "kind": "product_started",
+    "product_id": "r_01"
+   },
+   "rule": {
+    "proposed": 3,
+    "tests": 3,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 2.84
+   }
+  },
+  {
+   "k": 20,
+   "metric": "dark_circles",
+   "n": 10,
+   "truth": {
+    "kind": "product_started",
+    "product_id": "r_02"
+   },
+   "rule": {
+    "proposed": 3,
+    "tests": 3,
+    "truth_proposed": true,
+    "found": true,
+    "rank": 1,
+    "false_fits": [
+     "product_started"
+    ],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 1
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 3,
+    "truth_proposed": true,
+    "found": true,
+    "rank": 1,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 3.94
+   }
+  },
+  {
+   "k": 21,
+   "metric": "shine",
+   "n": 10,
+   "truth": {
+    "kind": "none"
+   },
+   "rule": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 3.45
+   }
+  },
+  {
+   "k": 22,
+   "metric": "tone_evenness",
+   "n": 8,
+   "truth": {
+    "kind": "capture_conditions"
+   },
+   "rule": {
+    "proposed": 3,
+    "tests": 3,
+    "truth_proposed": true,
+    "found": true,
+    "rank": 1,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 3,
+    "truth_proposed": true,
+    "found": true,
+    "rank": 1,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 6.94
+   }
+  },
+  {
+   "k": 23,
+   "metric": "glow",
+   "n": 9,
+   "truth": {
+    "kind": "product_stopped",
+    "product_id": "r_01"
+   },
+   "rule": {
+    "proposed": 3,
+    "tests": 3,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 1
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 1,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_stopped",
+      2
+     ]
+    ],
+    "latency_s": 3.64
+   }
+  },
+  {
+   "k": 24,
+   "metric": "blemishes",
+   "n": 7,
+   "truth": {
+    "kind": "product_stopped",
+    "product_id": "r_01"
+   },
+   "rule": {
+    "proposed": 2,
+    "tests": 2,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 3,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_stopped",
+      1
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 2.39
+   }
+  },
+  {
+   "k": 25,
+   "metric": "pigment_spots",
+   "n": 10,
+   "truth": {
+    "kind": "none"
+   },
+   "rule": {
+    "proposed": 1,
+    "tests": 1,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 3,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "usage_frequency",
+      2
+     ]
+    ],
+    "latency_s": 2.69
+   }
+  },
+  {
+   "k": 26,
+   "metric": "redness",
+   "n": 6,
+   "truth": {
+    "kind": "product_started",
+    "product_id": "r_03"
+   },
+   "rule": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 2,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 5,
+    "dropped": 0,
+    "rejected_direction": 1,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      2
+     ],
+     [
+      "product_stopped",
+      1
+     ]
+    ],
+    "latency_s": 2.49
+   }
+  },
+  {
+   "k": 27,
+   "metric": "lines",
+   "n": 5,
+   "truth": {
+    "kind": "note_event",
+    "tag": "stress_work"
+   },
+   "rule": {
+    "proposed": 2,
+    "tests": 2,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 2,
+    "truth_proposed": true,
+    "found": true,
+    "rank": 1,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      2
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 2.21
+   }
+  },
+  {
+   "k": 28,
+   "metric": "dark_circles",
+   "n": 10,
+   "truth": {
+    "kind": "note_event",
+    "tag": "sleep_poor"
+   },
+   "rule": {
+    "proposed": 5,
+    "tests": 5,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 3,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      2
+     ],
+     [
+      "product_stopped",
+      1
+     ]
+    ],
+    "latency_s": 3.59
+   }
+  },
+  {
+   "k": 29,
+   "metric": "shine",
+   "n": 9,
+   "truth": {
+    "kind": "product_started",
+    "product_id": "r_02"
+   },
+   "rule": {
+    "proposed": 3,
+    "tests": 3,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 5,
+    "tests": 5,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 5,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "seasonal_or_time",
+      1
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 3.5
+   }
+  },
+  {
+   "k": 30,
+   "metric": "tone_evenness",
+   "n": 9,
+   "truth": {
+    "kind": "product_started",
+    "product_id": "r_00"
+   },
+   "rule": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 1
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 3,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 3.23
+   }
+  },
+  {
+   "k": 31,
+   "metric": "glow",
+   "n": 10,
+   "truth": {
+    "kind": "none"
+   },
+   "rule": {
+    "proposed": 1,
+    "tests": 1,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      2
+     ],
+     [
+      "seasonal_or_time",
+      1
+     ]
+    ],
+    "latency_s": 1.97
+   }
+  },
+  {
+   "k": 32,
+   "metric": "blemishes",
+   "n": 7,
+   "truth": {
+    "kind": "none"
+   },
+   "rule": {
+    "proposed": 3,
+    "tests": 3,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 5,
+    "tests": 3,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 5,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      2
+     ],
+     [
+      "usage_frequency",
+      2
+     ]
+    ],
+    "latency_s": 2.14
+   }
+  },
+  {
+   "k": 33,
+   "metric": "pigment_spots",
+   "n": 7,
+   "truth": {
+    "kind": "product_stopped",
+    "product_id": "r_05"
+   },
+   "rule": {
+    "proposed": 3,
+    "tests": 3,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "product_stopped",
+      1
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 2.68
+   }
+  },
+  {
+   "k": 34,
+   "metric": "redness",
+   "n": 5,
+   "truth": {
+    "kind": "none"
+   },
+   "rule": {
+    "proposed": 3,
+    "tests": 3,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "product_stopped",
+      1
+     ]
+    ],
+    "latency_s": 2.42
+   }
+  },
+  {
+   "k": 35,
+   "metric": "lines",
+   "n": 9,
+   "truth": {
+    "kind": "product_started",
+    "product_id": "r_02"
+   },
+   "rule": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": true,
+    "found": true,
+    "rank": 1,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 5,
+    "tests": 4,
+    "truth_proposed": true,
+    "found": true,
+    "rank": 1,
+    "false_fits": [
+     "seasonal_or_time"
+    ],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 1,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 5,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "seasonal_or_time",
+      1
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 3.52
+   }
+  },
+  {
+   "k": 36,
+   "metric": "dark_circles",
+   "n": 6,
+   "truth": {
+    "kind": "product_started",
+    "product_id": "r_00"
+   },
+   "rule": {
+    "proposed": 5,
+    "tests": 5,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 5,
+    "tests": 4,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 5,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "seasonal_or_time",
+      1
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 2.57
+   }
+  },
+  {
+   "k": 37,
+   "metric": "shine",
+   "n": 6,
+   "truth": {
+    "kind": "none"
+   },
+   "rule": {
+    "proposed": 3,
+    "tests": 3,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "product_stopped",
+      1
+     ]
+    ],
+    "latency_s": 2.31
+   }
+  },
+  {
+   "k": 38,
+   "metric": "tone_evenness",
+   "n": 10,
+   "truth": {
+    "kind": "capture_conditions"
+   },
+   "rule": {
+    "proposed": 1,
+    "tests": 1,
+    "truth_proposed": true,
+    "found": true,
+    "rank": 1,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 2,
+    "truth_proposed": true,
+    "found": true,
+    "rank": 1,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      2
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 2.39
+   }
+  },
+  {
+   "k": 39,
+   "metric": "glow",
+   "n": 7,
+   "truth": {
+    "kind": "product_started",
+    "product_id": "r_02"
+   },
+   "rule": {
+    "proposed": 3,
+    "tests": 3,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "product_stopped",
+      1
+     ]
+    ],
+    "latency_s": 3.23
+   }
+  },
+  {
+   "k": 40,
+   "metric": "blemishes",
+   "n": 9,
+   "truth": {
+    "kind": "none"
+   },
+   "rule": {
+    "proposed": 3,
+    "tests": 3,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 3.17
+   }
+  },
+  {
+   "k": 41,
+   "metric": "pigment_spots",
+   "n": 8,
+   "truth": {
+    "kind": "none"
+   },
+   "rule": {
+    "proposed": 1,
+    "tests": 1,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 2,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      2
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 4.39
+   }
+  },
+  {
+   "k": 42,
+   "metric": "redness",
+   "n": 6,
+   "truth": {
+    "kind": "product_stopped",
+    "product_id": "r_02"
+   },
+   "rule": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 3,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_stopped",
+      1
+     ],
+     [
+      "seasonal_or_time",
+      1
+     ]
+    ],
+    "latency_s": 2.36
+   }
+  },
+  {
+   "k": 43,
+   "metric": "lines",
+   "n": 8,
+   "truth": {
+    "kind": "capture_conditions"
+   },
+   "rule": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "product_stopped",
+      1
+     ]
+    ],
+    "latency_s": 11.57
+   }
+  },
+  {
+   "k": 44,
+   "metric": "dark_circles",
+   "n": 5,
+   "truth": {
+    "kind": "none"
+   },
+   "rule": {
+    "proposed": 2,
+    "tests": 2,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 2,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      2
+     ],
+     [
+      "product_stopped",
+      1
+     ]
+    ],
+    "latency_s": 2.44
+   }
+  },
+  {
+   "k": 45,
+   "metric": "shine",
+   "n": 10,
+   "truth": {
+    "kind": "capture_conditions"
+   },
+   "rule": {
+    "proposed": 3,
+    "tests": 3,
+    "truth_proposed": true,
+    "found": true,
+    "rank": 1,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 5,
+    "tests": 4,
+    "truth_proposed": true,
+    "found": true,
+    "rank": 1,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 5,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "seasonal_or_time",
+      1
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 3.21
+   }
+  },
+  {
+   "k": 46,
+   "metric": "tone_evenness",
+   "n": 9,
+   "truth": {
+    "kind": "capture_conditions"
+   },
+   "rule": {
+    "proposed": 5,
+    "tests": 5,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_stopped",
+      2
+     ]
+    ],
+    "latency_s": 3.75
+   }
+  },
+  {
+   "k": 47,
+   "metric": "glow",
+   "n": 7,
+   "truth": {
+    "kind": "product_started",
+    "product_id": "r_03"
+   },
+   "rule": {
+    "proposed": 3,
+    "tests": 3,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 1
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 2.83
+   }
+  },
+  {
+   "k": 48,
+   "metric": "blemishes",
+   "n": 7,
+   "truth": {
+    "kind": "product_started",
+    "product_id": "r_00"
+   },
+   "rule": {
+    "proposed": 5,
+    "tests": 5,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 5,
+    "tests": 4,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 5,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "product_stopped",
+      1
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 3.21
+   }
+  },
+  {
+   "k": 49,
+   "metric": "pigment_spots",
+   "n": 9,
+   "truth": {
+    "kind": "none"
+   },
+   "rule": {
+    "proposed": 5,
+    "tests": 5,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 3,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_stopped",
+      1
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 3.05
+   }
+  },
+  {
+   "k": 50,
+   "metric": "redness",
+   "n": 10,
+   "truth": {
+    "kind": "product_started",
+    "product_id": "r_05"
+   },
+   "rule": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 3,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 5,
+    "dropped": 0,
+    "rejected_direction": 1,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      2
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 2.86
+   }
+  },
+  {
+   "k": 51,
+   "metric": "lines",
+   "n": 7,
+   "truth": {
+    "kind": "capture_conditions"
+   },
+   "rule": {
+    "proposed": 2,
+    "tests": 2,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 1
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 2,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      2
+     ],
+     [
+      "seasonal_or_time",
+      1
+     ]
+    ],
+    "latency_s": 2.8
+   }
+  },
+  {
+   "k": 52,
+   "metric": "dark_circles",
+   "n": 6,
+   "truth": {
+    "kind": "none"
+   },
+   "rule": {
+    "proposed": 2,
+    "tests": 2,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 5,
+    "tests": 3,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 5,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      2
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 2.35
+   }
+  },
+  {
+   "k": 53,
+   "metric": "shine",
+   "n": 10,
+   "truth": {
+    "kind": "none"
+   },
+   "rule": {
+    "proposed": 3,
+    "tests": 3,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 3,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_stopped",
+      2
+     ]
+    ],
+    "latency_s": 4.3
+   }
+  },
+  {
+   "k": 54,
+   "metric": "tone_evenness",
+   "n": 8,
+   "truth": {
+    "kind": "capture_conditions"
+   },
+   "rule": {
+    "proposed": 3,
+    "tests": 3,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 3,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "product_stopped",
+      1
+     ]
+    ],
+    "latency_s": 11.7
+   }
+  },
+  {
+   "k": 55,
+   "metric": "glow",
+   "n": 5,
+   "truth": {
+    "kind": "note_event",
+    "tag": "sleep_poor"
+   },
+   "rule": {
+    "proposed": 3,
+    "tests": 3,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_stopped",
+      2
+     ]
+    ],
+    "latency_s": 2.37
+   }
+  },
+  {
+   "k": 56,
+   "metric": "blemishes",
+   "n": 7,
+   "truth": {
+    "kind": "product_started",
+    "product_id": "r_04"
+   },
+   "rule": {
+    "proposed": 3,
+    "tests": 3,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 5,
+    "tests": 3,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 5,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      2
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 3.39
+   }
+  },
+  {
+   "k": 57,
+   "metric": "pigment_spots",
+   "n": 7,
+   "truth": {
+    "kind": "product_stopped",
+    "product_id": "r_04"
+   },
+   "rule": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 3,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_stopped",
+      1
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 3.19
+   }
+  },
+  {
+   "k": 58,
+   "metric": "redness",
+   "n": 6,
+   "truth": {
+    "kind": "product_started",
+    "product_id": "r_02"
+   },
+   "rule": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 3,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 2.37
+   }
+  },
+  {
+   "k": 59,
+   "metric": "lines",
+   "n": 6,
+   "truth": {
+    "kind": "product_stopped",
+    "product_id": "r_01"
+   },
+   "rule": {
+    "proposed": 5,
+    "tests": 5,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 2,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      2
+     ],
+     [
+      "product_stopped",
+      1
+     ]
+    ],
+    "latency_s": 2.17
+   }
+  },
+  {
+   "k": 60,
+   "metric": "dark_circles",
+   "n": 10,
+   "truth": {
+    "kind": "none"
+   },
+   "rule": {
+    "proposed": 5,
+    "tests": 5,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "product_stopped",
+      1
+     ]
+    ],
+    "latency_s": 3.57
+   }
+  },
+  {
+   "k": 61,
+   "metric": "shine",
+   "n": 6,
+   "truth": {
+    "kind": "product_stopped",
+    "product_id": "r_04"
+   },
+   "rule": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 3,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "product_stopped",
+      1
+     ]
+    ],
+    "latency_s": 3.42
+   }
+  },
+  {
+   "k": 62,
+   "metric": "tone_evenness",
+   "n": 9,
+   "truth": {
+    "kind": "product_stopped",
+    "product_id": "r_05"
+   },
+   "rule": {
+    "proposed": 5,
+    "tests": 5,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 1
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [
+     "note_event"
+    ],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 2,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "product_stopped",
+      1
+     ]
+    ],
+    "latency_s": 3.8
+   }
+  },
+  {
+   "k": 63,
+   "metric": "glow",
+   "n": 10,
+   "truth": {
+    "kind": "none"
+   },
+   "rule": {
+    "proposed": 5,
+    "tests": 5,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 3,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "product_stopped",
+      1
+     ]
+    ],
+    "latency_s": 4.59
+   }
+  },
+  {
+   "k": 64,
+   "metric": "blemishes",
+   "n": 6,
+   "truth": {
+    "kind": "none"
+   },
+   "rule": {
+    "proposed": 3,
+    "tests": 3,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "product_stopped",
+      1
+     ]
+    ],
+    "latency_s": 2.43
+   }
+  },
+  {
+   "k": 65,
+   "metric": "pigment_spots",
+   "n": 10,
+   "truth": {
+    "kind": "note_event",
+    "tag": "sleep_poor"
+   },
+   "rule": {
+    "proposed": 3,
+    "tests": 3,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [
+     "capture_conditions"
+    ],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 1
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": true,
+    "found": true,
+    "rank": 1,
+    "false_fits": [
+     "capture_conditions"
+    ],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 1,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_stopped",
+      1
+     ],
+     [
+      "seasonal_or_time",
+      1
+     ]
+    ],
+    "latency_s": 3.92
+   }
+  },
+  {
+   "k": 66,
+   "metric": "redness",
+   "n": 8,
+   "truth": {
+    "kind": "capture_conditions"
+   },
+   "rule": {
+    "proposed": 2,
+    "tests": 2,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 3,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 6.67
+   }
+  },
+  {
+   "k": 67,
+   "metric": "lines",
+   "n": 7,
+   "truth": {
+    "kind": "none"
+   },
+   "rule": {
+    "proposed": 2,
+    "tests": 2,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      2
+     ],
+     [
+      "seasonal_or_time",
+      1
+     ]
+    ],
+    "latency_s": 2.03
+   }
+  },
+  {
+   "k": 68,
+   "metric": "dark_circles",
+   "n": 9,
+   "truth": {
+    "kind": "product_started",
+    "product_id": "r_02"
+   },
+   "rule": {
+    "proposed": 5,
+    "tests": 5,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 3,
+    "truth_proposed": true,
+    "found": true,
+    "rank": 1,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 3.32
+   }
+  },
+  {
+   "k": 69,
+   "metric": "shine",
+   "n": 6,
+   "truth": {
+    "kind": "none"
+   },
+   "rule": {
+    "proposed": 3,
+    "tests": 3,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "product_stopped",
+      1
+     ]
+    ],
+    "latency_s": 2.06
+   }
+  },
+  {
+   "k": 70,
+   "metric": "tone_evenness",
+   "n": 5,
+   "truth": {
+    "kind": "note_event",
+    "tag": "diet_sugar"
+   },
+   "rule": {
+    "proposed": 5,
+    "tests": 5,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "product_stopped",
+      1
+     ]
+    ],
+    "latency_s": 1.83
+   }
+  },
+  {
+   "k": 71,
+   "metric": "glow",
+   "n": 5,
+   "truth": {
+    "kind": "none"
+   },
+   "rule": {
+    "proposed": 2,
+    "tests": 2,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 3,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "seasonal_or_time",
+      1
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 1.76
+   }
+  },
+  {
+   "k": 72,
+   "metric": "blemishes",
+   "n": 5,
+   "truth": {
+    "kind": "none"
+   },
+   "rule": {
+    "proposed": 3,
+    "tests": 3,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 2,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_stopped",
+      1
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 2.69
+   }
+  },
+  {
+   "k": 73,
+   "metric": "pigment_spots",
+   "n": 9,
+   "truth": {
+    "kind": "capture_conditions"
+   },
+   "rule": {
+    "proposed": 5,
+    "tests": 5,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": true,
+    "found": true,
+    "rank": 1,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 3.46
+   }
+  },
+  {
+   "k": 74,
+   "metric": "redness",
+   "n": 6,
+   "truth": {
+    "kind": "none"
+   },
+   "rule": {
+    "proposed": 3,
+    "tests": 3,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 3,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "product_stopped",
+      1
+     ]
+    ],
+    "latency_s": 2.43
+   }
+  },
+  {
+   "k": 75,
+   "metric": "lines",
+   "n": 5,
+   "truth": {
+    "kind": "none"
+   },
+   "rule": {
+    "proposed": 5,
+    "tests": 5,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 2,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 3.73
+   }
+  },
+  {
+   "k": 76,
+   "metric": "dark_circles",
+   "n": 7,
+   "truth": {
+    "kind": "none"
+   },
+   "rule": {
+    "proposed": 2,
+    "tests": 2,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 3,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      2
+     ],
+     [
+      "product_started",
+      1
+     ]
+    ],
+    "latency_s": 2.23
+   }
+  },
+  {
+   "k": 77,
+   "metric": "shine",
+   "n": 9,
+   "truth": {
+    "kind": "product_started",
+    "product_id": "r_04"
+   },
+   "rule": {
+    "proposed": 5,
+    "tests": 5,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 5,
+    "tests": 4,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 5,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      2
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 4.58
+   }
+  },
+  {
+   "k": 78,
+   "metric": "tone_evenness",
+   "n": 5,
+   "truth": {
+    "kind": "none"
+   },
+   "rule": {
+    "proposed": 2,
+    "tests": 2,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 3,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "seasonal_or_time",
+      1
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 2.6
+   }
+  },
+  {
+   "k": 79,
+   "metric": "glow",
+   "n": 7,
+   "truth": {
+    "kind": "product_started",
+    "product_id": "r_04"
+   },
+   "rule": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "product_stopped",
+      1
+     ]
+    ],
+    "latency_s": 3.08
+   }
+  },
+  {
+   "k": 80,
+   "metric": "blemishes",
+   "n": 7,
+   "truth": {
+    "kind": "note_event",
+    "tag": "sun"
+   },
+   "rule": {
+    "proposed": 1,
+    "tests": 1,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 2,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      2
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 2.36
+   }
+  },
+  {
+   "k": 81,
+   "metric": "pigment_spots",
+   "n": 6,
+   "truth": {
+    "kind": "note_event",
+    "tag": "period"
+   },
+   "rule": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 3,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 2.14
+   }
+  },
+  {
+   "k": 82,
+   "metric": "redness",
+   "n": 6,
+   "truth": {
+    "kind": "capture_conditions"
+   },
+   "rule": {
+    "proposed": 3,
+    "tests": 3,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_stopped",
+      1
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 2.03
+   }
+  },
+  {
+   "k": 83,
+   "metric": "lines",
+   "n": 10,
+   "truth": {
+    "kind": "product_stopped",
+    "product_id": "r_02"
+   },
+   "rule": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": true,
+    "found": true,
+    "rank": 1,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": true,
+    "found": true,
+    "rank": 1,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "product_stopped",
+      1
+     ]
+    ],
+    "latency_s": 3.61
+   }
+  },
+  {
+   "k": 84,
+   "metric": "dark_circles",
+   "n": 6,
+   "truth": {
+    "kind": "product_started",
+    "product_id": "r_03"
+   },
+   "rule": {
+    "proposed": 5,
+    "tests": 5,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 3,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 2.34
+   }
+  },
+  {
+   "k": 85,
+   "metric": "shine",
+   "n": 5,
+   "truth": {
+    "kind": "product_started",
+    "product_id": "r_01"
+   },
+   "rule": {
+    "proposed": 5,
+    "tests": 5,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 2,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 1.85
+   }
+  },
+  {
+   "k": 86,
+   "metric": "tone_evenness",
+   "n": 5,
+   "truth": {
+    "kind": "note_event",
+    "tag": "sleep_poor"
+   },
+   "rule": {
+    "proposed": 5,
+    "tests": 5,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "product_stopped",
+      1
+     ]
+    ],
+    "latency_s": 2.17
+   }
+  },
+  {
+   "k": 87,
+   "metric": "glow",
+   "n": 10,
+   "truth": {
+    "kind": "product_started",
+    "product_id": "r_03"
+   },
+   "rule": {
+    "proposed": 5,
+    "tests": 5,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 2
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "product_stopped",
+      1
+     ]
+    ],
+    "latency_s": 3.0
+   }
+  },
+  {
+   "k": 88,
+   "metric": "blemishes",
+   "n": 7,
+   "truth": {
+    "kind": "product_started",
+    "product_id": "r_04"
+   },
+   "rule": {
+    "proposed": 3,
+    "tests": 3,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 1
+   },
+   "gemini": {
+    "proposed": 5,
+    "tests": 3,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 5,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      2
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 2.51
+   }
+  },
+  {
+   "k": 89,
+   "metric": "pigment_spots",
+   "n": 6,
+   "truth": {
+    "kind": "none"
+   },
+   "rule": {
+    "proposed": 3,
+    "tests": 3,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 3,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_stopped",
+      1
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 2.61
+   }
+  },
+  {
+   "k": 90,
+   "metric": "redness",
+   "n": 9,
+   "truth": {
+    "kind": "product_started",
+    "product_id": "r_04"
+   },
+   "rule": {
+    "proposed": 5,
+    "tests": 5,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 3,
+    "tests": 2,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 1,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_stopped",
+      1
+     ]
+    ],
+    "latency_s": 2.73
+   }
+  },
+  {
+   "k": 91,
+   "metric": "lines",
+   "n": 7,
+   "truth": {
+    "kind": "none"
+   },
+   "rule": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 3,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "product_stopped",
+      1
+     ]
+    ],
+    "latency_s": 2.32
+   }
+  },
+  {
+   "k": 92,
+   "metric": "dark_circles",
+   "n": 7,
+   "truth": {
+    "kind": "product_stopped",
+    "product_id": "r_04"
+   },
+   "rule": {
+    "proposed": 3,
+    "tests": 3,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 3,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "product_stopped",
+      1
+     ]
+    ],
+    "latency_s": 2.64
+   }
+  },
+  {
+   "k": 93,
+   "metric": "shine",
+   "n": 7,
+   "truth": {
+    "kind": "capture_conditions"
+   },
+   "rule": {
+    "proposed": 3,
+    "tests": 3,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 3,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "product_stopped",
+      1
+     ]
+    ],
+    "latency_s": 4.62
+   }
+  },
+  {
+   "k": 94,
+   "metric": "tone_evenness",
+   "n": 7,
+   "truth": {
+    "kind": "product_started",
+    "product_id": "r_04"
+   },
+   "rule": {
+    "proposed": 5,
+    "tests": 5,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 3.77
+   }
+  },
+  {
+   "k": 95,
+   "metric": "glow",
+   "n": 5,
+   "truth": {
+    "kind": "product_started",
+    "product_id": "r_01"
+   },
+   "rule": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 2,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 2.36
+   }
+  },
+  {
+   "k": 96,
+   "metric": "blemishes",
+   "n": 8,
+   "truth": {
+    "kind": "product_stopped",
+    "product_id": "r_03"
+   },
+   "rule": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 5,
+    "tests": 5,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": true,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 5,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "product_stopped",
+      1
+     ],
+     [
+      "seasonal_or_time",
+      1
+     ]
+    ],
+    "latency_s": 7.24
+   }
+  },
+  {
+   "k": 97,
+   "metric": "pigment_spots",
+   "n": 10,
+   "truth": {
+    "kind": "none"
+   },
+   "rule": {
+    "proposed": 1,
+    "tests": 1,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 2,
+    "truth_proposed": false,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      2
+     ],
+     [
+      "seasonal_or_time",
+      1
+     ]
+    ],
+    "latency_s": 3.0
+   }
+  },
+  {
+   "k": 98,
+   "metric": "redness",
+   "n": 6,
+   "truth": {
+    "kind": "capture_conditions"
+   },
+   "rule": {
+    "proposed": 3,
+    "tests": 3,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 3,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 2.48
+   }
+  },
+  {
+   "k": 99,
+   "metric": "lines",
+   "n": 5,
+   "truth": {
+    "kind": "product_started",
+    "product_id": "r_02"
+   },
+   "rule": {
+    "proposed": 4,
+    "tests": 4,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0
+   },
+   "gemini": {
+    "proposed": 4,
+    "tests": 2,
+    "truth_proposed": true,
+    "found": false,
+    "rank": null,
+    "false_fits": [],
+    "found_uncorrected": false,
+    "false_fits_uncorrected": 0,
+    "source": "gemini",
+    "fell_back_to_rule": false,
+    "raw": 4,
+    "dropped": 0,
+    "rejected_direction": 0,
+    "kinds": [
+     [
+      "capture_conditions",
+      1
+     ],
+     [
+      "note_event",
+      1
+     ],
+     [
+      "product_started",
+      1
+     ],
+     [
+      "usage_frequency",
+      1
+     ]
+    ],
+    "latency_s": 1.96
+   }
+  }
+ ]
+}

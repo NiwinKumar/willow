@@ -15,10 +15,11 @@ import { fmtDate, fmtPrice } from '../../lib/format'
 import { METRIC_META, SITE_LABEL, fmtValue, unitOf } from '../../lib/metrics'
 import { metricWord, uiWord, type AnswerLabels, type UiWord } from '../../lib/language'
 import { CHANGE_WORDS, VERDICT_WORDS, changeLines, changeWay, verdictCounts, verdictKind, wordsFor, type ChangeWay, type VerdictKind } from '../../lib/verdict'
+import { WhyChanged } from '../progress/WhyChanged'
 import { CategoryOrb } from '../routine/productUi'
 import { entryName, metaLine, slotWords } from '../routine/routineModel'
 
-export type WidgetSpec = { kind: 'metric_trend' | 'session_summary' | 'routine' | 'product' | 'spot_diary' | 'product_test'; params: Record<string, string | undefined> }
+export type WidgetSpec = { kind: 'metric_trend' | 'session_summary' | 'routine' | 'product' | 'spot_diary' | 'product_test' | 'why_changed'; params: Record<string, string | undefined> }
 
 export type WidgetLinks = {
   go: (path: string) => void
@@ -238,6 +239,13 @@ function ProductTestWidget({ links }: { links: WidgetLinks }) {
   )
 }
 
+/** "Why did my X change?": only the explanations code tested on the person's own check-ins (progress/WhyChanged). */
+function WhyWidget({ metricId, sessionId }: { metricId: string; sessionId: string }) {
+  const data = useData()
+  const s = sessionId === 'latest' ? [...data.all].reverse().find((x) => usable(x) && x.site === 'face_full') : data.all.find((x) => x.id === sessionId)
+  return s ? <WhyChanged sessionId={s.id} metricId={metricId} /> : <Empty>No measured face check-in yet.</Empty>
+}
+
 export function Widget({ spec, links }: { spec: WidgetSpec; links: WidgetLinks }) {
   const p = spec.params
   switch (spec.kind) {
@@ -251,6 +259,8 @@ export function Widget({ spec, links }: { spec: WidgetSpec; links: WidgetLinks }
       return p.product_id ? <ProductWidget productId={p.product_id} links={links} /> : null
     case 'product_test':
       return <ProductTestWidget links={links} />
+    case 'why_changed':
+      return p.metric_id && p.metric_id in METRIC_META ? <WhyWidget metricId={p.metric_id} sessionId={p.session_id ?? 'latest'} /> : null
     default:
       return null
   }

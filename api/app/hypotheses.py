@@ -5,7 +5,11 @@ start and stop dates, logged use, noted changes, how each photo was taken) and p
 candidate explanations from a FIXED set of kinds, each naming ids that must exist and the way it
 expects the reading to have moved. Gemini writes no text at all: no number, no verdict.
 
-Code then tests every candidate on the person's own series (app/why_stats.py) and keeps only the
+Code first checks each candidate's direction against what the product is for (its catalog concerns
+and key actives): starting a product aimed at a reading can only explain that reading improving,
+stopping it only explain it going the other way; a candidate that says otherwise is rejected with
+the reason. Code then tests every remaining candidate on the person's own series
+(app/why_stats.py), corrects the request's tests together (Holm), and keeps only the
 supported ones, written by code in "fits" / "lines up with" words with the test behind each. When
 Gemini is down, past the daily cap, or proposes nothing valid, a fixed rule proposes instead (every
 product started or stopped in the series, plus how the photos were taken) and the same tests run.
@@ -17,13 +21,14 @@ so a repeat costs no Gemini call; capped per person per day (app/limits.py `why_
 import hashlib
 import json
 import logging
+import math
 from datetime import UTC, date, datetime, timedelta
 from typing import Any, Literal
 
 from fastapi import HTTPException
 from pydantic import BaseModel, Field
 
-from app import baselines, changes, explain, gemini, limits
+from app import baselines, changes, cohort, explain, gemini, limits
 from app import why_stats as st
 from app.results import measured_result
 from app.store import Store
@@ -31,7 +36,7 @@ from app.store import Store
 log = logging.getLogger("willow.why")
 
 PROMPT_ID = "why_changed"
-VERSION = 1  # a new version recomputes kept answers
+VERSION = 2  # a new version recomputes kept answers (2: Holm across the request, directions)
 MAX_HYPOTHESES = 5
 METRIC_IDS = (
     "tone_ita", "pigment_spots", "tone_evenness", "redness", "blemishes", "pores", "texture",
@@ -71,7 +76,9 @@ Return 3 to 5 "hypotheses", each one of these kinds, using only ids from INPUT:
 - seasonal_or_time: season or time of day.
 - note_event: something they noted at check-ins, tag (one of INPUT tags_noted).
 "metric" is always INPUT metric. "expected_direction" is the way this explanation would move the
-reading: "up" or "down". Prefer explanations the dates make possible; always include
+reading: "up" or "down". INPUT better_direction is the way people want this reading to go: starting
+a product made for it (its concerns) moves it that way; stopping one moves it the other way.
+Prefer explanations the dates make possible; always include
 capture_conditions. Never invent ids. Kinds: {", ".join(KINDS)}."""
 
 
@@ -165,6 +172,11 @@ def routine(store: Store, uid: str) -> dict[str, dict[str, Any]]:
             "started": _day(e.get("started_at")),
             "stopped": _day(e.get("ended_at")),
             "concerns": list(e.get("concerns") or []),
+            "actives": [
+                str(a.get("name", "")).lower()
+                for a in e.get("key_actives") or []
+                if isinstance(a, dict)
+            ],
             "zones": [z for z in e.get("applied_sites") or [] if z in changes.ZONE_WORDS],
         }
     return out
@@ -191,6 +203,9 @@ def facts(
     No photo, no note text, no name of the person."""
     return {
         "metric": metric_id,
+        "better_direction": None
+        if metric_id == "tone_ita"
+        else ("up" if metric_id in explain.WANTED_HIGHER else "down"),
         "series": [
             {
                 "date": p.day.isoformat(),
@@ -244,13 +259,77 @@ def valid(
     return out, len(hyps) - len(out)
 
 
+# Key actives and the readings they are made for (a few well-known ones; the catalog concerns,
+# cohort.CONCERN_METRICS, cover the rest). Lowercase substrings of the active's name.
+ACTIVE_METRICS = {
+    "salicylic": ("blemishes", "pores", "shine"),
+    "benzoyl peroxide": ("blemishes",),
+    "adapalene": ("blemishes",),
+    "azelaic": ("blemishes", "redness", "pigment_spots"),
+    "tranexamic": ("pigment_spots",),
+    "arbutin": ("pigment_spots",),
+    "retinol": ("lines", "texture"),
+    "retinal": ("lines", "texture"),
+}
+
+
+def aimed_at(entry: dict[str, Any], metric_id: str) -> bool:
+    """Is the product made for this reading (its catalog concerns or key actives)?"""
+    by_concern = any(metric_id in cohort.CONCERN_METRICS.get(c, []) for c in entry["concerns"])
+    by_active = any(
+        metric_id in ms
+        for a in entry.get("actives", [])
+        for w, ms in ACTIVE_METRICS.items()
+        if w in a
+    )
+    return by_concern or by_active
+
+
+def expected_way(kind: str, entry: dict[str, Any], metric_id: str) -> str | None:
+    """The way starting or stopping a product moves a reading it is made for: starting it, the
+    way people want the reading to go (lower, or higher for under-eye and glow); stopping it, the
+    other way. None when code has no expectation (not made for it, skin tone, other kinds)."""
+    if kind not in ("product_started", "product_stopped") or metric_id == "tone_ita":
+        return None
+    if not aimed_at(entry, metric_id):
+        return None
+    better = "up" if metric_id in explain.WANTED_HIGHER else "down"
+    return better if kind == "product_started" else ("down" if better == "up" else "up")
+
+
+def directions(
+    hyps: list[Hypothesis], metric_id: str, products: dict[str, dict]
+) -> tuple[list[Hypothesis], list[dict[str, Any]]]:
+    """(kept, rejected with the reason): a product hypothesis whose direction contradicts what
+    the product is for is not tested (stopping a blemish product does not explain fewer
+    blemishes; starting it may)."""
+    kept, rejected = [], []
+    for h in hyps:
+        way = expected_way(h.kind, products.get(h.product_id or "", {"concerns": []}), metric_id)
+        if way is None or way == h.expected_direction:
+            kept.append(h)
+            continue
+        did = "starting" if h.kind == "product_started" else "stopping"
+        rejected.append(
+            {
+                **h.model_dump(exclude_none=True),
+                "reason": "direction_contradicts_product",
+                "why": f"{did} a product made for this reading would move it {way}, "
+                f"not {h.expected_direction}",
+            }
+        )
+    return kept, rejected
+
+
 def by_rules(metric_id: str, products: dict[str, dict], points: list[st.Point]) -> list[Hypothesis]:
-    """Without Gemini: every product started or stopped within the series (the way its concerns
-    point, else down), plus the photos."""
+    """Without Gemini: every product started or stopped within the series, products made for
+    this reading first (the way code expects, else started down and stopped up, the other way
+    for readings people want higher), plus the photos."""
     out: list[Hypothesis] = []
     if points:
         lo, hi = points[0].day, points[-1].day
-        for eid, e in sorted(products.items()):
+        ordered = sorted(products.items(), key=lambda kv: (not aimed_at(kv[1], metric_id), kv[0]))
+        for eid, e in ordered:
             for kind, day in (("product_started", e["started"]), ("product_stopped", e["stopped"])):
                 if day and lo < day <= hi:
                     way = "down" if kind == "product_started" else "up"
@@ -261,6 +340,12 @@ def by_rules(metric_id: str, products: dict[str, dict], points: list[st.Point]) 
                     )
     if metric_id in explain.WANTED_HIGHER:
         out = [h.model_copy(update={"expected_direction": _flip(h)}) for h in out]
+    out = [
+        h.model_copy(update={"expected_direction": way})
+        if (way := expected_way(h.kind, products[h.product_id or ""], metric_id))
+        else h
+        for h in out
+    ]
     out = out[: MAX_HYPOTHESES - 1]
     out.append(Hypothesis(kind="capture_conditions", metric=metric_id, expected_direction="down"))
     return out
@@ -268,6 +353,18 @@ def by_rules(metric_id: str, products: dict[str, dict], points: list[st.Point]) 
 
 def _flip(h: Hypothesis) -> str:
     return "up" if h.expected_direction == "down" else "down"
+
+
+def ask_gemini(f: dict[str, Any]) -> Proposal:
+    """Gemini's raw proposal for the facts (raises gemini.GeminiError)."""
+    return gemini.generate_json(
+        PROMPT_ID,
+        [json.dumps({"INPUT": f})],
+        Proposal,
+        instructions=INSTRUCTIONS,
+        temperature=0.0,
+        max_output_tokens=1200,
+    )
 
 
 def propose(
@@ -279,14 +376,7 @@ def propose(
     except HTTPException:
         return [], "rules", 0  # past the cap: the rule proposes
     try:
-        out = gemini.generate_json(
-            PROMPT_ID,
-            [json.dumps({"INPUT": f})],
-            Proposal,
-            instructions=INSTRUCTIONS,
-            temperature=0.0,
-            max_output_tokens=1200,
-        )
+        out = ask_gemini(f)
     except gemini.GeminiError:
         limits.refund(store, uid, action)
         return [], "rules", 0
@@ -345,6 +435,18 @@ def test(
     return st.tagged(points, h.tag or "", h.expected_direction)
 
 
+def assess(
+    hyps: list[Hypothesis],
+    points: list[st.Point],
+    products: dict[str, dict],
+    logs: list[dict[str, Any]],
+) -> list[tuple[Hypothesis, dict[str, Any]]]:
+    """Every hypothesis tested, then corrected together (Holm): what is supported is decided
+    here, for Gemini's proposals and the rule's alike (also what api/evals/why_ablation.py runs)."""
+    results = st.holm([test(h, points, products, logs) for h in hyps])
+    return list(zip(hyps, results, strict=True))
+
+
 COVARIATE_WORDS = {
     "light": "how bright the light was",
     "sharpness": "how sharp the photos were",
@@ -360,6 +462,16 @@ TEST_WORDS = {
 }
 
 
+def _p_words(r: dict[str, Any]) -> str:
+    """The chip's p: Holm-adjusted across the request's tests (floored at 3 places, so an
+    adjusted 0.0496 reads 0.049, never 0.050)."""
+    if r.get("p_adj") is None:
+        return f"p = {r['p']:.2f}" if r.get("p") is not None else ""
+    adj = math.floor(r["p_adj"] * 1000) / 1000
+    shown = "< 0.001" if adj < 0.001 else f"= {adj:.3f}"
+    return f"adjusted p {shown} (Holm, {r['family']} test{'s' if r['family'] != 1 else ''})"
+
+
 def words(
     h: Hypothesis,
     r: dict[str, Any],
@@ -370,7 +482,7 @@ def words(
     """(sentence, checked-by chip) for a supported hypothesis, written by code from the test's
     own numbers. Never a cause."""
     name = products.get(h.product_id or "", {}).get("name", "")
-    p = f"p = {r['p']:.2f}" if r.get("p") is not None else ""
+    p = _p_words(r)
     if h.kind in ("product_started", "product_stopped"):
         did = "started" if h.kind == "product_started" else "stopped"
         text = (
@@ -461,15 +573,15 @@ def explain_change(
     base = {"metric_id": metric_id, "session_id": sid, "n_check_ins": len(points)}
     if len(points) < st.MIN_POINTS:
         out = {**base, "source": "none", "enough": False, "proposed": 0, "dropped": 0,
-               "supported": [], "checked": []}  # fmt: skip
+               "rejected": [], "supported": [], "checked": []}  # fmt: skip
     else:
         hyps, source, dropped = propose(store, uid, action, metric_id, f, products)
+        hyps, rejected = directions(hyps, metric_id, products)
         if not hyps:
             hyps, source = by_rules(metric_id, products, points), "rules"
         places = explain.decimals(m)
         supported, checked = [], []
-        for h in hyps:
-            r = test(h, points, products, logs)
+        for h, r in assess(hyps, points, products, logs):
             checked.append({**h.model_dump(exclude_none=True), "result": r})
             if r["status"] == "supported":
                 text, chip = words(h, r, label, places, products)
@@ -482,8 +594,10 @@ def explain_change(
                         "result": r,
                     }
                 )
+        supported.sort(key=lambda x: x["result"].get("p_adj", 1.0))  # strongest first
         out = {**base, "source": source, "enough": True, "proposed": len(hyps),
-               "dropped": dropped, "supported": supported, "checked": checked}  # fmt: skip
+               "dropped": dropped, "rejected": rejected, "supported": supported,
+               "checked": checked}  # fmt: skip
     try:
         store.session_update(uid, sid, {f"why.{metric_id}": {"key": key, "v": VERSION, "out": out}})
     except Exception:  # a cache write never fails the answer
