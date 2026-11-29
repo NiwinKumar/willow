@@ -63,3 +63,12 @@ export function yesterdaySlots(entry: Pick<RoutineEntry, 'id' | 'slots' | 'start
   const ticked = days?.find((d) => d.date === y)?.used[entry.id] ?? []
   return entry.slots.filter((s) => !ticked.includes(s))
 }
+
+/**
+ * In the in-store check: products already in the routine of the same catalog category as the one in the person's hand
+ * ("You already have a moisturiser in your routine"). Same category only, and never a claim they do the same job:
+ * research (Nov 29) found people buy duplicates or open backups because they forget what they own.
+ */
+export function sameKind<E extends Pick<RoutineEntry, 'product_id' | 'category' | 'ended_at' | 'started_at'>>(category: string, productId: string, entries: E[] | undefined, today: string): E[] {
+  return (entries ?? []).filter((e) => e.category === category && e.product_id !== productId && (!e.ended_at || e.ended_at.slice(0, 10) > today) && e.started_at.slice(0, 10) <= today)
+}
