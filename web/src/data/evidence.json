@@ -2401,6 +2401,44 @@
         "per_hour": 8824,
         "burst_engine_usd": 0.47
       }
-    ]
+    ],
+    "cloud_run": {
+      "tested_on": "2026-11-29",
+      "people": 50,
+      "max_instances": 7,
+      "as_deployed": {
+        "succeeded": 8,
+        "failed": 42,
+        "errors": {
+          "500_no_instance": 42
+        },
+        "e2e_s": {
+          "p50": 46.2,
+          "p95": 59.0,
+          "p99": 59.0,
+          "max": 59.02
+        }
+      },
+      "with_retry": {
+        "succeeded": 50,
+        "failed": 0,
+        "asks": 378,
+        "wall_s": 227.5,
+        "throughput_per_min": 13.19,
+        "e2e_s": {
+          "p50": 127.8,
+          "p95": 203.5,
+          "p99": 227.5,
+          "max": 227.51
+        },
+        "engine_request_s": {
+          "p50": 27.1,
+          "p95": 34.5,
+          "mean": 27.98
+        }
+      },
+      "instances_started": 12,
+      "cost_usd": 0.1
+    }
   }
 }

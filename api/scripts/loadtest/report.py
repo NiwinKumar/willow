@@ -28,6 +28,8 @@ EVIDENCE = HERE.parents[2] / "web/src/data/evidence.json"
 # The cheek close-up (three photos) was run without the line too.
 NO_LINE = HERE / "results/2026-11-28-face-no-line.json"
 LINE = HERE / "results/2026-11-28-face-line.json"
+# 50 at once on a temporary Cloud Run copy of the engine (cloudrun_burst.py), deleted afterwards.
+CLOUD_RUN = HERE / "results/2026-11-29-cloudrun-burst50.json"
 OTHER_NO_LINE = HERE / "results/2026-11-28-cheek-no-line.json"
 OTHER_PHOTOS = "the three cheek close-ups"
 PEOPLE = 200
@@ -125,6 +127,34 @@ def build() -> dict:
             "quota_vcpu": QUOTA_VCPU,
         },
         "projection": projection,
+        "cloud_run": cloud_run(json.loads(CLOUD_RUN.read_text())),
+    }
+
+
+def cloud_run(r: dict) -> dict:
+    """The measured Cloud Run burst (cloudrun_burst.py): as deployed, then with a retry."""
+    a, b = r["run_a_as_deployed"], r["run_b_with_line"]
+    return {
+        "tested_on": r["date"],
+        "people": a["people"],
+        "max_instances": r["settings"]["max_instances"],
+        "as_deployed": {
+            "succeeded": a["succeeded"],
+            "failed": a["failed"],
+            "errors": a["errors"],
+            "e2e_s": a["e2e_s"],
+        },
+        "with_retry": {
+            "succeeded": b["succeeded"],
+            "failed": b["failed"],
+            "asks": b["asks_total"],
+            "wall_s": b["wall_s"],
+            "throughput_per_min": b["throughput_per_min"],
+            "e2e_s": b["e2e_s"],
+            "engine_request_s": b["engine_request_s"],
+        },
+        "instances_started": r["instances"]["started_in_burst"],
+        "cost_usd": r["cost_usd_estimate"],
     }
 
 
