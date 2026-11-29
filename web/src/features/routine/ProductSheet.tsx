@@ -22,6 +22,7 @@ import { withRoutinePairings } from '../../lib/pairing'
 import { useOutcomes } from '../../lib/useOutcomes'
 import { useProductTests, testDay } from './productTests'
 import { FinishCard } from './FinishCard'
+import { HowMuch } from './HowMuchCard'
 import { LastUsedLine } from './LastUsedLine'
 import { PairNotes } from './PairNotes'
 import { activeLabel, categoryOf, entryName, metaLine, OUTCOME_GLYPH, useOutcomeSessions } from './routineModel'
@@ -289,6 +290,7 @@ function Body({ target, onClose, onAdd, surface }: { target: ProductTarget; onCl
           ) : null}
           <LastUsedLine entry={entry} />
           <PairNotes entry={entry} />
+          <HowMuch entry={entry} />
           {entry.recent_use ? (
             <span className="text-[13px] text-ink-2">
               Used on {entry.recent_use.days_used} of {plural(entry.recent_use.of_days, 'day', 'days')} lately (from your ticks).
