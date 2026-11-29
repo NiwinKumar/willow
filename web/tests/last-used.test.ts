@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { lastUse, lastUsedShort, lastUsedWords, yesterdaySlots } from '../src/features/routine/lastUsed.ts'
+import { lastUse, lastUsedShort, lastUsedWords, sameKind, yesterdaySlots } from '../src/features/routine/lastUsed.ts'
 
 const TODAY = '2026-11-30' // a Monday
 const days = [
@@ -35,4 +35,14 @@ test('"I used it yesterday" only for untick slots on a day the product was in th
   assert.deepEqual(yesterdaySlots(e, y, TODAY), ['pm'])
   assert.deepEqual(yesterdaySlots({ ...e, started_at: '2026-11-30T00:00:00Z' }, y, TODAY), [])
   assert.deepEqual(yesterdaySlots({ ...e, ended_at: '2026-11-29T00:00:00Z' }, y, TODAY), [])
+})
+
+test('the in-store check finds products of the same category already in use', () => {
+  const entries = [
+    { product_id: 'm1', category: 'moisturiser', started_at: '2026-10-01', ended_at: null },
+    { product_id: 'm2', category: 'moisturiser', started_at: '2026-10-01', ended_at: '2026-11-01' },
+    { product_id: 's1', category: 'serum', started_at: '2026-10-01', ended_at: null },
+  ]
+  assert.deepEqual(sameKind('moisturiser', 'new', entries, TODAY).map((e) => e.product_id), ['m1'])
+  assert.deepEqual(sameKind('moisturiser', 'm1', entries, TODAY), []) // the same product is "already in your routine"
 })

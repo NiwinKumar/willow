@@ -1,9 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react'
 
+import { useRoutine } from '../../data/hooks'
 import type { Product } from '../../data/types'
+import { localDay } from '../../lib/api'
+import { categoryLabel } from '../../lib/catalog'
 import { routinePreview, useChecks, type RoutinePreview } from '../../lib/safety'
 import { useAuth } from '../../lib/useAuth'
 import { CheckForMe, ProductChecked } from './checked'
+import { sameKind } from './lastUsed'
+import { entryName } from './routineModel'
 
 /**
  * In-aisle check (research 05 §5 #11): a pack photo matched a catalog product, so before buying it the person
@@ -30,6 +35,8 @@ export function InAisleCheck({ product, slots }: { product: Product; slots?: ('a
   }, [getIdToken, product.product_id, slotKey])
 
   const p = preview?.id === product.product_id ? preview : null
+  const routine = useRoutine()
+  const owned = sameKind(product.category, product.product_id, routine.data, localDay())
   const clashLines = p?.data ? [...p.data.clashes.map((c) => ({ key: c.issue, main: c.issue, sub: [c.with.length ? `With ${c.with.join(', ')}.` : '', c.suggestion].filter(Boolean).join(' '), caution: c.severity !== 'info' })), ...p.data.gaps.map((g) => ({ key: g.need, main: g.need, sub: g.why, caution: true }))] : []
 
   return (
@@ -73,9 +80,15 @@ export function InAisleCheck({ product, slots }: { product: Product; slots?: ('a
       <Line n={2} label="Already in use">
         {!p ? (
           <Wait />
-        ) : p.data?.already_use.length ? (
+        ) : p.data?.already_use.length || owned.length ? (
           <span className="flex flex-col gap-0.5 text-[13.5px] leading-[1.4]">
-            {p.data.already_use.map((a) => (
+            {owned.length && !p.data?.in_routine ? (
+              <span>
+                You already have a {categoryLabel(product.category).toLowerCase()} in your routine
+                <span className="text-ink-2"> · {owned.map(entryName).join(', ')}</span>
+              </span>
+            ) : null}
+            {(p.data?.already_use ?? []).map((a) => (
               <span key={a.active}>
                 You already use {a.active}
                 <span className="text-ink-2"> · {a.products.join(', ')}</span>
