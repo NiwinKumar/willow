@@ -142,7 +142,9 @@ Write the reply as blocks, answer first:
   never put numbers in it. Kinds: metric_trend {metric_id, site?} for how one measurement moved;
   session_summary {session_id from CONTEXT or "latest", site?} for what one check-in showed;
   routine {slot? am|pm} for their routine; product {product_id} for one product; product_test {}
-  for the treated vs control forearm test. At most 2.
+  for the treated vs control forearm test; why_changed {metric_id, session_id from CONTEXT or
+  "latest"} when they ask why a measurement changed (the app lists only the explanations code
+  tested on their own check-ins: never guess a cause in words). At most 2.
 - products block: up to 4 product_ids you recommend or discuss (from tool results or the
   routine)."""
 

@@ -187,7 +187,8 @@ def test_end_to_end_only_supported_explanations_are_shown_and_kept(client, fake,
     assert [s["kind"] for s in out["supported"]] == ["product_started"]
     text = out["supported"][0]["text"]
     assert "Test Niacinamide Serum" in text and "not proof" in text
-    assert "Shift-after-date test" in out["supported"][0]["checked_by"]
+    chip = out["supported"][0]["checked_by"]
+    assert "Shift-after-date test" in chip and "adjusted p" in chip and "(Holm, 2 tests)" in chip
     # every number in the sentence comes from the test's own numbers
     r = out["supported"][0]["result"]
     assert f"about {round(r['before'])}" in text and f"about {round(r['after'])}" in text
@@ -225,3 +226,112 @@ def test_unknown_metric_or_session_is_not_found(client, fake):
     assert client.get("/v1/sessions/s_nope/why/blemishes").status_code == 404
     sid = _session(fake.store, 0, 10)
     assert client.get(f"/v1/sessions/{sid}/why/skin_age").status_code == 404
+
+
+# ---------------------------------------------------------------- one request's tests together
+
+
+def _null_request(seed):
+    """A series where nothing happened (noise around one level, photo conditions and noted tags
+    at random) and five hypotheses about it, as one request would test them."""
+    import random
+
+    rng = random.Random(seed)
+    n = 10
+    pts = [
+        why_stats.Point(
+            sid=f"s{i}", day=D0 + timedelta(days=7 * i), value=rng.gauss(20, 2), mdc95=0.5,
+            light=rng.gauss(70, 3), sharpness=rng.gauss(200, 20), yaw=abs(rng.gauss(0, 4)),
+            tags={"stress_work"} if rng.random() < 0.3 else set(),
+        )
+        for i in range(n)
+    ]  # fmt: skip
+    products = {
+        "r_a": {"name": "A", "category": "serum", "started": D0 + timedelta(days=17),
+                "stopped": None, "concerns": [], "actives": [], "zones": []},
+        "r_b": {"name": "B", "category": "toner", "started": D0 - timedelta(days=30),
+                "stopped": D0 + timedelta(days=31), "concerns": [], "actives": [], "zones": []},
+    }  # fmt: skip
+    logs = [
+        {"date": (D0 + timedelta(days=d)).isoformat(), "used": {"r_a": rng.random() < 0.5}}
+        for d in range(1, 7 * n)
+    ]
+    hyps = [
+        Hypothesis(kind="product_started", metric="blemishes", product_id="r_a",
+                   expected_direction="down"),
+        Hypothesis(kind="product_stopped", metric="blemishes", product_id="r_b",
+                   expected_direction="up"),
+        Hypothesis(kind="usage_frequency", metric="blemishes", product_id="r_a",
+                   expected_direction="down"),
+        Hypothesis(kind="capture_conditions", metric="blemishes", expected_direction="up"),
+        Hypothesis(kind="note_event", metric="blemishes", tag="stress_work",
+                   expected_direction="up"),
+    ]  # fmt: skip
+    return hyps, pts, products, logs
+
+
+def test_on_a_null_series_five_hypotheses_give_a_false_fits_at_most_5_percent(monkeypatch):
+    monkeypatch.setattr(why_stats, "SAMPLES", 300)  # fewer shuffles per test, same seed
+    seeds = range(300)
+    corrected = uncorrected = 0
+    for seed in seeds:
+        hyps, pts, products, logs = _null_request(seed)
+        assessed = hypotheses.assess(hyps, pts, products, logs)
+        corrected += any(r["status"] == "supported" for _, r in assessed)
+        uncorrected += any(  # what each test alone said, before the correction
+            r["status"] == "supported" or r.get("reason") == "not significant once corrected"
+            for _, r in assessed
+        )
+    print(
+        f"any false fits: {uncorrected / len(seeds):.3f} before, {corrected / len(seeds):.3f} Holm"
+    )
+    assert corrected / len(seeds) <= 0.05
+    assert corrected <= uncorrected
+
+
+def test_holm_adjusts_together_and_keeps_the_capture_tests_own_bonferroni():
+    rs = [
+        why_stats.check("supported", "shift_after_date", p=0.01),
+        why_stats.check("supported", "capture_covariates", p=0.01, looks=3),
+        why_stats.check("supported", "dose_response", p=0.04),
+        why_stats.check("not_enough_data", "tagged_vs_rest", n_with=1),
+    ]
+    out = why_stats.holm(rs)
+    assert [r.get("p_adj") for r in out] == [0.03, 0.06, 0.06, None]
+    assert [r["status"] for r in out] == [
+        "supported", "not_supported", "not_supported", "not_enough_data"
+    ]  # fmt: skip
+    assert out[0]["family"] == 3
+
+
+def test_stopping_a_blemish_product_does_not_explain_fewer_blemishes():
+    """The Mei case: Gemini proposed "2 weeks after you stopped the BHA" for a blemish drop."""
+    products = {
+        "r_bha": {"name": "BHA", "category": "exfoliant", "started": D0 - timedelta(days=60),
+                  "stopped": D0 + timedelta(days=21), "concerns": ["acne_blemishes"],
+                  "actives": ["salicylic acid"], "zones": []},
+        "r_c": {"name": "Cleanser", "category": "cleanser", "started": D0 + timedelta(days=14),
+                "stopped": None, "concerns": ["dryness_barrier"], "actives": [], "zones": []},
+    }  # fmt: skip
+    stop_down = Hypothesis(kind="product_stopped", metric="blemishes", product_id="r_bha",
+                           expected_direction="down")  # fmt: skip
+    stop_up = stop_down.model_copy(update={"expected_direction": "up"})
+    start_down = Hypothesis(kind="product_started", metric="blemishes", product_id="r_c",
+                            expected_direction="up")  # fmt: skip
+    kept, rejected = hypotheses.directions([stop_down, stop_up, start_down], "blemishes", products)
+    assert kept == [stop_up, start_down]  # the cleanser is not made for blemishes: no rule
+    assert rejected[0]["product_id"] == "r_bha"
+    assert rejected[0]["reason"] == "direction_contradicts_product"
+    # an active alone is enough: salicylic acid is made for shine too
+    assert hypotheses.expected_way("product_started", {"concerns": [], "actives": [
+        "salicylic acid"]}, "shine") == "down"  # fmt: skip
+    # under-eye is wanted higher: starting a product made for it means up
+    eye = {"concerns": ["dark_circles"], "actives": []}
+    assert hypotheses.expected_way("product_started", eye, "dark_circles") == "up"
+    assert hypotheses.expected_way("product_stopped", eye, "dark_circles") == "down"
+    # the rule proposes the BHA's stop the way code expects
+    pts = _series([30, 31, 29, 30, 30, 20, 19, 21, 20])
+    rule = hypotheses.by_rules("blemishes", products, pts)
+    assert ("product_stopped", "r_bha", "up") in [
+        (h.kind, h.product_id, h.expected_direction) for h in rule
+    ]

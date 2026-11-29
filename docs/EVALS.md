@@ -239,3 +239,42 @@ Hedged and kept-hit shares are per prompt (all models), shown on each of its row
 | `advisor_reply` | `gemini-3.5-flash-lite` | 1 | 2.1 | 2.1 | 6% | – |
 | `metric_story` | `(not logged, before Nov 2)` | 1 | 1.6 | 1.6 | 0% | – |
 <!-- production:end -->
+
+## Gemini proposes, statistics decide: what Gemini adds (Nov 29)
+
+*Why did it change?* (`api/app/hypotheses.py`, `why_stats.py`): Gemini proposes 3-5 explanations
+from a fixed set of kinds; code checks each one's direction against what the product is for
+(catalog concerns and key actives: stopping a blemish product cannot explain fewer blemishes),
+tests the rest on the person's own check-ins, and corrects the request's tests together (Holm,
+the capture test keeping its own x3 Bonferroni). Only a hypothesis whose adjusted p is under 0.05
+can say "fits".
+
+`api/evals/why_ablation.py` generates 100 seeded timelines (5-10 check-ins; each reading's
+between-check-in noise from the MST-E instrument retest; 2-5 products with start and stop dates and
+logged use; noted tags; photo light, sharpness and head turn). 70 have one planted cause moving the
+reading 1-2 bands (30 product started, 15 product stopped, 15 photo light, 10 a noted event); 30
+have none. Each is explained twice through the same code: the rule proposer (`by_rules`) and
+Gemini (`gemini-3.8-flash`, production settings; 101 calls including one fallback hedge, about
+US$0.18). Result: `api/evals/results/why-ablation-2026-11-29.json`.
+
+| | Rule | Gemini |
+|---|---|---|
+| Planted cause among the proposals | 86% | 93% |
+| Planted cause found ("fits") | 12.9% (9/70) | 18.6% (13/70) |
+| Found, without the Holm correction | 38.6% | 44.3% |
+| Any false "fits" on the 30 with nothing planted | 0% | 0% |
+| Same, without the correction | 3.3% | 3.3% |
+| Tests per question | 3.5 | 3.3 |
+
+- **What Gemini adds is small but real:** 4 planted causes found by Gemini only, 0 by the rule
+  only. Two are noted events, a kind the rule never proposes (Gemini proposed the true tag in 8 of
+  10). In the other two both proposed the true cause, and it passed only in Gemini's smaller
+  family (4 tests against the rule's 5): fewer, better-aimed proposals keep the Holm bar lower.
+  The other way, the rule proposed 3 true product starts Gemini left out (none passed). Gemini
+  proposed 3 product explanations whose direction contradicted the product (rejected by code
+  before any test).
+- **Holm's price is recall on short series.** With 5-6 check-ins, the smallest permutation p
+  barely passes 0.05 alone; spread over 3-4 tests it cannot. Uncorrected, both arms find the cause
+  2-3x as often, but the false-"fits" rate on a null series with 5 hypotheses is 17% uncorrected
+  against 3% with Holm (`tests/test_hypotheses.py`, 300 seeded series).
+- Not a claim about real people: the timelines are simulated with real measurement noise.

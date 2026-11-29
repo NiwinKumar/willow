@@ -336,7 +336,7 @@ export type ShelfScanResponse = { refused: boolean; message: string | null; item
 export type AnswerBlock =
   | { type: 'answer' | 'note'; text: string }
   | { type: 'bullets'; items: string[] }
-  | { type: 'widget'; widget: { kind: 'metric_trend' | 'session_summary' | 'routine' | 'product' | 'spot_diary' | 'product_test'; params: Record<string, string | undefined> } }
+  | { type: 'widget'; widget: { kind: 'metric_trend' | 'session_summary' | 'routine' | 'product' | 'spot_diary' | 'product_test' | 'why_changed'; params: Record<string, string | undefined> } }
   | { type: 'products'; product_ids: string[] }
 
 export type AdvisorReply = {
