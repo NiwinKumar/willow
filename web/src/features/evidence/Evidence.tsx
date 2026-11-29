@@ -60,6 +60,7 @@ export default function Evidence() {
     ['break', 'Try to break it'],
     ['bands', 'Error bars'],
     ...(cost ? ([['cost', 'Cost']] as [string, string][]) : []),
+    ...(evidence.scale ? ([['scale', 'Scale']] as [string, string][]) : []),
     ['simulated', 'Simulated or real'],
     ...(a11y ? ([['access', 'Accessibility']] as [string, string][]) : []),
   ]

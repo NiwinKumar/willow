@@ -69,6 +69,7 @@ function faqs(): Faq[] {
       to: '/evidence#cost',
       link: 'Cost per use',
     },
+    { q: 'Does it scale?', a: '200 check-ins pressed Measure at the same instant on Cloud Run: 200 of 200 were measured, 197 of them after the app was closed, 95% within about five minutes. A queue holds the overflow and engines are added automatically.', to: '/evidence#scale', link: 'The burst test' },
     { q: 'What happens to my photos?', a: `${DATA_LOCATION.where} ${DATA_LOCATION.leaves} Originals are deleted after 30 days. ${DATA_LOCATION.delete} Results reach a retailer only if you opt in, in groups of 10 or more.`, to: '/terms#where', link: 'Where it is kept' },
     { q: 'Is this medical?', a: 'No. It tracks cosmetic appearance only. No condition is named, nothing is graded, and suggestions are over-the-counter cosmetics.', to: '/terms#safe', link: 'What Willow never does' },
     { q: 'Who pays?', a: 'Shoppers use Willow free. Retailers pay for Proof, and a brand can pay that retailer to promote a product only once its measured evidence passes the bar.', to: PROOF_PATH, link: 'Open Proof' },
