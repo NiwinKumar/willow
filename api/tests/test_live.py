@@ -191,7 +191,7 @@ def test_a_number_not_in_tool_results_is_cut_and_corrected(monkeypatch):
 
     asyncio.run(go())
     assert h.audio == [b"a"]
-    assert {"type": "corrected", "kind": "number"} in h.events
+    assert {"type": "corrected", "kind": "number", "number": "19"} in h.events
     assert h.kinds().index("flush") < h.kinds().index("corrected")
     assert live.CORRECTIONS["number"] in h.sessions[0].said[-1]
     assert h.conv.stats["violations"] == 1
@@ -380,3 +380,15 @@ def test_a_refusal_whose_fresh_session_fails_ends_the_call_as_busy(monkeypatch):
     assert len(opened) == 3  # the first session, then the fresh one and its one retry
     assert "refused" in h.kinds()
     assert not h.conv.reset_pending
+
+
+def test_text_probe_runs_the_voice_guard_on_the_demo_readings(client, monkeypatch):
+    monkeypatch.setattr(
+        live,
+        "run_tool",
+        lambda name, args, store, uid: {"metrics": [{"id": "redness", "value": 12}]},
+    )
+    out = client.get("/v1/demo/voice-guard/drop40").json()
+    assert out["stopped"] and out["kind"] == "number" and out["number"] == "40"
+    assert out["correction"] == live.CORRECTIONS["number"]
+    assert client.get("/v1/demo/voice-guard/nope").status_code == 404

@@ -3,7 +3,7 @@
  * their own, so every stop runs the real api, engine and Gemini. Only the tour's progress lives here.
  */
 
-export const JUDGE_STOPS = ['run', 'proof', 'advisor', 'routine', 'retailer'] as const
+export const JUDGE_STOPS = ['run', 'proof', 'advisor', 'routine', 'retailer', 'guard'] as const
 export type JudgeStop = (typeof JUDGE_STOPS)[number]
 
 const KEY = 'willow.judge'
