@@ -9,7 +9,7 @@ import { SegmentedControl } from '../../components/ui/SegmentedControl'
 import { ProductImage } from '../../components/willow/ProductImage'
 import { imageCredit } from '../../components/willow/productVisual'
 import { VerdictGlyph } from '../../components/willow/Verdict'
-import { useOwner, useRoutine, useRoutineCheck } from '../../data/hooks'
+import { useOwner, useRoutine, useRoutineCheck, useRoutineReader } from '../../data/hooks'
 import type { Product, RoutineEntry, RoutineSchedule, StorePrice } from '../../data/types'
 import { api, localDay, retailerSaid } from '../../lib/api'
 import { CONCERN_LABEL, hasFullFacts, NO_PRICE } from '../../lib/catalog'
@@ -75,7 +75,8 @@ function Body({ target, onClose, onAdd, surface }: { target: ProductTarget; onCl
   const outcomes = useOutcomes()
   const writes = useRoutineWrites()
   const productId = 'entry' in target ? target.entry.product_id : 'product' in target ? target.product.product_id : target.productId
-  const fetched = useQuery(['catalog-product', productId], (t) => api.catalogProduct(t, productId!), { enabled: Boolean(uid && productId) && !('product' in target), staleMs: 30 * 60_000 })
+  const { demo } = useRoutineReader()
+  const fetched = useQuery(['catalog-product', productId, demo], (t) => (demo ? api.demoCatalogProduct(productId!) : api.catalogProduct(t, productId!)), { enabled: Boolean((uid || demo) && productId) && !('product' in target), public: demo, staleMs: 30 * 60_000 })
   const product: Product | null = 'product' in target ? target.product : (fetched.data ?? null)
   // "What people say" (api proof_ai.said): checked highlights of the cohort's counts; hidden when absent
   const said = useQuery(['proof-said', product?.product_id], () => retailerSaid(product!.product_id), { enabled: Boolean(product), staleMs: 30 * 60_000, public: true })
@@ -187,7 +188,7 @@ function Body({ target, onClose, onAdd, surface }: { target: ProductTarget; onCl
           </span>
         ) : product ? (
           <span className="text-[14px] text-ink-2">{NO_PRICE}</span>
-        ) : (
+        ) : productId ? null : (
           <span className="text-[14px] text-ink-2">Your own product · not in the catalog</span>
         )}
         {due ? (

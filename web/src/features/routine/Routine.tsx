@@ -230,7 +230,7 @@ export default function Routine() {
           <div className="grid grid-cols-[minmax(0,1fr)] items-stretch gap-3 @min-[1020px]:grid-cols-[minmax(0,1fr)_360px]">
             <RoutineCheckCard check={check} findings={findings} count={current.length} onFind={find} onAlternate={alternateFinding} fixes={fixes.data} onApplyFix={applyFix} />
             <div className="flex min-w-0 flex-col gap-3 empty:hidden [&>section]:flex-1">
-              {suggested.any ? <Suggestions findings={findings} entries={current} sessions={sessions} usedLastNight={usedLastNight} onFind={find} onAlternate={alternate} /> : <TestStrip read={testRead} onStart={() => setTab('tests')} />}
+              {suggested.any ? <Suggestions findings={findings} entries={current} sessions={sessions} usedLastNight={usedLastNight} onFind={find} onAlternate={alternate} rowChecks={rowChecks} /> : <TestStrip read={testRead} onStart={() => setTab('tests')} />}
             </div>
           </div>
         </div>

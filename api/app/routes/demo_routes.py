@@ -282,6 +282,22 @@ def journey_routine(
     return demo._cached(f"routine:{uid}:{today}", 300, lambda: routine_entries(store, uid, today))
 
 
+@router.get("/catalog/{product_id}")
+def journey_catalog_product(product_id: str, store: Store = Depends(get_store)) -> dict[str, Any]:
+    """A catalog product on Mei's demo routine, read-only (the product sheet's catalog facts; the
+    signed-in /v1/catalog route needs an account). Other products: 404."""
+    uid = get_settings().demo_user_id
+    ids = demo._cached(
+        f"routine-ids:{uid}",
+        300,
+        lambda: {e.get("product_id") for _, e in store.routine_list(uid)},
+    )
+    product = catalog.by_id(product_id) if product_id in ids else None
+    if product is None:
+        raise HTTPException(404, {"code": "not_found", "message": "product not found"})
+    return product
+
+
 @router.get("/routine/log")
 def journey_routine_log(
     first: str | None = Query(default=None, alias="from"),
