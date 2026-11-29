@@ -8,7 +8,7 @@ import { Link } from 'react-router-dom'
  */
 
 /** Page opener: title (24 px semibold), an optional one-line description, actions on the right. */
-export function PageHeader({ title, description, actions, id, leading, purpose }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; id?: string; leading?: ReactNode; purpose?: string }) {
+export function PageHeader({ title, description, actions, id, leading, purpose }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; id?: string; leading?: ReactNode; purpose?: ReactNode }) {
   return (
     <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
       <div className="flex min-w-0 items-start gap-4">

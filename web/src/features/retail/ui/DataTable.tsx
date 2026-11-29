@@ -1,5 +1,5 @@
-import { ArrowDown, ArrowUp, Check, ChevronsUpDown, Columns3, Download } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { ArrowDown, ArrowUp, Check, ChevronRight, ChevronsUpDown, Columns3, Download } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 
 import { downloadCsv, int, type CsvValue } from './format'
 import { ToolButton } from './Layout'
@@ -119,6 +119,25 @@ export function DataTable<T>({
   const sort = sortProp !== undefined ? sortProp : own
   const setSort = (s: Sort | null) => (onSortChange ? onSortChange(s) : setOwn(s))
   const body = useRef<HTMLTableSectionElement>(null)
+  // Phones: the table scrolls sideways in its own box; a fade on the right edge and a "Swipe" line say there is more
+  // until the last column is in view.
+  const scroller = useRef<HTMLDivElement>(null)
+  const [wide, setWide] = useState(false)
+  const [more, setMore] = useState(false)
+  const measure = useCallback(() => {
+    const el = scroller.current
+    if (!el) return
+    setWide(el.scrollWidth - el.clientWidth > 4)
+    setMore(el.scrollWidth - el.clientWidth - el.scrollLeft > 4)
+  }, [])
+  useEffect(() => {
+    const el = scroller.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    if (el.firstElementChild) ro.observe(el.firstElementChild)
+    return () => ro.disconnect()
+  }, [measure])
 
   const sorted = useMemo(() => {
     const col = sort ? columns.find((c) => c.id === sort.id) : undefined
@@ -177,8 +196,8 @@ export function DataTable<T>({
     <div className="flex min-w-0 flex-col">
       {toolbar || csv || heading || columnsKey ? (
         <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-3 gap-y-2 px-5 py-3">
-          {heading ? <div className="flex min-w-0 flex-wrap items-center gap-2">{heading}</div> : null}
-          <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
+          {heading ? <div className="flex min-w-0 flex-wrap items-center gap-2 max-sm:w-full">{heading}</div> : null}
+          <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 max-sm:ml-0 max-sm:w-full max-sm:justify-start">
             {toolbar}
             {columnsKey ? <ColumnsMenu columns={allColumns} hidden={hidden} onToggle={toggleColumn} /> : null}
             {csv ? (
@@ -190,7 +209,13 @@ export function DataTable<T>({
           </div>
         </div>
       ) : null}
-      <div className="relative overflow-auto overscroll-x-contain border-t border-line" style={{ maxHeight }}>
+      {wide ? (
+        <p className="flex items-center justify-end gap-1 border-t border-line px-5 py-2 text-proof-small text-ink-2 sm:hidden" aria-hidden>
+          Swipe for more columns <ChevronRight size={14} strokeWidth={1.7} />
+        </p>
+      ) : null}
+      <div className="relative min-w-0">
+      <div ref={scroller} onScroll={measure} className="relative overflow-auto overscroll-x-contain border-t border-line" style={{ maxHeight }}>
         <table className="w-full table-fixed border-separate border-spacing-0 text-proof-body" style={{ minWidth }}>
           <caption className="sr-only">{caption}</caption>
           <colgroup>
@@ -214,7 +239,7 @@ export function DataTable<T>({
                       <button
                         type="button"
                         onClick={() => toggle(c)}
-                        className={`inline-flex items-center gap-1 rounded-[4px] border-0 bg-transparent p-0 text-inherit hover:text-ink ${on ? 'text-ink' : ''} ${right ? 'flex-row-reverse' : ''}`}
+                        className={`hit44 inline-flex items-center gap-1 rounded-[4px] border-0 bg-transparent p-0 text-inherit hover:text-ink ${on ? 'text-ink' : ''} ${right ? 'flex-row-reverse' : ''}`}
                       >
                         <span>{c.header}</span>
                         <SortIcon on={on} dir={sort?.dir} />
@@ -234,7 +259,7 @@ export function DataTable<T>({
                           type="button"
                           onClick={() => toggle(c)}
                           aria-label={`Sort by ${text(c)}`}
-                          className="inline-flex rounded-[4px] border-0 bg-transparent p-0 text-inherit hover:text-ink"
+                          className="hit44 inline-flex rounded-[4px] border-0 bg-transparent p-0 text-inherit hover:text-ink"
                         >
                           <SortIcon on={on} dir={sort?.dir} />
                         </button>
@@ -286,6 +311,8 @@ export function DataTable<T>({
             )}
           </tbody>
         </table>
+      </div>
+      {more ? <span aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-12 bg-gradient-to-l from-surface to-transparent sm:hidden" /> : null}
       </div>
       {pageSize && sorted.length > pageSize ? (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line px-5 py-2.5 text-proof-small text-ink-2">

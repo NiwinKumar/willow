@@ -1,4 +1,4 @@
-import { BookmarkPlus, Check, CheckCircle2, Copy, Lock } from 'lucide-react'
+import { BookmarkPlus, Check, CheckCircle2, Copy, Lock, ShieldCheck } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -20,7 +20,7 @@ import { Badge, Bone, Button, copyText, EmptyState, int, Panel, Segmented, useTo
  * button only; once run, changing the channel drafts again. Results are kept per channel for the visit.
  */
 
-const CHECKED_LINE = 'Every draft cites its evidence; numbers, overclaims (“clinically proven”, condition names) and self-reported wording are checked before you see it.'
+const CHECKED_LINE = 'Every draft cites its evidence and is checked before you see it: every number in the evidence, each rate with its comparison group, no superlatives beyond the evidence, no medical words or “clinically proven”, self-reported kept apart. A failing draft is sent back once with the reason, then dropped.'
 
 type Run = { status: 'loading'; channel: ClaimChannel } | { status: 'ready'; d: Claims } | { status: 'error'; title: string; message: string }
 
@@ -218,17 +218,37 @@ function Drafts({ d, x, filters }: { d: Claims; x: ProductDetail; filters: Filte
       {d.drafts.length ? (
         <ol className="m-0 flex list-none flex-col p-0">
           {d.drafts.map((dr, i) => (
-            <DraftRow key={`${d.channel}-${i}`} text={dr.text} ids={dr.sources} channel={d.channel} x={x} filters={filters} sources={dr.sources.map((id) => by.get(id) ?? { id, kind: id, text: '', n: 0, measured: true })} />
+            <DraftRow key={`${d.channel}-${i}`} text={dr.text} subject={dr.subject ?? null} checks={dr.checks ?? []} ids={dr.sources} channel={d.channel} x={x} filters={filters} sources={dr.sources.map((id) => by.get(id) ?? { id, kind: id, text: '', n: 0, measured: true })} />
           ))}
         </ol>
       ) : (
         <p className="m-0 text-proof-body text-ink-2">No draft passed the checks for this channel. Try another channel, or copy the statements above.</p>
       )}
+      {d.rejected?.length ? (
+        <details className="rounded-ctl border border-line px-3 py-2 text-proof-small text-ink-2">
+          <summary className="cursor-pointer">
+            {d.rejected.length} {d.rejected.length === 1 ? 'draft' : 'drafts'} rejected by the checks
+          </summary>
+          <ul className="m-0 mt-2 flex list-none flex-col gap-2 p-0">
+            {d.rejected.map((r, i) => (
+              <li key={i} className="flex flex-col gap-0.5">
+                <span className="text-ink line-through decoration-line-strong [text-wrap:pretty]">{r.subject ? `${r.subject} · ` : ''}{r.text}</span>
+                <span>
+                  Rejected: {r.why}
+                  {r.round > 1 ? ' (after one retry, dropped)' : ' (sent back once with this reason)'}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
     </div>
   )
 }
 
-function DraftRow({ text, sources, ids, channel, x, filters }: { text: string; sources: ClaimSource[]; ids: string[]; channel: ClaimChannel; x: ProductDetail; filters: Filters }) {
+function DraftRow({ text: body, subject, checks, sources, ids, channel, x, filters }: { text: string; subject: string | null; checks: string[]; sources: ClaimSource[]; ids: string[]; channel: ClaimChannel; x: ProductDetail; filters: Filters }) {
+  // an email is its subject line and preview together: copied and saved as one
+  const text = subject ? `Subject: ${subject}\n${body}` : body
   const [open, setOpen] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
   const { org, role } = useOrg()
@@ -265,15 +285,30 @@ function DraftRow({ text, sources, ids, channel, x, filters }: { text: string; s
   return (
     <li className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4 border-b border-line py-3.5 first:pt-0 last:border-b-0 last:pb-0">
       <div className="flex min-w-0 flex-col gap-2">
-        <p className="m-0 max-w-[72ch] text-proof-body text-ink [text-wrap:pretty]">{text}</p>
+        {subject ? (
+          <p className="m-0 max-w-[72ch] text-proof-body font-medium text-ink [text-wrap:pretty]">
+            <span className="font-normal text-ink-2">Subject: </span>
+            {subject}
+          </p>
+        ) : null}
+        <p className="m-0 max-w-[72ch] text-proof-body text-ink [text-wrap:pretty]">{body}</p>
         <span className="flex flex-wrap items-center gap-1.5">
+          {checks.length ? <CheckedChip checks={checks} open={open === CHECKS} controls={`${id}-src`} onToggle={() => setOpen(open === CHECKS ? null : CHECKS)} /> : null}
           <span className="text-proof-label text-ink-2">Cites</span>
           {sources.map((s) => (
             <SourceChip key={s.id} s={s} open={open === s.id} controls={`${id}-src`} onToggle={() => setOpen(open === s.id ? null : s.id)} />
           ))}
         </span>
         <div id={`${id}-src`}>
-          {shown ? (
+          {open === CHECKS ? (
+            <ul className="m-0 flex list-none flex-col gap-1 rounded-ctl bg-pf-bg2 px-3 py-2 text-proof-small text-ink-2">
+              {checks.map((c) => (
+                <li key={c} className="flex items-start gap-1.5">
+                  <Check size={13} strokeWidth={2} aria-hidden className="mt-0.5 shrink-0 text-proof-leaf" /> {c}
+                </li>
+              ))}
+            </ul>
+          ) : shown ? (
             <p className="m-0 rounded-ctl bg-pf-bg2 px-3 py-2 text-proof-small text-ink-2">
               <span className="font-medium text-ink">{sourceLabel(shown.id)}</span>
               {shown.measured ? '' : ', not measured'}: {shown.text || 'Statement not in this response.'}
@@ -298,6 +333,29 @@ function DraftRow({ text, sources, ids, channel, x, filters }: { text: string; s
         </span>
       </span>
     </li>
+  )
+}
+
+const CHECKS = '__checks'
+
+/** "Checked": what the api verified on this draft (numbers, comparator, superlatives, medical words…); hover shows the list, a click pins it. */
+function CheckedChip({ checks, open, controls, onToggle }: { checks: string[]; open: boolean; controls: string; onToggle: () => void }) {
+  const tip = useTooltip(`Checked: ${checks.join('; ')}.`)
+  return (
+    <>
+      <button
+        type="button"
+        {...tip.trigger}
+        onClick={onToggle}
+        aria-expanded={open}
+        aria-controls={controls}
+        aria-label={`Checked: ${checks.length} checks passed`}
+        className={`hit44 mr-1 inline-flex h-6 items-center gap-1 rounded-pill border border-line px-2.5 text-proof-label font-medium text-ink-2 transition-colors hover:text-ink ${open ? 'ring-1 ring-line-strong' : ''}`}
+      >
+        <ShieldCheck size={13} strokeWidth={1.8} aria-hidden className="text-proof-leaf" /> Checked
+      </button>
+      {tip.node}
+    </>
   )
 }
 

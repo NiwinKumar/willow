@@ -169,7 +169,7 @@ export default function Judge() {
   // Previous sample runs come from the sessions the app already loads for this account (no second fetch).
   const data = useData()
   useActivateData()
-  const prevRuns = data.mode === 'live' ? data.all.filter((s) => s.sample_id).reverse().slice(0, 3) : []
+  const prevRuns = data.mode === 'live' ? data.all.filter((s) => s.sample_id && !s.sample_id.startsWith('try_')).reverse().slice(0, 3) : []
 
   const retry = () => {
     started.current = null

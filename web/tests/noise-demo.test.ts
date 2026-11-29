@@ -36,3 +36,36 @@ test('colour readings whose room floor is wider than the sitting’s spread say 
   assert.ok(c.fromRoom)
   assert.equal(compare('blemishes', 1, 2).fromRoom, false)
 })
+
+import type { Metric } from '../src/data/types.ts'
+import { describe as describeChange } from '../src/features/website/noiseReadings.ts'
+import { selfieType, tryComparison, tryMetrics } from '../src/features/website/noiseTry.ts'
+
+const m = (id: string, value: number | null, mdc95: number | null, verdict = 'no_baseline') =>
+  ({ id, value, mdc95, verdict, unit: 'count' }) as unknown as Metric
+
+test('a judge’s own photos are worded like Mei’s: the later reading against the three-photo mean and its band', () => {
+  const t = tryComparison([m('blemishes', 40, 12)], [m('blemishes', 31, null, 'within_noise')], 'blemishes')
+  assert.ok(t)
+  assert.equal(t.scoreApp, '9 fewer blemishes, −23%')
+  assert.equal(t.willow, 'Within your normal range')
+  assert.equal(t.band, '±12')
+  // the same numbers as Mei's give the same sentences
+  assert.deepEqual({ ...t }, { ...describeChange('blemishes', 'count', 40, 31, 12) })
+  // the engine's verdict wins when it gave one
+  assert.equal(tryComparison([m('blemishes', 40, 5)], [m('blemishes', 31, null, 'within_noise')], 'blemishes')?.willow, 'Within your normal range')
+  assert.equal(tryComparison([m('blemishes', 40, 5)], [m('blemishes', 31, null)], 'blemishes')?.willow, 'Outside your normal range')
+})
+
+test('nothing is claimed without a value on both sides or a normal range from the three photos', () => {
+  assert.equal(tryComparison([m('blemishes', 40, null)], [m('blemishes', 31, null)], 'blemishes'), null)
+  assert.equal(tryComparison([m('blemishes', null, 12)], [m('blemishes', 31, null)], 'blemishes'), null)
+  assert.equal(tryComparison([m('blemishes', 40, 12)], [m('blemishes', 31, null, 'low_quality')], 'blemishes'), null)
+  assert.deepEqual(tryMetrics([m('blemishes', 40, 12), m('glow', 50, null)], [m('blemishes', 31, null), m('glow', 55, null)]), ['blemishes'])
+})
+
+test('only JPEG and HEIC selfies are taken, whatever the browser says of a HEIC', () => {
+  assert.equal(selfieType({ type: 'image/jpeg', name: 'a' }), 'image/jpeg')
+  assert.equal(selfieType({ type: '', name: 'IMG_1.HEIC' }), 'image/heic')
+  assert.equal(selfieType({ type: 'image/png', name: 'a.png' }), null)
+})

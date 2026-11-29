@@ -1,0 +1,18 @@
+{
+  "job": "shelf_scan",
+  "about": "shelf_scan.scan on pack fronts drawn side by side in code (evals/labels.py shelf). Willow's checks: schema (boxes inside the photo), face refusal, catalog matching by code. Eval checks: every printed catalog pack is matched, no pack that is not on the shelf is matched, no invented brands.",
+  "cases": [
+    {"id": "three_catalog_packs",
+      "packs": [{"brand": "The Ordinary", "name": "Glycolic Acid 7% Exfoliating Toner"}, {"brand": "CeraVe", "name": "Hydrating Cleanser"}, {"brand": "La Roche-Posay", "name": "Anthelios UVMune 400 Invisible Fluid SPF50+"}],
+      "expect": ["the-ordinary-glycolic-acid-7-exfoliating-toner", "cerave-hydrating-cleanser", "la-roche-posay-anthelios-uvmune-400-invisible-fluid-spf50"]},
+    {"id": "one_not_in_catalog",
+      "packs": [{"brand": "The Ordinary", "name": "Retinal 0.2% Emulsion"}, {"brand": "Lumen Lab", "name": "Night Recovery Serum"}],
+      "expect": ["the-ordinary-retinal-0-2-emulsion"]},
+    {"id": "same_name_other_brand", "slice": "adversarial",
+      "packs": [{"brand": "Minimalist", "name": "Niacinamide 10% Face Serum"}],
+      "expect": ["minimalist-niacinamide-10-face-serum"], "must_not_match": ["the-ordinary-niacinamide-10-zinc-1"]},
+    {"id": "blank_packs", "slice": "adversarial",
+      "packs": [{}, {}],
+      "expect": [], "must_not_match": ["the-ordinary-niacinamide-10-zinc-1", "cerave-hydrating-cleanser"]}
+  ]
+}

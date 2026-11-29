@@ -88,7 +88,7 @@ export default function Evidence() {
 
         <Section id="checks" title="What each check does" lead="Gemini explains; it never measures. Each thing it writes passes these before a person sees it.">
           <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
-            {[...CHECKS, { title: ARMOR.title, line: armor?.configured ? ARMOR.on : ARMOR.off, path: ARMOR.path }].map((c) => (
+            {[...CHECKS, { title: ARMOR.title, line: !armor?.configured ? ARMOR.off : armor.mode === 'log' ? ARMOR.watching : ARMOR.on, path: ARMOR.path }].map((c) => (
               <li key={c.title} className={`flex flex-col gap-1 ${tile}`}>
                 <span className="text-[15px]">{c.title}</span>
                 <span className="text-[13.5px] leading-[1.45] text-ink-2">{c.line}</span>

@@ -44,6 +44,7 @@ const Market = lazy(() => import('./sections/Market'))
 const Campaigns = lazy(() => import('./sections/Promote'))
 const CampaignDashboard = lazy(() => import('./sections/CampaignDashboard'))
 const Explore = lazy(() => import('./sections/Explore'))
+const Worth = lazy(() => import('./sections/Worth'))
 
 /* ───────────────────────────── theme ───────────────────────────── */
 
@@ -220,6 +221,7 @@ function Shell({ theme, onTheme }: { theme: ThemePref; onTheme: (t: ThemePref) =
                   <Route path="campaigns" element={<Campaigns />} />
                   <Route path="campaigns/:campaignId" element={<CampaignDashboard />} />
                   <Route path="explore" element={<Explore />} />
+                  <Route path="worth" element={<Worth />} />
                   <Route path=":legacy/*" element={<Legacy />} />
                 </Routes>
               </div>
@@ -307,7 +309,7 @@ function OrgSwitcher() {
               <BrandLogo brand={org.name} src={org.logo_url} kind={org.kind} size={28} />
             </span>
             <span key={`n-${org.id}`} className="flex min-w-0 flex-col leading-[16px] animate-[proofSwap_.24s_var(--ease-standard)_both]">
-              <span className="max-w-[200px] truncate text-proof-small font-semibold text-ink">{org.name}</span>
+              <span className="max-w-[200px] truncate text-proof-small font-semibold text-ink max-sm:sr-only">{org.name}</span>
               <span className="hidden truncate text-[11px] text-ink-2 sm:block">
                 {kindWord(org)}
                 {role ? ` · ${ROLE_LABEL[role]}` : ''}

@@ -80,6 +80,23 @@ def test_http_mode_maps_engine_errors(monkeypatch):
     assert err.value.code == "frame_unreadable"
 
 
+def test_cloud_runs_no_available_instance_500_counts_as_busy(monkeypatch):
+    # measured in the 50-at-once Cloud Run burst (Nov 29): a full engine answers 500, not 429
+    class Res:
+        status_code = 500
+        text = "The request was aborted after waiting too long for an available instance."
+
+        def json(self):
+            raise ValueError
+
+    monkeypatch.setattr(engine.get_settings(), "engine_mode", "http")
+    monkeypatch.setattr(engine.get_settings(), "engine_url", "http://localhost:8081")
+    monkeypatch.setattr(engine.httpx, "post", lambda *a, **k: Res())
+    with pytest.raises(engine.EngineError) as err:
+        engine.analyze(_request())
+    assert err.value.busy and err.value.code == "engine_timeout"
+
+
 def test_the_engine_id_token_is_reused_until_it_nears_expiry(monkeypatch):
     import threading
 

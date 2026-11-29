@@ -306,6 +306,19 @@ export type LabelScan = {
   failure?: LabelScanFailure | null
 }
 export type LabelScanResponse = { scan: LabelScan; match: { product_id: string; brand: string; name: string; score: number } | null }
+/** One pack Gemini found on a shelf photo (api shelf_scan.py): box_2d is [ymin, xmin, ymax, xmax] in 0-1000 of the photo;
+ * `match` and `slots` come from code (catalog match, category/actives rules), never from Gemini. */
+export type ShelfItem = {
+  brand: string | null
+  product_name: string | null
+  box_2d: [number, number, number, number]
+  confidence: 'low' | 'medium' | 'high'
+  match: { product_id: string; brand: string; name: string; category: string; image_url: string | null; score: number } | null
+  slots: ('am' | 'pm')[]
+  in_routine: boolean
+}
+/** `refused`: the photo showed a face or skin and was not read. */
+export type ShelfScanResponse = { refused: boolean; message: string | null; items: ShelfItem[] }
 
 /** One block of a structured advisor answer (api advisor_blocks.py). Text uses the tiny inline markup
  * (**bold**, ==highlight==, [product:ID], [metric:ID]); a widget names data the app draws itself. */
@@ -326,6 +339,8 @@ export type AdvisorReply = {
   products: Product[]
   follow_up_suggestions: string[]
   retrieval: string[]
+  /** Up to 3 links under an ingredient answer, each from Google Search grounding on an allowlisted site (api grounding.py). */
+  sources?: { title: string; url: string }[]
   checks?: { model?: string; tool_calls?: number; numbers_checked?: number; products_from_tools?: number; photos_read?: number; /** "model_armor": the question was screened out before any model call (api armor.py). */ screened?: string }
   /** A photo of skin or a face was attached: never answered (chat photos are for products only). */
   photos_refused?: boolean
@@ -608,6 +623,9 @@ export const api = {
   catalogProduct: (token: string, productId: string) => request<Product>(token, `/v1/catalog/${productId}`),
   labelScan: (token: string, images: { mime_type: string; data_base64: string }[]) =>
     request<LabelScanResponse>(token, '/v1/label-scan', { method: 'POST', ...json({ images }) }, LONG_TIMEOUT_MS),
+  /** Snap your shelf: one photo, every pack matched to the catalog. Saves nothing (10 a day; 429 `daily_limit`). */
+  shelfScan: (token: string, image: { mime_type: string; data_base64: string }) =>
+    request<ShelfScanResponse>(token, '/v1/shelf-scan', { method: 'POST', ...json({ image }) }, LONG_TIMEOUT_MS),
   // `today`: the person's own calendar day, so recent use counts their days, not the server's
   routine: (token: string) => request<{ entries: RoutineEntry[] }>(token, `/v1/routine?today=${localDay()}`),
   addRoutine: (token: string, entry: NewRoutineEntry) => request<RoutineEntry>(token, '/v1/routine', { method: 'POST', ...json(entry) }),
@@ -651,6 +669,9 @@ export const api = {
   demoRoutineFixes: (today: string) => publicGet<{ fixes: RoutineFix[] }>(`/v1/demo/routine/fixes?today=${today}`),
   startSample: (token: string, sampleId: string) =>
     request<{ session_id: string; site: Site; n_frames: number }>(token, `/v1/demo/samples/${sampleId}/session`, { method: 'POST' }, LONG_TIMEOUT_MS),
+  /** The judge tour's "Try it on yourself": a session for the judge's own selfies (3 for the normal range, then 1); upload, then analyze. Never sent to Gemini. */
+  noiseTry: (token: string, part: 'baseline' | 'later', contentTypes: string[]) =>
+    request<{ session_id: string; upload_urls: UploadTarget[] }>(token, '/v1/demo/noise-try', { method: 'POST', ...json({ part, content_types: contentTypes }) }, LONG_TIMEOUT_MS),
   judgeSetup: (token: string) => request<{ routine_added: number }>(token, '/v1/demo/judge-setup', { method: 'POST' }, LONG_TIMEOUT_MS),
   /** A new guest's starter routine and Mei's first-week check-ins as samples (guest accounts only, empty accounts only). */
   guestSetup: (token: string) => request<{ routine_added: number; sessions_added: number }>(token, '/v1/demo/guest-setup', { method: 'POST' }, LONG_TIMEOUT_MS),
@@ -1006,7 +1027,7 @@ export type RetailerProducts = RetailerHead & {
 export type RetailerSeg = { id: string; label: string; n: number | null; rate: number | null; base_rate: number | null; suppressed: boolean }
 type RetailerProductRef = { product_id: string; product: string; brand: string }
 export type RetailerProductDetail = RetailerHead & {
-  product: RetailerProductRow & { key_actives: { name: string; pct: number | null }[]; size: string | null; price: { amount: number; currency: string } | null; image_source: string | null; stores: number }
+  product: RetailerProductRow & { key_actives: { name: string; pct: number | null }[]; size: string | null; price: { amount: number; currency: string } | null; image_source: string | null; stores: number; variants?: { product_id: string; name: string; size: string | null }[] }
   curve: { weeks: number[]; users: (number | null)[]; base: (number | null)[] }
   segments: { skin: RetailerSeg[]; tone: RetailerSeg[]; goal: RetailerSeg[] }
   competitors: { rows: (RetailerProductRow & { is_self: boolean })[]; rank: number | null; of: number; note?: string }
@@ -1151,7 +1172,7 @@ export const retailerBrief = (filters?: RetailerFilters & { brand?: string }) =>
 
 export type RetailerActionId = 'promote_segment' | 'set_expectations' | 'answer_feedback' | 'keep_users' | 'reach_proven' | 'avoid_segment' | 'educate_routine' | 'bundle' | 'draft_claims'
 export type RetailerActionSection = 'campaigns' | 'claims' | 'feel' | 'switching' | 'pipeline' | 'segments' | 'conflicts' | 'co_used'
-export type RetailerClaimChannel = 'pack' | 'pdp' | 'listing' | 'social'
+export type RetailerClaimChannel = 'pdp' | 'social' | 'email' | 'shelf' | 'pack' | 'listing'
 /** One next step: the title, why (only numbers from the facts, checked) and where in Proof it is done. */
 export type RetailerAction = {
   id: RetailerActionId
@@ -1172,10 +1193,28 @@ export type RetailerClaims = {
   channel: RetailerClaimChannel
   caveat: string | null
   sources: RetailerClaimSource[]
-  drafts: { text: string; sources: string[] }[]
+  /** `subject`: the email channel's subject line (`text` is its preview). `checks`: what the api verified, shown as the draft's "Checked" chip (empty for the statements fallback). */
+  drafts: { text: string; subject?: string | null; sources: string[]; checks?: string[] }[]
+  /** Drafts the checks threw out, with why; round 2 = the one retry that was told why. */
+  rejected?: { text: string; subject?: string | null; why: string; round: number }[]
   source: 'gemini' | 'statements' | 'none'
   blocked: string | null
 }
+/**
+ * GET /v1/retailer/products/{id}/said: "What people say", 2-3 lines Gemini wrote from the product's aggregates (what
+ * people said, the words they picked, the measured rate by skin type), each number checked against its facts. `kind`
+ * said = self-reported, measured = photos. `lines` empty: nothing to show (hide the block). `cohort.kind` simulated or
+ * mixed: label it as simulated.
+ */
+export type RetailerSaid = {
+  product_id: string
+  cohort: { kind: 'simulated' | 'mixed' | 'real'; label: string; real: number; simulated: number }
+  n: number | null
+  lines: { text: string; facts: string[]; kind: 'said' | 'measured' }[]
+  source: 'gemini' | 'none'
+}
+export const retailerSaid = (productId: string, filters?: RetailerFilters) =>
+  retailerGet<RetailerSaid>(`/v1/retailer/products/${encodeURIComponent(productId)}/said${retailerQs(filters)}`)
 
 export const retailerActions = (productId: string, filters?: RetailerFilters) =>
   retailerGet<RetailerActions>(`/v1/retailer/products/${encodeURIComponent(productId)}/actions${retailerQs(filters)}`)
