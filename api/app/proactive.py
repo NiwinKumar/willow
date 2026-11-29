@@ -175,7 +175,11 @@ def candidates(store: Store, uid: str, today: date, user: Doc | None = None) -> 
                 )
 
     # routine: conflicts a schedule change clears, and the missing morning sunscreen
-    for i, c in enumerate(routine_fix.fixable(entries, profile, today)):
+    # only for products whose use days the person has said: otherwise "used at the same time"
+    # would be an assumption (the sample routine reads as every day)
+    said = {e["id"] for e in entries if e.get("schedule") or e.get("sample")}
+    fixes = [c for c in routine_fix.fixable(entries, profile, today) if set(c["products"]) <= said]
+    for i, c in enumerate(fixes):
         pair = " and ".join(names.get(p, "a product") for p in c["products"])
         out.append(
             {

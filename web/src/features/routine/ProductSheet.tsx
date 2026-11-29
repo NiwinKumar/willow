@@ -4,7 +4,6 @@ import { useNavigate } from 'react-router-dom'
 
 import { useMaybeShell } from '../../components/shell/ShellContext'
 import { Button } from '../../components/ui/Button'
-import { Chip } from '../../components/ui/Chip'
 import { SegmentedControl } from '../../components/ui/SegmentedControl'
 import { ProductImage } from '../../components/willow/ProductImage'
 import { imageCredit } from '../../components/willow/productVisual'
@@ -26,10 +25,13 @@ import { HowMuch } from './HowMuchCard'
 import { LastUsedLine } from './LastUsedLine'
 import { PairNotes } from './PairNotes'
 import { activeLabel, categoryOf, entryName, metaLine, OUTCOME_GLYPH, useOutcomeSessions } from './routineModel'
-import { addDays, scheduleWords, usedOn, weekdayOf, WEEKDAYS } from './schedule'
+import { scheduleWords, usedOn } from './schedule'
+import { OftenPicker } from './OftenPicker'
+import { useRecentTicks } from './useRecentTicks'
 import { RoutineSheet } from './RoutineSheet'
 import { StartTest } from './StartTest'
 import { FeelCard } from './FeelCard'
+import { aimWords } from './review'
 import { strongActives, verdictDue } from './actives'
 import { CheckForMe, CheckReasons } from './checked'
 import { FullFactsComing } from './FullFactsComing'
@@ -49,7 +51,6 @@ type When = (typeof WHEN)[number]['value']
 const toWhen = (s: ('am' | 'pm')[]): When => (s.length === 2 ? 'both' : s[0] === 'pm' ? 'pm' : 'am')
 const toSlots = (w: When): ('am' | 'pm')[] => (w === 'both' ? ['am', 'pm'] : [w])
 
-type Often = 'daily' | 'alternate' | 'days'
 
 /** "₹599 · checked 14 Oct": a price read off that store's page on that day (never estimated). */
 const storePrice = (p: StorePrice) => `${fmtPrice(p)} · checked ${fmtDate(p.checked)}`
@@ -59,15 +60,15 @@ const storePrice = (p: StorePrice) => `${fmtPrice(p)} · checked ${fmtDate(p.che
  * your readings did since you started it, the synthetic cohort, and where to buy. A routine entry also gets
  * its own controls: when you use it, stop using, remove.
  */
-export function ProductSheet({ target, onClose, onAdd, surface = 'product_sheet' }: { target: ProductTarget | null; onClose: () => void; onAdd?: (p: Product) => void; /** Where store clicks are counted (the sponsored card opens this sheet too). */ surface?: ClickSurface }) {
+export function ProductSheet({ target, onClose, onAdd, onReview, surface = 'product_sheet' }: { target: ProductTarget | null; onClose: () => void; onAdd?: (p: Product) => void; /** A routine product's review against the reason it is used for. */ onReview?: (e: RoutineEntry) => void; /** Where store clicks are counted (the sponsored card opens this sheet too). */ surface?: ClickSurface }) {
   return (
     <RoutineSheet open={target !== null} onClose={onClose} kind="side" title="Product information">
-      {target ? <Body target={target} onClose={onClose} onAdd={onAdd} surface={surface} /> : null}
+      {target ? <Body target={target} onClose={onClose} onAdd={onAdd} onReview={onReview} surface={surface} /> : null}
     </RoutineSheet>
   )
 }
 
-function Body({ target, onClose, onAdd, surface }: { target: ProductTarget; onClose: () => void; onAdd?: (p: Product) => void; surface: ClickSurface }) {
+function Body({ target, onClose, onAdd, onReview, surface }: { target: ProductTarget; onClose: () => void; onAdd?: (p: Product) => void; onReview?: (e: RoutineEntry) => void; surface: ClickSurface }) {
   const uid = useOwner()
   const shell = useMaybeShell()
   const routine = useRoutine()
@@ -92,8 +93,9 @@ function Body({ target, onClose, onAdd, surface }: { target: ProductTarget; onCl
   const clickStore = useStoreClick(surface)
   const checks = useChecks(productId ? [productId] : [])
   const routineCheck = useRoutineCheck(routine.data)
+  const ticks = useRecentTicks()
   // in use and flagged in a pairing by the routine check: "Check this" with that reason, as on its row
-  const check = productId ? (inUse ? withRoutinePairings(checks.checks, routineCheck.data, routine.data ?? [], entryName) : checks.checks)[productId] : undefined
+  const check = productId ? (inUse ? withRoutinePairings(checks.checks, routineCheck.data, routine.data ?? [], entryName, ticks) : checks.checks)[productId] : undefined
   const clock = useEvidenceClock()
   const tests = useProductTests()
   const navigate = useNavigate()
@@ -122,22 +124,7 @@ function Body({ target, onClose, onAdd, surface }: { target: ProductTarget; onCl
   // This product's running forearm test (by routine entry, else by catalog product).
   const ownTest = running && ((entry && running.entry_id === entry.id) || (productId && running.product_id === productId)) ? running : null
   const night = entry ? !entry.slots.includes('am') : true
-  const often: Often = entry?.schedule?.kind ?? 'daily'
-  const setSchedule = (next: RoutineSchedule | null) => entry && void run('schedule', () => writes.setSchedule(entry, next), "Couldn't change how often you use it. Try again.")
-  const pickOften = (o: Often) => {
-    if (!entry || o === often) return
-    const today = localDay()
-    if (o === 'daily') setSchedule(null)
-    else if (o === 'alternate') setSchedule({ kind: 'alternate', anchor: today })
-    // Chosen days start from today's weekday, so the product is still in use today.
-    else setSchedule({ kind: 'days', days: [weekdayOf(today)], anchor: today })
-  }
-  const toggleDay = (d: number) => {
-    if (!entry || entry.schedule?.kind !== 'days') return
-    const days = entry.schedule.days ?? []
-    const next = days.includes(d) ? days.filter((x) => x !== d) : [...days, d].sort()
-    if (next.length) setSchedule({ ...entry.schedule, days: next })
-  }
+  const setSchedule = (next: RoutineSchedule) => entry && void run('schedule', () => writes.setSchedule(entry, next), "Couldn't change how often you use it. Try again.")
 
   const run = async (key: string, fn: () => Promise<unknown>, fail: string) => {
     setBusy(key)
@@ -259,35 +246,13 @@ function Body({ target, onClose, onAdd, surface }: { target: ProductTarget; onCl
             value={toWhen(entry.slots)}
             onChange={(w) => void run('slots', () => writes.setSlots(entry, toSlots(w)), "Couldn't change when you use it. Try again.")}
           />
-          <span className="text-[14px] text-ink-2">How often</span>
-          <SegmentedControl
-            label="How often"
-            options={[
-              { value: 'daily', label: night ? 'Every night' : 'Every day' },
-              { value: 'alternate', label: night ? 'Every other night' : 'Every other day' },
-              { value: 'days', label: 'Chosen days' },
-            ]}
-            value={often}
-            onChange={pickOften}
-          />
-          {entry.schedule?.kind === 'days' ? (
-            <div role="group" aria-label="Days you use it" className="flex flex-wrap gap-1.5">
-              {WEEKDAYS.map((d, i) => (
-                <Chip key={d} selected={(entry.schedule?.days ?? []).includes(i)} onToggle={() => toggleDay(i)} disabled={busy === 'schedule'}>
-                  {d}
-                </Chip>
-              ))}
-            </div>
-          ) : null}
-          {entry.schedule?.kind === 'alternate' ? (
-            <span className="flex flex-wrap items-center gap-2 text-[13px] text-ink-2">
-              {usedOn(entry.schedule) ? (night ? 'Tonight is on.' : 'Today is on.') : night ? 'It rests tonight ☾.' : 'It rests today ☾.'}
-              <Button variant="ghost" size="sm" onClick={() => setSchedule({ kind: 'alternate', anchor: usedOn(entry.schedule) ? addDays(localDay(), 1) : localDay() })}>
-                {usedOn(entry.schedule) ? (night ? 'Rest it tonight instead' : 'Rest it today instead') : night ? 'Use it tonight instead' : 'Use it today instead'}
-              </Button>
+          <OftenPicker key={entry.id} value={entry.schedule ?? null} onChange={(next) => next && setSchedule(next)} night={night} startedAt={entry.started_at} disabled={busy === 'schedule'} />
+          {!entry.schedule ? (
+            <span className="text-[13px] text-ink-2">Not said yet. Willow only flags products you use together.</span>
+          ) : entry.schedule.kind !== 'daily' ? (
+            <span className="text-[13px] text-ink-2">
+              {scheduleWords(entry.schedule, night)}. {usedOn(entry.schedule) ? (night ? 'Tonight is on.' : 'Today is on.') : night ? 'It rests tonight ☾.' : 'It rests today ☾.'} Resting days aren’t counted as missed.
             </span>
-          ) : entry.schedule?.kind === 'days' ? (
-            <span className="text-[13px] text-ink-2">{scheduleWords(entry.schedule, night)}. On other days it shows as resting and isn't counted as missed.</span>
           ) : null}
           <LastUsedLine entry={entry} />
           <PairNotes entry={entry} />
@@ -396,6 +361,18 @@ function Body({ target, onClose, onAdd, surface }: { target: ProductTarget; onCl
               <p className="mt-1.5 text-ink-2">{inci.join(', ')}</p>
             </details>
           ) : null}
+        </div>
+      ) : null}
+
+      {entry && onReview ? (
+        <div className="card flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+          <span className="flex min-w-0 flex-1 basis-[220px] flex-col gap-0.5">
+            <span className="text-[16px]">{entry.aims?.length ? `For ${aimWords(entry.aims)}` : 'What are you using it for?'}</span>
+            <span className="text-[13px] leading-[1.45] text-ink-2">{entry.aims?.length ? 'See your check-ins since you started, and say whether it worked.' : 'Say why, and Willow can review it against that.'}</span>
+          </span>
+          <Button variant="ink" onClick={() => onReview(entry)}>
+            {entry.aims?.length ? 'Review' : 'Choose'}
+          </Button>
         </div>
       ) : null}
 

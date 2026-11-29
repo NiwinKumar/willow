@@ -59,13 +59,14 @@ function shelfOf(entries: RoutineEntry[], sessions: Session[], check: RoutineChe
  * "Is it working?" (Routine tab): the shelf verdict. Three groups, each product with its reading in words and
  * the person's own feel answer; "No clear change" offers Stop and See a swap. Timing is an association.
  */
-export function ShelfVerdict({ entries, sessions, check, clock, checks, onOpen, onStop, onSwap }: {
+export function ShelfVerdict({ entries, sessions, check, clock, checks, onOpen, onReview, onStop, onSwap }: {
   entries: RoutineEntry[]
   sessions: Session[]
   check: RoutineCheck | undefined
   clock: EvidenceClock | null
   checks: ChecksMap
   onOpen: (e: RoutineEntry) => void
+  onReview: (e: RoutineEntry) => void
   onStop: (e: RoutineEntry) => void
   onSwap: (e: RoutineEntry) => void
 }) {
@@ -102,6 +103,9 @@ export function ShelfVerdict({ entries, sessions, check, clock, checks, onOpen, 
                     {r.e.product_id ? <ProductChecked check={checks[r.e.product_id]} /> : null}
                   </span>
                   {r.due ? <WindowBar start={r.e.started_at} due={r.due} firstLook={r.firstLook} /> : null}
+                  <button type="button" onClick={() => onReview(r.e)} className="hit44 min-h-9 shrink-0 rounded-pill px-3 text-[12.5px] shadow-[inset_0_0_0_1px_var(--line-strong)] transition-[background-color,scale] duration-200 ease-standard hover:bg-ink/5 active:scale-[.97]">
+                    Review<span className="sr-only"> {compactName(r.e)}</span>
+                  </button>
                   {g.id === 'noClear' ? (
                     <span className="flex shrink-0 gap-1.5">
                       <button type="button" onClick={() => onStop(r.e)} className="hit44 inline-flex min-h-9 items-center gap-1 rounded-pill px-3 text-[12.5px] shadow-[inset_0_0_0_1px_var(--line-strong)] transition-[background-color,scale] duration-200 ease-standard hover:bg-ink/5 active:scale-[.97]">

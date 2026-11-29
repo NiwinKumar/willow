@@ -6,7 +6,7 @@ import { Chip } from '../../components/ui/Chip'
 import { SegmentedControl } from '../../components/ui/SegmentedControl'
 import { AITag } from '../../components/willow/AITag'
 import { useOwner, useProductRequests } from '../../data/hooks'
-import type { Product } from '../../data/types'
+import type { Product, RoutineSchedule } from '../../data/types'
 import { ApiError, api, localDay, type ProductRequest } from '../../lib/api'
 import { CONCERN_LABEL, categoryLabel, hasFullFacts } from '../../lib/catalog'
 import { fmtPrice, plural } from '../../lib/format'
@@ -29,6 +29,10 @@ import { ShelfScan } from './ShelfScan'
 import { notAdvisedLine } from './names'
 import { StartSlowCard } from './StartSlowCard'
 import { TestSheet, TestThisButton, type TestTarget } from './TestSheet'
+import { AimPicker, LevelPicker } from './AimPicker'
+import { OftenPicker } from './OftenPicker'
+import { daysBetween } from './feel'
+import { START_RECALL_DAYS, UNMEASURED } from './review'
 
 /** What the confirm step saves: always a catalog product (found by search, or matched from a pack photo). */
 type Draft = { product: Product; source: 'catalog' | 'label_scan' }
@@ -77,6 +81,11 @@ function AddFlow({ preset, inRoutine, firstOwn, onClose, step, setStep }: { pres
   const [draft, setDraft] = useState<Draft | null>(preset.product ? { product: preset.product, source: 'catalog' } : null)
   const [when, setWhen] = useState<When>(preset.slot ?? (preset.product ? defaultWhen(preset.product.category) : 'am'))
   const [startedAt, setStartedAt] = useState(localDay)
+  // which days they use it: asked, never assumed (the routine check goes by it)
+  const [often, setOften] = useState<RoutineSchedule | null>(null)
+  // why they use it, and how a goal Willow can't measure feels at the start (both optional)
+  const [aims, setAims] = useState<string[]>([])
+  const [level, setLevel] = useState<number | null>(null)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [testing, setTesting] = useState<TestTarget | null>(null)
@@ -84,17 +93,23 @@ function AddFlow({ preset, inRoutine, firstOwn, onClose, step, setStep }: { pres
 
   const pick = (product: Product, source: Draft['source'] = 'catalog') => {
     setDraft({ product, source })
+    setOften(null)
+    setAims([])
+    setLevel(null)
     setWhen(preset.slot ?? defaultWhen(product.category))
     setSaveError(null)
     setStep('confirm')
   }
 
   const save = async () => {
-    if (!draft) return
+    if (!draft || !often) return
     setSaving(true)
     setSaveError(null)
     try {
-      const saved = await writes.add({ product_id: draft.product.product_id, slots: slotsOf(when), started_at: startedAt, source: draft.source })
+      const saved = await writes.add({ product_id: draft.product.product_id, slots: slotsOf(when), schedule: often, started_at: startedAt, source: draft.source, aims })
+      const unmeasured = aims.find((a) => UNMEASURED.includes(a))
+      // The product is in: a level that didn't save is asked again at its review.
+      if (saved && unmeasured && level && recent(startedAt)) await writes.review(saved, { levels: { [unmeasured]: level } }).catch(() => undefined)
       // The first product of the person's own (no routine yet, or only the sample): the routine garden.
       if (firstOwn) celebrate({ title: 'Your routine has begun', line: `${draft.product.name} is in. Tick it when you use it, and Willow lines it up with your check-ins.` })
       // A strong active: patch test, start slow and sunscreen before the sheet closes.
@@ -169,7 +184,7 @@ function AddFlow({ preset, inRoutine, firstOwn, onClose, step, setStep }: { pres
           </button>
         </div>
       ) : draft ? (
-        <Confirm draft={draft} when={when} setWhen={setWhen} startedAt={startedAt} setStartedAt={setStartedAt} saving={saving} saveError={saveError} onSave={() => void save()} />
+        <Confirm draft={draft} when={when} setWhen={setWhen} often={often} setOften={setOften} startedAt={startedAt} setStartedAt={setStartedAt} aims={aims} setAims={setAims} level={level} setLevel={setLevel} saving={saving} saveError={saveError} onSave={() => void save()} />
       ) : null}
       <TestSheet target={testing} onClose={() => setTesting(null)} />
     </div>
@@ -552,7 +567,10 @@ function RequestList({ requests, inRoutine, onPick }: { requests: ProductRequest
   )
 }
 
-function Confirm({ draft, when, setWhen, startedAt, setStartedAt, saving, saveError, onSave }: { draft: Draft; when: When; setWhen: (w: When) => void; startedAt: string; setStartedAt: (d: string) => void; saving: boolean; saveError: string | null; onSave: () => void }) {
+/** Whether the product began about now, so "how does it feel at the start" can still be answered. */
+const recent = (startedAt: string) => daysBetween(startedAt, localDay()) < START_RECALL_DAYS
+
+function Confirm({ draft, when, setWhen, often, setOften, startedAt, setStartedAt, aims, setAims, level, setLevel, saving, saveError, onSave }: { draft: Draft; when: When; setWhen: (w: When) => void; often: RoutineSchedule | null; setOften: (s: RoutineSchedule | null) => void; startedAt: string; setStartedAt: (d: string) => void; aims: string[]; setAims: (a: string[]) => void; level: number | null; setLevel: (l: number) => void; saving: boolean; saveError: string | null; onSave: () => void }) {
   const p = draft.product
   // the product's check for this person (carried on a preset product, else read; cached from the search list)
   const carried = (p as Product & { check?: ProductCheck | null }).check ?? undefined
@@ -560,8 +578,8 @@ function Confirm({ draft, when, setWhen, startedAt, setStartedAt, saving, saveEr
   const check = carried ?? checks.checks[p.product_id]
   const warning = notAdvisedLine(check)
 
-  // Order follows the job: which product (with its key actives), any warning, then the two answers this step
-  // asks for (when, since when) and Save. The full ingredient list is reference, so it folds away under Save.
+  // Order follows the job: which product (with its key actives), any warning, then the answers this step
+  // asks for (when, how often, since when) and Save. The full ingredient list is reference, so it folds away under Save.
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-3.5 rounded-[24px] bg-sunken p-3" style={{ animation: 'wRise .35s var(--ease-standard) both' }}>
@@ -611,12 +629,18 @@ function Confirm({ draft, when, setWhen, startedAt, setStartedAt, saving, saveEr
       </div>
       <p className="-mt-1 text-[13px] text-ink-2">The start date is what lines this product up with your readings.</p>
 
+      <OftenPicker value={often} onChange={setOften} night={when === 'pm'} startedAt={startedAt} />
+
+      <AimPicker suggested={p.concerns} value={aims} onChange={setAims} />
+      {aims.some((a) => UNMEASURED.includes(a)) && recent(startedAt) ? <LevelPicker label="How dry does your skin feel now?" value={level} onChange={setLevel} /> : null}
+
       {saveError ? (
         <p role="alert" className="rounded-[18px] bg-avoid-bg px-4 py-3 text-[14px] text-avoid" style={{ animation: 'wRise .3s var(--ease-standard) both' }}>
           {saveError}
         </p>
       ) : null}
-      <button type="button" onClick={onSave} disabled={saving} aria-busy={saving} className="min-h-[54px] rounded-[24px] bg-selected text-[16px] text-inverse transition-[scale,opacity] duration-200 ease-standard active:scale-[.985] disabled:opacity-70">
+      {often ? null : <span className="-mb-2 text-[13px] text-ink-2">Pick how often you use it to save. Willow only flags products you use together.</span>}
+      <button type="button" onClick={onSave} disabled={saving || !often} aria-busy={saving} className="min-h-[54px] rounded-[24px] bg-selected text-[16px] text-inverse transition-[scale,opacity] duration-200 ease-standard active:scale-[.985] disabled:opacity-70">
         {saving ? 'Saving…' : 'Save to routine'}
       </button>
 

@@ -6,11 +6,12 @@
 import type { RoutineEntry, RoutineSchedule } from '../../data/types'
 import { localDay } from '../../lib/api'
 import { parseDate } from '../../lib/format'
+import { usesOn, weekdayNum } from './clash.ts'
 
 export const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const
 
 /** 0 = Monday .. 6 = Sunday, as the api counts. */
-export const weekdayOf = (day: string) => (parseDate(day).getDay() + 6) % 7
+export const weekdayOf = weekdayNum
 const between = (a: string, b: string) => Math.round((parseDate(b).getTime() - parseDate(a).getTime()) / 86_400_000)
 
 export function addDays(day: string, n: number): string {
@@ -22,11 +23,7 @@ export function addDays(day: string, n: number): string {
 export const isEveryDay = (s: RoutineSchedule | null | undefined) => !s || s.kind === 'daily'
 
 /** Is `day` a use day for this schedule? (No schedule: every day.) */
-export function usedOn(s: RoutineSchedule | null | undefined, day: string = localDay()): boolean {
-  if (!s || s.kind === 'daily') return true
-  if (s.kind === 'alternate') return ((between(s.anchor.slice(0, 10), day) % 2) + 2) % 2 === 0
-  return (s.days ?? []).includes(weekdayOf(day))
-}
+export const usedOn = (s: RoutineSchedule | null | undefined, day: string = localDay()) => usesOn(s, day)
 
 /** Does this product rest today (its schedule skips the day)? */
 export const restsOn = (e: Pick<RoutineEntry, 'schedule'>, day: string = localDay()) => !usedOn(e.schedule, day)

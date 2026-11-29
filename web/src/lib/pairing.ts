@@ -1,4 +1,5 @@
-import type { RoutineCheck, RoutineEntry } from '../data/types'
+import type { RoutineCheck, RoutineEntry, RoutineLogDay } from '../data/types'
+import { timedConflicts } from '../features/routine/clash.ts'
 import type { ProductCheck } from './safety'
 
 /** A product's conflict with others in the same routine or answer (the routine check's rule table). */
@@ -25,13 +26,14 @@ export function withPairing(check: ProductCheck | undefined, pairing: Pairing | 
 /**
  * The checks by product id with every flagged pairing of the routine check added (moderate or high, between
  * products still in use: the conflicts its card lists, "info" notes left out), so a product the card warns about
- * never reads "✓ No flags" on its own row. Pure, for `npm test`.
+ * never reads "✓ No flags" on its own row. A timing warning counts only when the person's days or ticks put the
+ * products together (features/routine/clash.ts). Pure, for `npm test`.
  */
-export function withRoutinePairings(checks: Record<string, ProductCheck | undefined>, routineCheck: RoutineCheck | undefined, entries: RoutineEntry[], nameOf: (e: RoutineEntry) => string): Record<string, ProductCheck | undefined> {
+export function withRoutinePairings(checks: Record<string, ProductCheck | undefined>, routineCheck: RoutineCheck | undefined, entries: RoutineEntry[], nameOf: (e: RoutineEntry) => string, ticks: RoutineLogDay[] = [], today: string = new Date().toLocaleDateString('en-CA')): Record<string, ProductCheck | undefined> {
   const live = new Map(entries.filter((e) => !e.ended_at).map((e) => [e.id, e]))
   const out = { ...checks }
-  for (const c of routineCheck?.conflicts ?? []) {
-    if (c.severity === 'info') continue
+  for (const c of timedConflicts(routineCheck, entries, ticks, today)) {
+    if (c.severity === 'info' || c.state === 'ask') continue
     const involved = c.products.map((id) => live.get(id)).filter((e): e is RoutineEntry => Boolean(e))
     if (involved.length < 2) continue
     for (const e of involved) {

@@ -1,4 +1,4 @@
-import type { FeelAnswer, FeelTag, FeelVerdict, NoteTag, RoutineEntry } from '../../data/types'
+import type { FeelAnswer, FeelTag, FeelVerdict, NoteTag } from '../../data/types'
 import type { Outcome } from '../../lib/outcome'
 
 /**
@@ -44,13 +44,7 @@ export const NOTE_TAG_LABEL: Record<NoteTag, string> = {
 }
 export const NOTE_MAX = 140
 
-/** The nudge first asks about a product once it has been in use this long. */
-export const NUDGE_DAYS = 7
-/** It asks again once the last answer is this old. */
-export const REASK_DAYS = 14
-/** A stopped product is asked about once if it was used at least this long and stopped within REASK_DAYS. */
-export const STOPPED_MIN_DAYS = 7
-/** "Not now" hides the nudge this long. */
+/** "Not now" hides the routine's quick check this long. */
 export const SNOOZE_DAYS = 7
 
 export const PRIVACY_LINE = 'Only you see your answer. Brands only see totals from 10 or more people who share anonymous insights.'
@@ -93,30 +87,6 @@ export function feelVsReadings(verdict: FeelVerdict, kind: Outcome['kind']): str
   if (verdict === 'unsure')
     return kind === 'real' ? 'Your readings show a change even though it feels too soon to tell. Keep checking in to see if it holds.' : 'Your readings are within your normal range too. Most changes take several weeks to show.'
   return kind === 'real' ? 'Your readings show a change, and how it feels to use matters too. Wisp can suggest other ways to use it or alternatives.' : 'Your readings haven’t moved beyond your normal range either.'
-}
-
-export type FeelNudge = { entry: RoutineEntry; weeks: number; stopped: boolean }
-
-/**
- * Which product the routine nudge asks about, at most one: in use for NUDGE_DAYS or more with no answer
- * in the last REASK_DAYS, or stopped within the last REASK_DAYS after STOPPED_MIN_DAYS or more of use and
- * never answered. Oldest start first. `today` is the person's own day (YYYY-MM-DD).
- */
-export function feelNudge(entries: RoutineEntry[], today: string): FeelNudge | null {
-  const due = entries.filter((e) => {
-    if (!e.ended_at) return daysBetween(e.started_at, today) >= NUDGE_DAYS && (!e.feel || daysBetween(e.feel.at, today) >= REASK_DAYS)
-    const sinceStop = daysBetween(e.ended_at, today)
-    return !e.feel && sinceStop >= 0 && sinceStop <= REASK_DAYS && daysBetween(e.started_at, e.ended_at) >= STOPPED_MIN_DAYS
-  })
-  const entry = [...due].sort((a, b) => a.started_at.localeCompare(b.started_at))[0]
-  if (!entry) return null
-  return { entry, weeks: weekOf(entry.started_at, entry.ended_at ?? today), stopped: Boolean(entry.ended_at) }
-}
-
-/** "Quick check: how's Niacinamide 10% after 3 weeks?" (a stopped product: "how was it over 2 weeks?"). */
-export function nudgeQuestion(n: Pick<FeelNudge, 'weeks' | 'stopped'>, name: string): string {
-  const weeks = `${n.weeks} ${n.weeks === 1 ? 'week' : 'weeks'}`
-  return n.stopped ? `Quick check: how was ${name} over ${weeks}?` : `Quick check: how’s ${name} after ${weeks}?`
 }
 
 /** "Not now" holds while today is before the stored day (YYYY-MM-DD). */

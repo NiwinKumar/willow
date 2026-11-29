@@ -34,7 +34,10 @@ export function useProductRequests() {
 
 export function useRoutine() {
   const { key, demo } = useRoutineReader()
-  return useQuery(['routine', key], (t) => (demo ? api.demoRoutine() : api.routine(t)).then((r) => r.entries), { enabled: Boolean(key), public: demo })
+  // The demo journey's and the sample routine's products were set up by Willow: an empty schedule there is every day,
+  // not a question for the person (features/routine/clash.ts).
+  const filled = (e: RoutineEntry) => (!e.schedule && (demo || (e as RoutineEntry & { sample?: boolean }).sample) ? { ...e, schedule: { kind: 'daily' as const, anchor: e.started_at } } : e)
+  return useQuery(['routine', key], (t) => (demo ? api.demoRoutine() : api.routine(t)).then((r) => r.entries.map(filled)), { enabled: Boolean(key), public: demo })
 }
 
 /** Products in use today, for a slot. "Stop using" sets ended_at to today, so a product stopped today is gone. */

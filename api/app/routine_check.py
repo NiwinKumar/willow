@@ -99,30 +99,25 @@ def rule_findings(entries: list[Entry]) -> dict[str, Any]:
     active = [e for e in entries if not e.get("ended_at")]
     cls = {e["id"]: classes_of(e) for e in active}
     conflicts: list[dict[str, Any]] = []
-    apart = False  # a pair the rules would flag, kept apart by its schedules
+    # findings the rules would make that the schedules keep apart: the app checks these against
+    # the person's ticks (a plan to alternate is not the same as doing it)
+    kept_apart: list[dict[str, Any]] = []
 
     def pair_rule(x: set[str], y: set[str], issue: str, suggestion: str, severity: str) -> None:
-        nonlocal apart
         for a, b in combinations(active, 2):
             if not _shared_slot(a, b):
                 continue
-            if not _same_routine(a, b):
-                hit = (cls[a["id"]] & x and cls[b["id"]] & y) or (
-                    cls[b["id"]] & x and cls[a["id"]] & y
-                )
-                apart = apart or bool(hit)
-                continue
             for p, q in ((a, b), (b, a)):
                 if cls[p["id"]] & x and cls[q["id"]] & y:
-                    conflicts.append(
-                        {
-                            "products": [p["id"], q["id"]],
-                            "issue": issue,
-                            "severity": severity,
-                            "suggestion": suggestion,
-                            "source": "rule",
-                        }
-                    )
+                    found = {
+                        "products": [p["id"], q["id"]],
+                        "issue": issue,
+                        "severity": severity,
+                        "suggestion": suggestion,
+                        "source": "rule",
+                        "together": "slot",
+                    }
+                    (conflicts if _same_routine(a, b) else kept_apart).append(found)
                     break  # one finding per pair (not both orders); other pairs still count
 
     pair_rule(
@@ -157,15 +152,21 @@ def rule_findings(entries: list[Entry]) -> dict[str, Any]:
 
     exfoliants = [e for e in active if cls[e["id"]] & {"aha", "bha", "pha"}]
     if len(exfoliants) >= 2:
-        conflicts.append(
-            {
-                "products": [e["id"] for e in exfoliants],
-                "issue": "Several exfoliating products across your routine can over-exfoliate.",
-                "severity": "caution",
-                "suggestion": "Reduce how often you use them, or keep one.",
-                "source": "rule",
-            }
+        found = {
+            "products": [e["id"] for e in exfoliants],
+            "issue": "Several exfoliating products across your routine can over-exfoliate.",
+            "severity": "caution",
+            "suggestion": "Reduce how often you use them, or keep one.",
+            "source": "rule",
+            "together": "day",
+        }
+        # too much: two on the same day, or between them an acid every day (GEMINI_SPEC.md
+        # section 4, "2+ acid products daily")
+        plans = [e.get("schedule") for e in exfoliants]
+        too_much = any(schedule.share_a_day(a, b) for a, b in combinations(plans, 2)) or (
+            schedule.cover_every_day(plans)
         )
+        (conflicts if too_much else kept_apart).append(found)
 
     duplicates = []
     for c in ("retinoid", "aha", "bha", "bpo", "laa", "niacinamide"):
@@ -197,9 +198,15 @@ def rule_findings(entries: list[Entry]) -> dict[str, Any]:
         "laa" in cls[e["id"]] for e in active
     ):
         notes.append("Niacinamide and vitamin C are fine together; that pairing is not flagged.")
-    if apart:
+    if kept_apart:
         notes.append("Products set to alternate days are not flagged as used together.")
-    return {"conflicts": conflicts, "duplicates": duplicates, "gaps": gaps, "notes": notes}
+    return {
+        "conflicts": conflicts,
+        "duplicates": duplicates,
+        "gaps": gaps,
+        "notes": notes,
+        "kept_apart": kept_apart,
+    }
 
 
 # --- the person's own routine: checks beyond the shared table ---------------------------------
@@ -380,7 +387,8 @@ def _prompt_of(
 ) -> tuple[str, str, dict[str, Any]]:
     result = findings_for(entries, profile)
     listing = _listing(_active(entries))
-    return f"Routine:\n{listing}\n\nRule-based findings (final):\n{result}", listing, result
+    shown = {k: v for k, v in result.items() if k != "kept_apart"}
+    return f"Routine:\n{listing}\n\nRule-based findings (final):\n{shown}", listing, result
 
 
 def _key(prompt: str) -> str:
@@ -450,9 +458,10 @@ def run(
                 result["conflicts"],
             )
         ):
-            result["conflicts"].append(
-                {**add.model_dump(), "issue": issue, "suggestion": suggestion, "source": "model"}
-            )
+            found = {**add.model_dump(), "issue": issue, "suggestion": suggestion}
+            if len(add.products) >= 2:
+                found["together"] = "slot"
+            result["conflicts"].append({**found, "source": "model"})
     for raw in extra.notes:
         note = _readable(raw, names)
         if (

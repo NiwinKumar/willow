@@ -69,11 +69,12 @@ def _active(entries: list[Entry]) -> list[Entry]:
 
 
 def _schedule(change: Change, today: date) -> dict[str, Any] | None | str:
-    """The stored schedule for a choice: a dict, None (every day), or "keep"."""
+    """The stored schedule for a choice: a dict or "keep". Every day is stored as such, since
+    null also means the person has not said."""
     if change.schedule == "keep":
         return "keep"
     if change.schedule == "every_day":
-        return None
+        return {"kind": "daily", "anchor": today.isoformat()}
     if change.schedule == "alternate_from_tonight":
         return {"kind": "alternate", "anchor": today.isoformat()}
     if change.schedule == "alternate_from_tomorrow":
@@ -151,6 +152,9 @@ def validate(
             if slots != [s for s in ("am", "pm") if s in (entry.get("slots") or [])]:
                 patch["slots"] = slots
         sched = _schedule(change, today)
+        already_daily = (entry.get("schedule") or {}).get("kind", "daily") == "daily"
+        if change.schedule == "every_day" and already_daily:
+            sched = "keep"
         if sched != "keep" and sched != entry.get("schedule"):
             patch["schedule"] = sched
         new_slots = patch.get("slots", entry.get("slots") or [])

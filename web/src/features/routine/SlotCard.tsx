@@ -25,7 +25,7 @@ const THEME = {
  * and only what changes how you use it today (a schedule note, or a ◆ when your readings moved after you
  * started it). Everything else about a product lives in its sheet.
  */
-export function SlotCard({ slot, entries, ticked, lastUsed, sessions, clock = null, checks = {}, onOpen, onStop, onMore, onAdd }: { slot: 'am' | 'pm'; entries: RoutineEntry[]; ticked: (id: string) => boolean; /** "last used Tue" for products not used every day (lastUsed.ts). */ lastUsed?: (e: RoutineEntry) => string | null; sessions: Session[]; clock?: EvidenceClock | null; checks?: ChecksMap; onOpen: (e: RoutineEntry) => void; onStop: (e: RoutineEntry) => void; /** The row's ⋯: test it, log a reaction, details. */ onMore?: (e: RoutineEntry) => void; onAdd: () => void }) {
+export function SlotCard({ slot, entries, ticked, lastUsed, sessions, clock = null, checks = {}, states = {}, onCheck, onOpen, onStop, onMore, onAdd }: { slot: 'am' | 'pm'; entries: RoutineEntry[]; ticked: (id: string) => boolean; /** "last used Tue" for products not used every day (lastUsed.ts). */ lastUsed?: (e: RoutineEntry) => string | null; sessions: Session[]; clock?: EvidenceClock | null; checks?: ChecksMap; /** Routine warnings by entry: check this, or its days aren't said (clash.ts rowStates). */ states?: Record<string, 'check' | 'ask'>; onCheck?: (e: RoutineEntry) => void; onOpen: (e: RoutineEntry) => void; onStop: (e: RoutineEntry) => void; /** The row's ⋯: test it, log a reaction, details. */ onMore?: (e: RoutineEntry) => void; onAdd: () => void }) {
   const t = THEME[slot]
   const setUse = useSetRoutineUse()
   const today = localDay()
@@ -77,6 +77,9 @@ export function SlotCard({ slot, entries, ticked, lastUsed, sessions, clock = nu
         const due = verdictDue(e, clock)
         const dueDay = due ? localDay(due.due) : null
         const check = e.product_id ? checks[e.product_id] : undefined
+        const state = onCheck ? states[e.id] : undefined
+        // the warning button says what the chip would, and opens it in context; "no flags" never sits beside it
+        const chip = check && !(state === 'check' && check.status === 'check') && !(state && check.status === 'clear')
         return (
           <div key={e.id} className="flex items-center gap-2.5 rounded-[20px] py-1.5 pr-1.5 pl-1.5" style={{ background: t.card, animation: `wRise .4s var(--ease-standard) ${Math.min(i, 6) * 45}ms both` }}>
             <button
@@ -117,10 +120,26 @@ export function SlotCard({ slot, entries, ticked, lastUsed, sessions, clock = nu
                   </span>
                 ) : null}
               </span>
-              {check || dueDay ? (
+              {check || state || dueDay ? (
                 <span className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] leading-[1.3]">
                   {/* on the evening panel the chip's translucent colours sit on white, so they read the same as in the morning */}
-                  {check ? <span className={`inline-flex rounded-pill ${t.dark ? 'bg-white' : ''}`}><ProductChecked check={check} /></span> : null}
+                  {chip ? <span className={`inline-flex rounded-pill ${t.dark ? 'bg-white' : ''}`}><ProductChecked check={check} /></span> : null}
+                  {state ? (
+                    <span className={`inline-flex rounded-pill ${t.dark ? 'bg-white' : ''}`}>
+                      <button
+                        type="button"
+                        onClick={() => onCheck!(e)}
+                        aria-label={state === 'check' ? `Check this: ${name}` : `Add your days for ${name}`}
+                        className="hit44 inline-flex min-h-[24px] items-center gap-1.5 rounded-pill py-[3px] pr-2.5 pl-1 text-[12px] leading-none whitespace-nowrap transition-transform active:scale-[.96]"
+                        style={state === 'check' ? { color: 'var(--state-caution-fg)', background: 'var(--state-caution-bg)' } : { color: 'var(--text-secondary)', background: 'var(--bg-muted)' }}
+                      >
+                        <span aria-hidden className="grid size-[17px] place-items-center rounded-full bg-white/70 text-[10.5px] font-semibold">
+                          {state === 'check' ? '!' : '?'}
+                        </span>
+                        {state === 'check' ? 'Check this' : 'Add your days'}
+                      </button>
+                    </span>
+                  ) : null}
                   {dueDay ? (
                     <span className="opacity-75" title={`${aNum(due!.weeks) === 'an' ? 'An' : 'A'} ${due!.weeks}-week window for ${due!.active.toLowerCase()}, from the start date.`}>
                       {dueDay <= today ? 'Verdict window passed' : `Verdict due ${fmtDate(dueDay)}`}

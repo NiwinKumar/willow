@@ -79,6 +79,14 @@ def share_a_day(a: dict[str, Any] | None, b: dict[str, Any] | None) -> bool:
     )
 
 
+def cover_every_day(schedules: list[dict[str, Any] | None]) -> bool:
+    """Taken together, is there no day without one of them? (Checked over one full cycle.)"""
+    start = datetime.now(UTC).date()
+    return all(
+        any(applies_on(s, start + timedelta(days=i)) for s in schedules) for i in range(CYCLE_DAYS)
+    )
+
+
 WEEKDAY = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
 

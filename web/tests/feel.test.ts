@@ -1,28 +1,10 @@
-/** `npm test`: "How it feels": words matching the api, which product the routine nudge asks about, and the felt-vs-readings line. */
+/** `npm test`: "How it feels": words matching the api, the quick check's snooze, and the felt-vs-readings line. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import type { RoutineEntry } from '../src/data/types.ts'
-import { MAX_TAGS, TAGS, VERDICTS, feelNudge, notedPairs, feelVsReadings, nudgeQuestion, saidLine, snoozed, toggleTag, weekOf } from '../src/features/routine/feel.ts'
+import { MAX_TAGS, TAGS, VERDICTS, feelVsReadings, notedPairs, saidLine, snoozed, toggleTag, weekOf } from '../src/features/routine/feel.ts'
 
 const TODAY = '2026-10-17'
-const entry = (id: string, started_at: string, extra: Partial<RoutineEntry> = {}): RoutineEntry => ({
-  id,
-  product_id: null,
-  custom_name: id,
-  brand: '',
-  category: 'serum',
-  key_actives: [],
-  inci: [],
-  started_at,
-  ended_at: null,
-  slots: ['pm'],
-  concerns: [],
-  source: 'manual',
-  ...extra,
-})
-const said = (at: string) => ({ feel: { verdict: 'working' as const, tags: [], week: 2, at: `${at}T09:00:00+00:00` } })
-
 test('verdict and tag ids and words match api/app/feel.py, good tags first', () => {
   assert.deepEqual(
     VERDICTS.map((v) => [v.id, v.label]),
@@ -67,38 +49,6 @@ test('tags toggle and stop at four', () => {
 test('"You said" names the week, and the first week in words', () => {
   assert.equal(saidLine({ verdict: 'unsure', week: 0 }), 'You said “Too soon to tell” in your first week.')
   assert.equal(saidLine({ verdict: 'working', week: 3 }), 'You said “It\'s working for me” in week 3.')
-})
-
-test('nudge: in use 7 days or more, no answer in the last 14 days', () => {
-  assert.equal(feelNudge([entry('a', '2026-10-11')], TODAY), null, '6 days is too early')
-  assert.equal(feelNudge([entry('a', '2026-10-10')], TODAY)?.entry.id, 'a', '7 days')
-  assert.equal(feelNudge([entry('a', '2026-10-10')], TODAY)?.weeks, 1)
-  assert.equal(feelNudge([entry('a', '2026-10-03')], TODAY)?.entry.id, 'a')
-  assert.equal(feelNudge([entry('a', '2026-09-01', said('2026-10-04'))], TODAY), null, 'answered 13 days ago')
-  assert.equal(feelNudge([entry('a', '2026-09-01', said('2026-10-03'))], TODAY)?.entry.id, 'a', 'answered 14 days ago')
-  const n = feelNudge([entry('a', '2026-09-26')], TODAY)!
-  assert.deepEqual([n.weeks, n.stopped], [3, false])
-  assert.equal(feelNudge([entry('a', '2026-11-01')], TODAY), null, 'a future start')
-})
-
-test('nudge: stopped in the last 14 days after 7 or more days of use, never answered', () => {
-  assert.equal(feelNudge([entry('s', '2026-09-20', { ended_at: '2026-10-10' })], TODAY)?.entry.id, 's')
-  const n = feelNudge([entry('s', '2026-09-20', { ended_at: '2026-10-10' })], TODAY)!
-  assert.deepEqual([n.weeks, n.stopped], [2, true], 'weeks of use, up to the stop')
-  assert.equal(feelNudge([entry('s', '2026-09-20', { ended_at: '2026-10-02' })], TODAY), null, 'stopped 15 days ago')
-  assert.equal(feelNudge([entry('s', '2026-10-05', { ended_at: '2026-10-11' })], TODAY), null, 'only 6 days of use')
-  assert.equal(feelNudge([entry('s', '2026-09-20', { ended_at: '2026-10-10', ...said('2026-10-01') })], TODAY), null, 'already answered once')
-})
-
-test('nudge: at most one product, oldest start first', () => {
-  const list = [entry('new', '2026-09-30'), entry('old', '2026-08-01'), entry('mid', '2026-09-01', { ended_at: '2026-10-12' })]
-  assert.equal(feelNudge(list, TODAY)?.entry.id, 'old')
-  assert.equal(feelNudge([], TODAY), null)
-})
-
-test('nudge question', () => {
-  assert.equal(nudgeQuestion({ weeks: 3, stopped: false }, 'Night serum'), 'Quick check: how’s Night serum after 3 weeks?')
-  assert.equal(nudgeQuestion({ weeks: 1, stopped: true }, 'Toner'), 'Quick check: how was Toner over 1 week?')
 })
 
 test('"Not now" holds until the stored day', () => {

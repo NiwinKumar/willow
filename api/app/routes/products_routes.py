@@ -21,6 +21,7 @@ from app import (
     gemini,
     label_scan,
     limits,
+    product_review,
     regulatory,
     routine_check,
     routine_log,
@@ -171,6 +172,8 @@ class RoutineEntryIn(BaseModel):
     inci: list[str] = Field(default_factory=list, max_length=120)
     key_actives: list[KeyActive] = Field(default_factory=list, max_length=20)
     concerns: list[Concern] = Field(default_factory=list)
+    # what the person uses it for (app/product_review.py); [] until they say
+    aims: list[Concern] = Field(default_factory=list, max_length=product_review.MAX_AIMS)
     slots: list[Literal["am", "pm"]] = Field(default_factory=list)
     applied_sites: list[str] = Field(default_factory=list)
     started_at: date | None = None
@@ -193,6 +196,7 @@ class RoutineEntryPatch(BaseModel):
     slots: list[Literal["am", "pm"]] | None = None
     # null: back to every day
     schedule: Schedule | None = None
+    aims: list[Concern] | None = Field(default=None, max_length=product_review.MAX_AIMS)
 
 
 def _entry_view(entry_id: str, doc: dict[str, Any]) -> dict[str, Any]:
@@ -200,6 +204,9 @@ def _entry_view(entry_id: str, doc: dict[str, Any]) -> dict[str, Any]:
     view.setdefault("schedule", None)
     view.setdefault("feel", None)
     view.setdefault("feel_history", [])
+    view["aims"] = view.get("aims") or []
+    view.setdefault("aim_answers", [])
+    view.setdefault("review", None)
     view.setdefault("finish", None)
     view.setdefault("updated_at", view.get("created_at"))
     # a guest's starter routine (app/demo.py): the app offers "Replace with my own"
@@ -340,6 +347,7 @@ def add_routine_entry(
 ) -> tuple[str, dict[str, Any]]:
     """`sample`: an entry Willow added for a guest, not one the person chose."""
     doc = body.model_dump(mode="json")
+    doc["aims"] = list(dict.fromkeys(doc["aims"]))
     if body.product_id:
         product = catalog.by_id(body.product_id)
         if product is None:
@@ -391,7 +399,10 @@ def routine_patch(
     doc = store.routine_get(user.uid, entry_id)
     if doc is None:
         raise HTTPException(404, {"code": "not_found", "message": "routine entry not found"})
-    doc.update(body.model_dump(mode="json", exclude_unset=True))
+    changed = body.model_dump(mode="json", exclude_unset=True)
+    if "aims" in changed:
+        changed["aims"] = list(dict.fromkeys(changed["aims"] or []))
+    doc.update(changed)
     doc["updated_at"] = datetime.now(UTC)
     store.routine_set(user.uid, entry_id, doc)
     return _entry_view(entry_id, doc)
@@ -416,6 +427,41 @@ def routine_feel(
     if doc is None:
         raise HTTPException(404, {"code": "not_found", "message": "routine entry not found"})
     feel.record(doc, body.verdict, list(body.tags))
+    doc["updated_at"] = datetime.now(UTC)
+    store.routine_set(user.uid, entry_id, doc)
+    return _entry_view(entry_id, doc)
+
+
+class ReviewIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    # only for the entry's goals that no reading covers: 3 a lot, 1 not at all
+    levels: dict[Concern, Literal[1, 2, 3]] = Field(default_factory=dict)
+    verdict: feel.Verdict | None = None
+    decision: product_review.Decision | None = None
+
+
+@router.put("/routine/{entry_id}/review")
+def routine_review(
+    entry_id: str,
+    body: ReviewIn,
+    user: AuthUser = Depends(current_user),
+    store: Store = Depends(get_store),
+) -> dict[str, Any]:
+    """The person's answer about a product and the reason they use it. Self-reported: never part
+    of a measurement (app/product_review.py)."""
+    _check_entry_id(entry_id)
+    doc = store.routine_get(user.uid, entry_id)
+    if doc is None:
+        raise HTTPException(404, {"code": "not_found", "message": "routine entry not found"})
+    if not (body.levels or body.verdict or body.decision):
+        raise HTTPException(422, {"code": "bad_request", "message": "nothing to save"})
+    asked = set(doc.get("aims") or []) & set(product_review.UNMEASURED)
+    if set(body.levels) - asked:
+        raise HTTPException(
+            422,
+            {"code": "bad_request", "message": "levels are for this product's dryness goal only"},
+        )
+    product_review.record(doc, dict(body.levels), body.verdict, body.decision)
     doc["updated_at"] = datetime.now(UTC)
     store.routine_set(user.uid, entry_id, doc)
     return _entry_view(entry_id, doc)
