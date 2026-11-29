@@ -10,6 +10,7 @@ import { changeWay, confidenceOf, verdictKind, wordsFor } from '../../lib/verdic
 import { METRIC_LOOK } from './metricLook'
 import { bandOf, bandText, deltaText, lightOf, metricOf, sessionState, valueText } from './model'
 import { StoryCard } from './StoryCard'
+import { WhyChanged } from './WhyChanged'
 import { metricSeries } from './series'
 
 /**
@@ -81,6 +82,7 @@ export function MetricSheet({ metric, session, baseline, baselineLabel = 'Baseli
         </div>
         {/* What changed first, in words; the numbers below are the detail behind it. */}
         <StoryCard session={session} metricId={m.id} />
+        {session.is_baseline ? null : <WhyChanged sessionId={session.id} metricId={m.id} />}
         <p className="m-0 max-w-[760px] text-[17px] leading-[1.55] text-ink-2">{look.explain}</p>
         <div className="grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-2.5">
           {stats.map(([k, v, dark]) => (
