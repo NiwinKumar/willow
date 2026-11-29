@@ -570,11 +570,11 @@ def test_the_template_names_readings_that_held_once_not_one_line_each():
     exp = explain.template(result, first_reading=False)
     summaries = [i["summary"] for i in exp["items"]]
     assert len(summaries) == 2 and summaries[0].startswith("Blemishes: fewer blemishes")
-    assert summaries[1] == (
-        "About the same as at your start: skin tone, dark spots, tone evenness, redness, "
-        "under-eye, shine, glow and lines."
-    )
+    assert summaries[1] == "Redness, dark spots and 6 more held within your normal range."
     assert not explain.repeated_openings(summaries)
+    # three are all named
+    three = [m for m in result["metrics"] if m["id"] in ("shine", "glow", "lines")]
+    assert explain.held_sentence(three) == "Shine, glow and lines held within your normal range."
 
 
 def test_an_explanation_never_says_safe():
@@ -583,3 +583,68 @@ def test_an_explanation_never_says_safe():
     assert SAFE.search("Starting levels for redness have been safely set.")
     assert SAFE.search("This is safe for your skin.")
     assert not SAFE.search("Your safety profile is complete.")
+
+
+def test_eight_look_alike_sentences_are_rejected_and_one_grouped_sentence_passes():
+    result = _first_reading(NINE)
+    for m in result["metrics"]:
+        m.update(verdict="within_noise", delta=0.2, mdc95=1.0)
+    data = explain.gemini_input(result, {"is_baseline": False, "routine": []})
+    ids = [m["id"] for m in data["metrics"]]
+    labels = [m["label"] for m in data["metrics"]]
+    form_letter = explain._Explanation(
+        headline="No clear change since your baseline yet.",
+        items=[
+            explain._Item(metric_id=i, summary=f"{label}: about the same as at your start.")
+            for i, label in zip(ids, labels, strict=True)
+        ],
+        disclaimer="x",
+    )
+    assert any("say the same thing" in i for i in explain.problems(form_letter, data))
+    # two alike are fine (a pair of readings that held, said separately)
+    assert not explain.near_duplicates(
+        ["Redness: about the same as at your start.", "Shine: about the same as at your start."],
+        ["Redness", "Shine"],
+    )
+    grouped = explain._Explanation(
+        headline="No clear change since your baseline yet.",
+        # Gemini names them all (a count would be a number not in its input)
+        items=[
+            explain._Item(
+                metric_id="tone_ita",
+                summary=(
+                    "Skin tone, dark spots, tone evenness, redness, blemishes, under-eye, shine, "
+                    "glow and lines held within your normal range."
+                ),
+            )
+        ],  # fmt: skip
+        disclaimer="x",
+    )
+    assert not explain.problems(grouped, data)
+
+
+def test_different_real_changes_are_not_near_duplicates():
+    said = [
+        "Blemishes: 7 fewer blemishes than at your start.",
+        "Pores: your pores look less visible than at your start.",
+        "Redness: your skin looks calmer than at your start.",
+    ]
+    assert not explain.near_duplicates(said, ["Blemishes", "Pores", "Redness"])
+    tmpl = [
+        "Blemishes: fewer blemishes than at your start (by 7).",
+        "Pores: less visible pores than at your start (by 2).",
+        "Redness: calmer skin than at your start (by 2).",
+    ]
+    assert not explain.near_duplicates(tmpl, ["Blemishes", "Pores", "Redness"])
+
+
+def test_the_template_says_alike_readings_once():
+    result = _first_reading(NINE)
+    for m in result["metrics"]:
+        m.update(verdict="within_noise", delta=0.2, mdc95=1.0)
+    for m in result["metrics"][-3:]:  # shine, glow, lines: not compared this time
+        m.update(verdict="no_baseline", delta=None)
+    summaries = [i["summary"] for i in explain.template(result, first_reading=False)["items"]]
+    assert summaries[-1] == "Shine, glow and lines: not compared with your baseline this time."
+    names = [explain.label_of(m) for m in result["metrics"]]
+    assert not explain.near_duplicates(summaries, names)

@@ -184,6 +184,7 @@ function Dashboard({ c, back, productTo, againTo, eligibility, at, confirm, setC
               ) : null}
               <StatusBadge status={c.status} />
               {c.sample ? <SampleBadge /> : null}
+              {c.run_by ? <span className="text-ink-2">Run by {c.run_by} · read-only</span> : null}
               <span aria-hidden className="text-ink-3">
                 ·
               </span>
@@ -204,7 +205,7 @@ function Dashboard({ c, back, productTo, againTo, eligibility, at, confirm, setC
           actions={
             <>
               <Button to={productTo}>Product evidence</Button>
-              {c.status === 'active' ? (
+              {c.run_by ? null : c.status === 'active' ? (
                 <Button onClick={() => void actions.setStatus('paused')} disabled={actions.busy !== null}>
                   <Pause size={14} strokeWidth={1.8} aria-hidden />
                   {actions.busy === 'status' ? 'Pausing…' : 'Pause'}
@@ -215,16 +216,18 @@ function Dashboard({ c, back, productTo, againTo, eligibility, at, confirm, setC
                   {actions.busy === 'status' ? 'Resuming…' : 'Resume'}
                 </Button>
               ) : null}
-              {c.status !== 'ended' ? (
+              {c.status !== 'ended' && !c.run_by ? (
                 <Button onClick={() => setConfirm('end')} disabled={actions.busy !== null}>
                   <Square size={13} strokeWidth={1.8} aria-hidden />
                   End…
                 </Button>
               ) : null}
-              <Button kind="ghost" onClick={() => setConfirm('delete')} disabled={actions.busy !== null}>
-                <Trash2 size={14} strokeWidth={1.8} aria-hidden />
-                Delete…
-              </Button>
+              {c.run_by ? null : (
+                <Button kind="ghost" onClick={() => setConfirm('delete')} disabled={actions.busy !== null}>
+                  <Trash2 size={14} strokeWidth={1.8} aria-hidden />
+                  Delete…
+                </Button>
+              )}
             </>
           }
         />

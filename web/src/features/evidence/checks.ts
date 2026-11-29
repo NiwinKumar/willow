@@ -18,7 +18,7 @@ export const ARMOR = {
   title: 'Questions screened by Model Armor',
   path: 'api/app/armor.py',
   on: 'On. Each question to Wisp is screened for prompt injection and malicious links before Gemini sees it.',
-  watching: 'On, watching: each question is screened and logged; nothing is blocked.',
+  watching: 'On, watching: each question is screened and logged; nothing is blocked. Wisp’s own code refusals and validators already block these; Model Armor watches in log-only mode so we can measure its false positives before letting it block.',
   off: 'Ready, off until configured. When on, each question to Wisp is screened for prompt injection and malicious links before Gemini sees it.',
 }
 

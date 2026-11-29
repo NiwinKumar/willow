@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
-from app import advisor, demo, limits, routine_check, translate
+from app import advisor, demo, limits, routine_check, translate, trial
 from app.auth import AuthUser, current_user
 from app.routes.products_routes import (
     ChatRequest,
@@ -184,6 +184,12 @@ def journey(store: Store = Depends(get_store)) -> dict[str, Any]:
     """The seeded, read-only demo account: real analyses of the team's consented captures."""
     uid = get_settings().demo_user_id
     return {"sessions": demo._cached(f"journey:{uid}", 300, lambda: list_views(store, uid))}
+
+
+@router.get("/trial-example")
+def trial_example() -> dict[str, Any]:
+    """The split-face trial worked example (simulated, labelled); public for demo mode."""
+    return trial.example()
 
 
 @router.get("/routine")

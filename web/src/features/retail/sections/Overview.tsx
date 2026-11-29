@@ -14,6 +14,7 @@ import { campaignFor, pipelineSteps, ProofPipeline, useCampaigns } from '../pipe
 import { ProductImage } from '../../routine/productUi'
 import { useProductDetail, useProducts } from '../productData'
 import { spotlightOf } from '../productModel'
+import { headlineReady, HEADLINE_MIN_N, rankKey } from '../ranking'
 import { purposeOf, RANGES, sectionPath, useRetailState } from '../state'
 import type { Brief, BriefCard, Insights, ProductRow } from '../types'
 import { Badge, Bone, Button, cohortKind, CurveChart, EmptyState, ErrorState, int, MIN_GROUP, PageHeader, Panel, pct, pts, SkeletonKpis, SkeletonPanel, TierDot, ToolButton } from '../ui'
@@ -407,9 +408,11 @@ function extraPer100(lift: number | null): string {
 
 function TopProducts({ rows, brand, className }: { rows: ProductRow[]; brand: string | null; className?: string }) {
   const { carry } = useRetailState()
+  // a headline list: HEADLINE_MIN_N people or more, ranked with rates shrunk toward the category mean (ranking.ts)
+  const key = rankKey(rows)
   const top = rows
-    .filter((r) => r.lift !== null)
-    .sort((a, b) => (b.lift ?? 0) - (a.lift ?? 0))
+    .filter((r) => r.lift !== null && headlineReady(r))
+    .sort((a, b) => key(b) - key(a))
     .slice(0, 6)
   return (
     <Panel
@@ -417,7 +420,7 @@ function TopProducts({ rows, brand, className }: { rows: ProductRow[]; brand: st
       id="top-h"
       className={className}
       flush
-      description="Ranked by extra people with a visible change per 100 users, against people with the same goals who don’t use it."
+      description={`Ranked by extra people with a visible change per 100 users, against people with the same goals who don’t use it; products measured in ${HEADLINE_MIN_N}+ people, small groups weighed toward their category.`}
       actions={
         <Link to={`${sectionPath('products')}${carry}`} className="inline-flex items-center gap-1 text-proof-small text-ink-2 no-underline hover:text-ink">
           View all <ArrowRight size={14} strokeWidth={1.6} aria-hidden />
@@ -449,7 +452,7 @@ function TopProducts({ rows, brand, className }: { rows: ProductRow[]; brand: st
         </ol>
       ) : (
         <div className="border-t border-line">
-          <EmptyState compact title="No measured products yet" body={`Products appear once ${MIN_GROUP} or more people used them for 8 weeks.`} />
+          <EmptyState compact title="No product measured widely enough yet" body={`Products appear here once ${HEADLINE_MIN_N} or more people used them for 8 weeks.`} />
         </div>
       )}
     </Panel>

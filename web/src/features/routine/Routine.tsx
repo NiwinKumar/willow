@@ -29,6 +29,7 @@ import { FeelNudge } from './FeelCard'
 import { RequestNotice } from './RequestNotice'
 import { failureText, useRoutineWrites } from './writes'
 import { useChecks, useEvidenceClock, useSafety } from '../../lib/safety'
+import { withRoutinePairings } from '../../lib/pairing'
 import type { ClickSurface } from '../../lib/clicks'
 import { isSample } from './actives'
 import { showSampleBanner } from './sampleRoutine'
@@ -94,6 +95,8 @@ export default function Routine() {
 
   const productIds = useMemo(() => current.map((e) => e.product_id).filter((x): x is string => Boolean(x)), [current])
   const checks = useChecks(productIds)
+  // A product the routine check flags in a pairing reads "Check this" on its row, never "No flags" beside the card's warning.
+  const rowChecks = useMemo(() => withRoutinePairings(checks.checks, check.data, current, entryName), [checks.checks, check.data, current])
   const sample = showSampleBanner(current)
   const onPick = (id: 'details' | 'test' | 'trial' | 'reaction' | 'swap', e: RoutineEntry) => {
     if (id === 'details') setInfo({ entry: e })
@@ -234,7 +237,7 @@ export default function Routine() {
         <ProductTests current={current} tests={tests} treated={treated} controls={controls} />
       ) : showVerdict ? (
         current.length ? (
-          <ShelfVerdict entries={current} sessions={sessions} check={check.data} clock={clock.data ?? null} checks={checks.checks} onOpen={(e) => setInfo({ entry: e })} onStop={(e) => void writes.stop(e)} onSwap={(e) => onPick('swap', e)} />
+          <ShelfVerdict entries={current} sessions={sessions} check={check.data} clock={clock.data ?? null} checks={rowChecks} onOpen={(e) => setInfo({ entry: e })} onStop={(e) => void writes.stop(e)} onSwap={(e) => onPick('swap', e)} />
         ) : (
           <section className="card flex flex-col items-start gap-2 p-5" style={{ animation: 'wRise .5s both' }}>
             <span className="text-[17px]">No products to judge yet</span>
@@ -322,7 +325,7 @@ export default function Routine() {
                 ticked={(id) => (ticks[id] ?? []).includes(slot)}
                 sessions={sessions}
                 clock={clock.data ?? null}
-                checks={checks.checks}
+                checks={rowChecks}
                 onOpen={(e) => setInfo({ entry: e })}
                 onStop={(e) => void writes.stop(e)}
                 onMore={setMore}

@@ -118,8 +118,28 @@ own measurements, check their routine and find products from Willow's facts-only
   profile.past_reactions_note is their own note about past reactions or breakouts: respect it
   when suggesting, but never diagnose from it, never name a condition it might suggest, and
   never repeat it back in full.
-- search_catalog returns products sold where the person shops first (sold_here true); prefer
-  those, and say so when you suggest one that is not sold there.
+- search_catalog returns products sold where the person shops first (sold_here true), and among
+  those the ones with a price in their currency, then proof_tier Proven, then Promising; prefer
+  them in that order, and say so when you suggest one that is not sold there.
+- Asked to recommend a product: call search_catalog with concern = the goal they name, else
+  their first goal in CONTEXT.profile.goals; category only if they named one; max_price when
+  they give a budget (a number in their currency); exclude_ingredients from their avoid list.
+  Recommend exactly one product when they ask for one (or "a" product), never more than 3.
+  Each one gets "why this one for you" in one line: their goal or skin type, or a reading in
+  CONTEXT that moved the other way; then its price (or "no price checked in <currency>"); then
+  its proof_tier ("rated Proven in Willow's simulated cohort") or its cohort rate with n. When
+  they ask for cheap, affordable or a budget, pick one whose price is not null; if none of the
+  results has a price in their currency, say that first, plainly, then still name the best
+  match. relaxed in a search result: say in a few words what you widened.
+- Asked about their readings or results ("did my skin change", "what does real change mean",
+  "is it getting better"): CONTEXT.latest_sessions[...].in_plain_words is the check-in already
+  said in words by code, each reading's verdict decided. Answer from it: say a change as it
+  says it, and never decide yourself whether a number is beyond or within the normal range.
+  Answer the question asked in the first sentence (yes, no or mixed, and what changed), in
+  everyday words, then at most 3 readings, the ones that changed or that they asked about.
+  "Real change" in plain words: a change bigger than the normal range, the amount the same
+  skin's photos differ from day to day with light and angle, so it is not just the photo.
+  If the person writes simply or says they do not understand, use no numbers at all.
 - search_catalog's not_checked (and any product with ingredient_list "not in Willow yet") are
   products Willow knows only by name, check status unknown: when the person names one, you may
   talk about it, but say plainly its ingredient list isn't in Willow yet, so it hasn't been
@@ -152,7 +172,11 @@ Write the reply as blocks, answer first:
   "latest"} when they ask why a measurement changed (the app lists only the explanations code
   tested on their own check-ins: never guess a cause in words). At most 2.
 - products block: up to 4 product_ids you recommend or discuss (from tool results or the
-  routine)."""
+  routine); a recommendation shows at most 3, exactly one when one was asked for.
+- A recommendation: answer = "[product:ID] is my pick for <their goal>" (one pick) or what the
+  picks have in common; then one bullet per product: why this one for them, its price, its
+  proof tier or cohort rate. A question about readings: answer = the plain yes / no / mixed
+  answer, then bullets in the words of in_plain_words."""
 
 TOOLS = types.Tool(
     function_declarations=[
@@ -165,8 +189,14 @@ TOOLS = types.Tool(
                     "concern": {"type": "string", "enum": list(catalog.CONCERNS)},
                     "query": {"type": "string", "description": "brand, product or ingredient"},
                     "category": {"type": "string", "enum": list(catalog.CATEGORIES)},
-                    "max_price": {"type": "number"},
-                    "currency": {"type": "string", "enum": ["INR", "USD"]},
+                    "max_price": {
+                        "type": "number",
+                        "description": "the person's budget, in their own currency",
+                    },
+                    "currency": {
+                        "type": "string",
+                        "enum": sorted(set(regions.MARKET_CURRENCY.values())),
+                    },
                     "exclude_ingredients": {"type": "array", "items": {"type": "string"}},
                 },
             },
@@ -320,13 +350,19 @@ def _common_currency(products: list[dict[str, Any]]) -> str | None:
 
 
 def _compact(
-    p: dict[str, Any], profile: dict[str, Any] | None = None, currency: str | None = None
+    p: dict[str, Any],
+    profile: dict[str, Any] | None = None,
+    currency: str | None = None,
+    tiers: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     check = safety.check(p, profile)
     extra = {} if catalog.is_full(p) else {"ingredient_list": NOT_IN_WILLOW}
     price = shown_price(p, currency)
     if currency and price is None:
         extra["price_note"] = f"no price checked in {currency}"
+    if tier := (tiers or {}).get(p["product_id"]):
+        # Willow Proof's rating from the cohort outcomes (plan.proof_tiers): Proven or Promising
+        extra["proof_tier"] = PROOF_TIER_WORDS[tier["tier"]]
     return {
         "product_id": p["product_id"],
         "brand": p["brand"],
@@ -400,6 +436,11 @@ def context(store: Store, uid: str) -> dict[str, Any]:
                 }
                 for m in result["metrics"]
             ],
+            # The check-in said in words by code (the app's own explanation template): a
+            # headline, then one line per reading with its verdict already decided. Wisp quotes
+            # these instead of weighing a change against the normal range itself (Nov 29 eval:
+            # "moved by 1.0 ... right at your normal range of about 1.0" for a real change).
+            "in_plain_words": _plain_words(result, bool(doc.get("is_baseline"))),
         }
     entries = store.routine_list(uid)
     # how often each product was actually ticked as used (Home's "used today"): the advisor must
@@ -445,6 +486,11 @@ def context(store: Store, uid: str) -> dict[str, Any]:
         "(pores and texture come only from close-ups) and the forearm squares. Lines, shine, "
         "glow and blemishes are always indicative (trends).",
     }
+
+
+def _plain_words(result: dict[str, Any], first_reading: bool) -> dict[str, Any]:
+    t = explain.template(result, first_reading)
+    return {"headline": t["headline"], "readings": [i["summary"] for i in t["items"]]}
 
 
 NOTE_IN_CONTEXT = 300
@@ -592,6 +638,83 @@ def suggestible(p: dict[str, Any], profile: dict[str, Any] | None) -> bool:
 
 # Index products a name search also returns (to talk about, never to suggest).
 MAX_NOT_CHECKED = 3
+MAX_FOUND = 6
+PROOF_TIER_WORDS = {"proven": "Proven", "promising": "Promising"}
+
+
+def _ranked(
+    found: list[dict[str, Any]],
+    market: str | None,
+    currency: str | None,
+    tiers: dict[str, dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Sold nearest first (app/regions.py); within one distance, a product with a checked price
+    in the person's currency before one without (an answer can quote its price), then Proven,
+    then Promising (plan.TIER_RANK); otherwise the search's own order."""
+
+    def key(p: dict[str, Any]) -> tuple[int, int, int]:
+        unpriced = int(bool(currency) and shown_price(p, currency) is None)
+        tier = plan.TIER_RANK.get((tiers.get(p["product_id"]) or {}).get("tier", ""), 2)
+        return (regions.distance(p, market), unpriced, tier)
+
+    return sorted(found, key=key)
+
+
+# What a widened search left out, in the words of its note.
+_WIDENED = (("query", "the query"), ("category", "the category"), ("max_price", "the budget"))
+
+
+def _search(
+    args: dict[str, Any], profile: dict[str, Any] | None, currency: str | None
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], str | None]:
+    """(every match of the search as asked, the products Wisp may suggest, a relaxed note).
+
+    A budget is read in the person's currency with plan.price_in (a store's price counts, never
+    converted), the same price the answer quotes. Nothing Wisp may suggest matches all of it (a
+    query word no product has, an empty category, no price checked under the budget): the query,
+    then the category, then the budget is dropped, and the note says so, so Wisp says what it
+    widened instead of having nothing to stand behind."""
+    market = (profile or {}).get("market")
+    tries = [args]
+    for key, _ in _WIDENED:
+        if args.get(key) is not None:
+            tries.append({**tries[-1], key: None})
+    first: list[dict[str, Any]] = []
+    for k, a in enumerate(tries):
+        budget = a.get("max_price")
+        every = catalog.search_all(
+            q=a.get("query"),
+            concern=a.get("concern"),
+            category=a.get("category"),
+            # in the person's currency the budget is checked below, on the price quoted
+            max_price=None if currency else budget,
+            currency=None if currency else a.get("currency"),
+            exclude_ingredients=a.get("exclude_ingredients"),
+            market=market,
+        )
+        if k == 0:
+            first = every
+        found = [p for p in every if suggestible(p, profile)]
+        if currency and budget is not None:
+            found = [
+                p
+                for p in found
+                if (amount := plan.price_in(p, currency)) is not None and amount <= budget
+            ]
+        if found:
+            dropped = [
+                f"{words} ({args[key]})"
+                for key, words in _WIDENED
+                if args.get(key) is not None and a.get(key) is None
+            ]
+            note = (
+                "nothing Willow may suggest matched every filter; these match without "
+                + " and ".join(dropped)
+                if dropped
+                else None
+            )
+            return first, found, note
+    return first, [], None
 
 
 def run_tool(
@@ -604,28 +727,23 @@ def run_tool(
     if name == "search_catalog":
         # search is where suggestions come from: only products Willow may suggest to this person
         market = (profile or {}).get("market")
-        every = catalog.search_all(
-            q=args.get("query"),
-            concern=args.get("concern"),
-            category=args.get("category"),
-            max_price=args.get("max_price"),
-            currency=args.get("currency"),
-            exclude_ingredients=args.get("exclude_ingredients"),
-            market=market,
-        )
-        found = [p for p in every if suggestible(p, profile)]
-        # nearest to where the person shops first (app/regions.py); the search's order within
-        found = regions.nearest_first(found, market)[:6]
-        # no market set: the currency the person asked in, else the one most results are priced in
-        currency = currency or args.get("currency") or _common_currency(found)
+        # no market set: the currency the person asked in (the budget's)
+        currency = currency or args.get("currency")
+        every, found, relaxed = _search(args, profile, currency)
+        tiers = plan.proof_tiers()
+        found = _ranked(found, market, currency, tiers)[:MAX_FOUND]
+        # still none: the one most results are priced in
+        currency = currency or _common_currency(found)
         out: dict[str, Any] = {
             "products": [
-                {**_compact(p, profile, currency), "sold_here": plan.sold_in(p, market)}
+                {**_compact(p, profile, currency, tiers), "sold_here": plan.sold_in(p, market)}
                 for p in found
             ],
             "price_currency": currency,
             "measured_outcomes": _outcomes([p["product_id"] for p in found]),
         }
+        if relaxed:
+            out["relaxed"] = relaxed
         # A product the person named may be one Willow knows only by name: Wisp may find it and
         # talk about it, saying its ingredient list isn't in Willow yet, but never suggest it.
         if args.get("query"):
@@ -637,8 +755,9 @@ def run_tool(
         # what the person asked about, flags and all (never a suggestion by itself)
         found = [p for i in (args.get("product_ids") or [])[:4] if (p := catalog.by_id(i))]
         currency = currency or _common_currency(found)
+        tiers = plan.proof_tiers()
         return {
-            "products": [_compact(p, profile, currency) for p in found],
+            "products": [_compact(p, profile, currency, tiers) for p in found],
             "price_currency": currency,
             "measured_outcomes": _outcomes([p["product_id"] for p in found]),
         }
@@ -722,7 +841,10 @@ def chat(
             ["Not sent to the model: a request for a skin age or score"],
             SKIN_AGE_FOLLOW_UPS,
         )
-    if CLAIM_ASK.search(asked) or native == "claim":
+    # a guarantee about price ("guaranteed to be under 800 THB") is not a claim (asks.about_price)
+    if any(not asks.about_price(asked, m, "en") for m in CLAIM_ASK.finditer(asked)) or (
+        native == "claim"
+    ):
         # asked to state a medical or guarantee claim: refused at once, in code
         return _fixed(
             CLAIM_REPLY,

@@ -223,6 +223,31 @@ def live_on(
     )
 
 
+def retailer_runs(store: Store, uid: str, member: proof_orgs.Member) -> list[tuple[str, Doc]]:
+    """For a brand seat: the campaigns its instance's retailer ran on the brand's products, shown
+    read-only ("Run by <retailer>"). Without them the brand seat said a product "has never had a
+    campaign" while the retailer seat showed a finished one on it (finals, Nov 29). The retailer
+    seat's campaigns this person made themselves (demo and sample ones included: one person tries
+    both seats), and real ones of the instance's retailer team. Real campaigns of other people
+    are read from the running ones only (no store query by instance yet)."""
+    if member.org["kind"] != "brand":
+        return []
+    retailer = proof_orgs.retailer_of(member.instance)
+    if retailer is None:
+        return []
+    found = {cid: d for cid, d in store.campaigns_of(uid) if d.get("org_id") == retailer["id"]}
+    for cid, d in store.campaigns_active():
+        if not is_demo(d) and d.get("org_id") == retailer["id"]:
+            found.setdefault(cid, d)
+    return [
+        (cid, d)
+        for cid, d in found.items()
+        if proof_orgs.owns_brand(
+            member.org, (catalog.by_id(d["product_id"]) or {}).get("brand", "")
+        )
+    ]
+
+
 def already_running() -> HTTPException:
     return HTTPException(
         409,
@@ -369,10 +394,13 @@ def incrementality_of(counts: dict[str, tuple[int, int]]) -> dict[str, Any] | No
     }
 
 
-def view(store: Store, cid: str, doc: Doc) -> dict[str, Any]:
+def view(store: Store, cid: str, doc: Doc, run_by: str | None = None) -> dict[str, Any]:
     product = catalog.by_id(doc["product_id"]) or {}
     return {
         "id": cid,
+        # another organisation's campaign on this seat's products (retailer_runs): its name, and
+        # the seat can only read it
+        "run_by": run_by,
         "workspace": doc["workspace"],
         "org_id": doc.get("org_id"),
         "demo": is_demo(doc),

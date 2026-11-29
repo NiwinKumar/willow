@@ -301,3 +301,12 @@ export const greetingAt = (hour: number) => (hour >= 5 && hour < 12 ? 'Good morn
 export function recapLine(recap: unknown): string | null {
   return typeof recap === 'string' && recap.trim() ? recap.trim() : null
 }
+
+/**
+ * For a person with no check-in of their own yet whose only sessions are judge sample runs: how many sample
+ * runs finished (Home then points to Progress instead of saying "No check-ins yet"). Zero otherwise.
+ */
+export function sampleRunsOnly(person: HomeRead['person'], all: Session[]): number {
+  if (person !== 'new') return 0
+  return all.filter((s) => s.sample_id && s.status === 'done').length
+}

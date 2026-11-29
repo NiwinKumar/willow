@@ -128,7 +128,8 @@ CLAIMS_INSTRUCTIONS = """You are the copywriter for a skincare brand. Write mark
 CHANNEL in the BRAND's own voice (how its packs and site already sound), from SOURCES: claim
 statements measured by Willow (standardised phone photos against each person's own baseline,
 held to week 8) and possibly one self-reported line. Write 3 drafts, each a different angle
-(overall result, a goal or skin type, timing, what users said).
+(overall result, a goal or skin type, timing, what users said). The first draft rests on the
+product's headline result, the statement with id "efficacy"; the other angles follow it.
 - Write fresh copy a shopper would read, not the statement reworded: lead with the benefit in the
   brand's words, then the proof. Never copy a statement's sentence structure.
 - Each draft lists in sources the ids of the statements it rests on (1 to 3), and at least one of
@@ -290,6 +291,27 @@ def _draft_problem(d: Draft, src: dict[str, dict[str, Any]], limit: int) -> str 
     return check_draft(d, src, limit)[0]
 
 
+# The product's headline result: the overall efficacy statement (retail_intel._evidence's first).
+HEADLINE = "efficacy"
+
+
+def headline_first(
+    kept: list[dict[str, Any]], by_id: dict[str, dict[str, Any]], limit: int
+) -> list[dict[str, Any]]:
+    """At most 3 drafts, the first resting on the headline statement. The drafter sometimes led
+    with a weaker goal statement (37% against 11%) over the product's headline (88% against 53%)
+    (finals, Nov 29): a draft citing the headline goes first, and when none does, the headline
+    statement itself does (claim-ready, checked wording)."""
+    cites = [d for d in kept if HEADLINE in d["sources"]]
+    if cites:
+        return [*cites, *(d for d in kept if HEADLINE not in d["sources"])][:3]
+    head = by_id.get(HEADLINE)
+    if head is None or len(head["text"]) > max(limit, 320):  # the statements fallback's bound
+        return kept[:3]
+    first = {"text": head["text"], "subject": None, "sources": [HEADLINE], "checks": []}
+    return [first, *kept][:3]
+
+
 def claims(view: dict[str, Any], channel: str) -> dict[str, Any]:
     """Checked drafts for one channel; the statements themselves when Gemini is unavailable or
     nothing passes. `blocked` (no drafts at all) when the evidence does not support a claim.
@@ -382,7 +404,7 @@ def claims(view: dict[str, Any], channel: str) -> dict[str, Any]:
         ]
     if kept:
         return base | {
-            "drafts": kept[:3],
+            "drafts": headline_first(kept, by_id, limit),
             "rejected": rejected,
             "source": "gemini",
             "blocked": None,

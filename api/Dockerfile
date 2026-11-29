@@ -7,6 +7,8 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 COPY app ./app
 COPY seed ./seed
+# the Discover answer-key scores the page footer reads (app/discover.py eval_summary)
+COPY evals/results/discover.json ./evals/results/discover.json
 RUN useradd -m appuser && chown -R appuser /srv
 USER appuser
 ENV PATH="/srv/.venv/bin:$PATH"
