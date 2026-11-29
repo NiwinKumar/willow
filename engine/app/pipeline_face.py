@@ -33,6 +33,7 @@ from app.landmarks import (
 )
 from app.metrics.blemish import find_blemishes
 from app.metrics.evenness import melanin_index, tone_evenness
+from app.metrics.gauss import gaussian_filter
 from app.metrics.glow import glow
 from app.metrics.lines import lines
 from app.metrics.pigment import find_spots, pigment_spots
@@ -710,7 +711,7 @@ def _zone_colour(
     here = {z: m for z, m in masks.items() if m.sum() >= least}
     if not here:
         return {"redness": {}, "tone_evenness": {}}
-    mi = ndimage.gaussian_filter(
+    mi = gaussian_filter(
         melanin_index(red), sigma=max(config.EVENNESS_SMOOTH_MM * px_per_mm, 0.5)
     )
     return {
