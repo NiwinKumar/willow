@@ -840,3 +840,13 @@ def test_a_brand_seat_sees_a_real_retailer_campaign_of_its_instance(fake):
     fake.store.campaigns[cid] |= {"demo": False}  # a real retailer-team campaign
     seen = c.get("/v1/retailer/campaigns", params={"org_id": "willow-the-ordinary"}).json()
     assert [r["run_by"] for r in seen["campaigns"] if r["id"] == cid] == ["Willow retail"]
+
+
+def test_campaign_create_accepts_the_longest_catalog_product_ids():
+    # catalog ids run to 120 characters; an 80-char cap refused real products at launch
+    from app.routes.campaign_routes import CampaignCreate
+
+    body = CampaignCreate(
+        product_id="p" * 120, workspace="retailer", goals=["blemishes"], days=14
+    )
+    assert len(body.product_id) == 120
