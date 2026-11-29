@@ -182,6 +182,17 @@ class Guard:
         for value in spoken_numbers(text):
             self.allowed |= numbers.collect(value)
 
+    def offending(self, said: str) -> str | None:
+        """The first number in `said` that no tool result or the person's words hold (a number
+        only, never other text: it is shown to the person as "X isn't in your readings")."""
+        found = numbers.first_unknown(said, self.allowed)
+        if found:
+            return found
+        for value in spoken_numbers(said):
+            if not numbers.collect(value) & self.allowed:
+                return str(int(value)) if value == int(value) else str(value)
+        return None
+
     def check(self, said: str, final: bool, lang: str | None = None) -> str | None:
         """'number', 'comparison', 'wording' or None. While streaming (`final` False) only the
         text up to the last space is checked, so "1" of a "12" still arriving is not read as a
@@ -611,7 +622,10 @@ class Conversation:
         self.stats["violations"] += 1
         _log("violation", kind=kind, during="correction" if self.correcting else "answer")
         await self.send({"type": "flush"})
-        await self.send({"type": "corrected", "kind": kind})
+        event: dict[str, Any] = {"type": "corrected", "kind": kind}
+        if kind == "number" and (bad := self.guard.offending(self.said)):
+            event["number"] = bad
+        await self.send(event)
         if not ended:
             self.cut = True
         if self.correcting:

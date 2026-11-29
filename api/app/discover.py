@@ -602,6 +602,32 @@ def value_label(dim: str, value: str) -> str:
     return ROUTINE_LABEL.get(value, value)
 
 
+def segment_words(dim: str, value: str) -> str:
+    """The segment as the card says it: "oily skin", "people in India"."""
+    label = value_label(dim, value)
+    if dim == "skin_type":
+        return f"{label.lower()} skin"
+    if dim == "goal":
+        return f"people with the {label.lower()} goal"
+    if dim == "region":
+        return f"people in {label}"
+    if dim == "routine":
+        return f"routines of {label}"
+    return f"the {label.lower()} skin-tone band"
+
+
+def citation(dim: str, value: str, diff: float, p_adj: float) -> str:
+    """The one line a campaign built on this finding cites (every number is the card's):
+    'Discover finding: oily skin +12 pts, found on 30%, confirmed on 70% (BH q = 0.004)'."""
+    pts = math.floor(diff * 100 + 0.5)
+    q = "q < 0.001" if p_adj < 0.001 else f"q = {p_adj:.3f}"
+    explore = EXPLORE_TENTHS * 10
+    return (
+        f"Discover finding: {segment_words(dim, value)} {pts:+d} pts, found on {explore}%, "
+        f"confirmed on {100 - explore}% (BH {q})"
+    )
+
+
 def card(t: Table, r: dict[str, Any]) -> dict[str, Any]:
     sid, seg = r["cell"].split("/", 1)
     dim, value = seg.split("=", 1)
@@ -619,6 +645,8 @@ def card(t: Table, r: dict[str, Any]) -> dict[str, Any]:
             "trait_label": TRAIT_LABEL.get(s.trait or ""),
             "goal": s.goal,
             "goal_label": _GOAL_WORDS.get(s.goal or ""),
+            # a category or trait subject's products: a holdout campaign can test the finding on one
+            "product_ids": list(s.products),
         },
         "dim": dim,
         "dim_label": DIM_LABEL[dim],
@@ -628,6 +656,7 @@ def card(t: Table, r: dict[str, Any]) -> dict[str, Any]:
         "found_in": "A",
         "confirmed_in": "B",
         "status": "Confirmed on customers it hadn't seen",
+        "citation": citation(dim, value, r["diff"], r["p_adj"]),
     }
 
 
@@ -684,6 +713,12 @@ def view(r: Run, brand: str | None = None) -> dict[str, Any]:
         conf = [
             c for c in conf if c["subject"]["kind"] == "category" or c["subject"]["brand"] == brand
         ]
+        products = retail_intel._catalog()[0]
+        for c in conf:
+            ids = c["subject"]["product_ids"]
+            c["subject"]["product_ids"] = [
+                p for p in ids if (products.get(p) or {}).get("brand") == brand
+            ]
     conf.sort(key=lambda c: (c["p_adj"], c["cell"]))
     return {
         "version": VERSION,

@@ -3,8 +3,8 @@
 users/{uid}/trials/{trial_id}:
   {id, entry_id, product_id, name, brand, side: right|left, started_at (YYYY-MM-DD), weeks,
    readings: [reading id], protocol: {steps, keep_same, invalid_if, rules, patch_test | null,
-   caveats, source: gemini|template}, status: active|ended, ended_at | null, created_at,
-   updated_at}
+   caveats, why | null, source: gemini|template}, from_why: {session_id, metric_id} | null,
+   status: active|ended, ended_at | null, created_at, updated_at}
 
 The trial is the plan; the measurements stay ordinary face check-ins, and every read works the
 analysis out from them again (nothing measured is stored on the trial).
@@ -23,8 +23,17 @@ from app.store import Store, get_store, iso
 router = APIRouter(prefix="/v1", tags=["trials"])
 
 
+class WhyRef(BaseModel):
+    """The why sheet's offer this trial comes from: the check-in and the reading. The reason is
+    read back from the check-in's kept answer (trial.why_context), never taken from the client."""
+
+    session_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,64}$")
+    metric_id: str = Field(pattern=r"^[a-z_]{2,32}$")
+
+
 class TrialIn(BaseModel):
     entry_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,64}$")
+    why: WhyRef | None = None
     # the person's own day (it can be ahead of UTC); null: today in UTC
     started_at: date | None = None
 
@@ -48,13 +57,21 @@ def _err(status: int, code: str, message: str) -> HTTPException:
     return HTTPException(status, {"code": code, "message": message})
 
 
-def _protocol(store: Store, uid: str, product: dict, others: list[dict], allowed: list[str]):
+def _protocol(
+    store: Store,
+    uid: str,
+    product: dict,
+    others: list[dict],
+    allowed: list[str],
+    context: dict | None,
+):
     """Gemini's protocol within the daily cap; past it (or when Gemini fails) the template."""
     try:
         limits.take(store, uid, "trial_plan")
     except HTTPException:
-        return trial.template(product["name"], allowed, trial.window(product))
-    out = trial.write_plan(product, others, allowed)
+        lead = trial.lead_with(allowed, context)
+        return trial.template(product["name"], lead, trial.window(product), context)
+    out = trial.write_plan(product, others, allowed, context)
     if out["source"] == "template":
         limits.refund(store, uid, "trial_plan")
     return out
@@ -105,7 +122,13 @@ def start_trial(
         for eid, d in store.routine_list(user.uid)
         if eid != body.entry_id and not d.get("ended_at")
     ]
-    plan = _protocol(store, user.uid, product, others, allowed)
+    context = None
+    if body.why:
+        doc = store.session_get(user.uid, body.why.session_id)
+        context = trial.why_context(doc, body.why.metric_id, body.entry_id)
+        if context and not trial.testable(product, context["metric_id"]):
+            context = None
+    plan = _protocol(store, user.uid, product, others, allowed, context)
     start = body.started_at or datetime.now(UTC).date()
     caveats = []
     used = (start - date.fromisoformat(str(entry.get("started_at") or start)[:10])).days
@@ -131,8 +154,14 @@ def start_trial(
             "rules": trial.FIXED_RULES,
             "patch_test": trial.PATCH_NOTE.format(actives=", ".join(fresh)) if fresh else None,
             "caveats": caveats,
+            "why": plan.get("why"),
             "source": plan["source"],
         },
+        "from_why": (
+            {"session_id": body.why.session_id, "metric_id": context["metric_id"]}
+            if body.why and context
+            else None
+        ),
         "status": "active",
         "ended_at": None,
         "created_at": now,

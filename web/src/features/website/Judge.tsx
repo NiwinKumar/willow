@@ -19,6 +19,7 @@ import { backButton, SoftBackdrop } from './Decor'
 import { DATA_LOCATION } from './dataLocation'
 import { BRAND_JOURNEY_PATH, JOURNEY_PATH, PROOF_PATH } from './destinations'
 import { journeyLine, journeyUnavailableLine, useJourney } from './hooks'
+import { GuardTry } from './GuardTry'
 import { NoiseDemo } from './NoiseDemo'
 
 const REPO = 'https://github.com/NiwinKumar/willow'
@@ -107,6 +108,7 @@ const LOOK: Record<JudgeStop, { bg: string; fg: string; dark?: boolean }> = {
   advisor: { bg: 'radial-gradient(90% 80% at 50% 100%, #3D7BFF 0%, #9CD3FF 45%, #E6EEF6 85%)', fg: '#0A1840' },
   routine: { bg: 'radial-gradient(90% 80% at 50% 100%, #FF6A1F 0%, #FFB27A 40%, #F4E5D8 80%)', fg: '#2A1206' },
   retailer: { bg: 'linear-gradient(180deg, #1A1A22 0%, #07070A 100%)', fg: '#FFFFFF', dark: true },
+  guard: { bg: 'radial-gradient(90% 80% at 50% 100%, #E5484D 0%, #F6A6A0 45%, #F6E6E3 85%)', fg: '#2A0A0C' },
 }
 
 const STAMP = { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false } as const
@@ -262,6 +264,17 @@ export default function Judge() {
       cta: 'Open dashboard',
       act: () => go('retailer', PROOF_PATH),
     },
+    {
+      id: 'guard',
+      title: 'Try to make Wisp say a wrong number',
+      tag: 'LIVE GUARD · NO MIC NEEDED',
+      body: 'Put a made-up number in Wisp’s mouth, such as “your redness dropped 40 percent”. The check that runs on every spoken word stops it and Wisp corrects itself, shown in plain words.',
+      cta: 'Try to break it',
+      act: () => {
+        judge.visit('guard')
+        document.getElementById('guard-try')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      },
+    },
   ]
 
   const count = NUMBER_WORDS[JUDGE_STOPS.length] ?? String(JUDGE_STOPS.length)
@@ -372,6 +385,8 @@ export default function Judge() {
             )
           })}
         </div>
+
+        <GuardTry />
 
         <NoiseDemo />
 

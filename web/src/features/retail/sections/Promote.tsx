@@ -3,11 +3,12 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 
-import { api, type Campaign } from '../../../lib/api'
+import { api, retailerGet, type Campaign } from '../../../lib/api'
 import { setQueryData, useQuery } from '../../../lib/query'
 import { type CampaignList, useCampaignList } from '../pipeline'
 import { useAuth } from '../../../lib/useAuth'
 import { useRetailData } from '../context'
+import { findingRef, type Finding } from '../discoverAct'
 import { fetchProducts } from '../productData'
 import { promoHistory } from '../productModel'
 import { answerLine, campaignSummary, createTarget, liftWords, MAX_ACTIVE, notEligibleOrder, orgCampaigns, portfolioOf, runningCount, workspaceCampaigns, workspaceId } from '../promote'
@@ -22,6 +23,7 @@ import { CreateCampaign } from './promote/CreateCampaign'
 import { EligibleList } from './promote/EligibleList'
 import { Portfolio } from './promote/Portfolio'
 import { useCampaignPoll } from './promote/useCampaignPoll'
+import { useView } from '../useView'
 
 /*
  * Campaigns (docs/RETAILER_INSIGHTS.md "Proof-gated promotion"), the end of the demo story: measure → prove →
@@ -29,7 +31,8 @@ import { useCampaignPoll } from './promote/useCampaignPoll'
  * the products this workspace can promote; with no campaigns, how proof-gated promotion works in three steps.
  * Eligibility is always the mixed cohort, all time (the evidence shoppers see), whatever the top bar says.
  * Sign-in: a guest account, made on arrival (as Ask does on first question).
- * URL: ?new=<product_id> (or ?new=1, or the older ?product=<id>) opens the create panel (&skins=a,b ticks only those skin types);
+ * URL: ?new=<product_id> (or ?new=1, or the older ?product=<id>) opens the create panel (&skins=a,b / &goals=a tick only those;
+ * &finding=<cell>&fc=&fr= makes it a holdout test of that Discover finding);
  * ?all=1 lists campaigns from every workspace. A campaign opens on its own page, /retail/campaigns/<id> (CampaignDashboard);
  * the older ?campaign=<id> link redirects there. AutoCampaign (standing rules and their activity) sits under the
  * campaigns (#autocampaign).
@@ -153,6 +156,12 @@ function Body({ uid }: { uid: string }) {
     el?.focus({ preventScroll: true })
   }, [highlight])
 
+  // ?finding=<cell>&fc=&fr= (Discover's "test with a holdout campaign"): the confirmed finding the new campaign tests,
+  // read again from Discover under the filter it was shown with (its citation; the api checks it on launch).
+  const ref = findingRef(param)
+  const found = useView<{ confirmed: Finding[] }>(ref ? `discover|${ref.cohort}|${ref.range}|` : null, () => retailerGet(`/v1/retailer/discover?${new URLSearchParams({ cohort: ref?.cohort ?? 'mixed', range: ref?.range ?? 'all' })}`))
+  const finding = ref ? { ref, card: found.data?.confirmed.find((f) => f.cell === ref.cell && f.direction === 'better') ?? null, loading: found.status === 'loading' } : null
+
   const navigate = useNavigate()
   const all = elig.data ?? []
   // This organisation's campaigns (the scope Home counts too); the running cap below is per person, across seats.
@@ -193,8 +202,10 @@ function Body({ uid }: { uid: string }) {
   const target = createTarget(param('new'), param('product'))
   // ?skins=a,b (a next step on the product page): the skin types to tick when the sheet opens.
   const initialSkins = (param('skins') ?? '').split(',').filter(Boolean)
-  const openCreate = (productId?: string) => setParam({ new: productId ?? '1', product: null, campaign: null, skins: null }, { push: true })
-  const closeCreate = () => setParam({ new: null, product: null, skins: null })
+  const initialGoals = (param('goals') ?? '').split(',').filter(Boolean)
+  const linkOnly = { skins: null, goals: null, finding: null, fc: null, fr: null }
+  const openCreate = (productId?: string) => setParam({ new: productId ?? '1', product: null, campaign: null, ...linkOnly }, { push: true })
+  const closeCreate = () => setParam({ new: null, product: null, ...linkOnly })
   const openCampaign = (id: string, confirm?: 'end' | 'delete') => navigate(`${sectionPath('campaigns', id)}${carry}${confirm ? `${carry ? '&' : '?'}confirm=${confirm}` : ''}`)
 
   const onCreated = (c: Campaign) => {
@@ -361,6 +372,8 @@ function Body({ uid }: { uid: string }) {
         workspace={{ id: wsId ?? 'retailer', label: wsLabel }}
         initialProduct={target.product}
         initialSkins={initialSkins}
+        initialGoals={initialGoals}
+        finding={finding}
         running={running}
         onCreated={onCreated}
         onShowCampaigns={showCampaigns}

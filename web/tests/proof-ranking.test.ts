@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { proofRows } from '../src/features/retail/home/dashboard.ts'
-import { betaPrior, HEADLINE_MIN_N, rankKey, shrunkRates } from '../src/features/retail/ranking.ts'
+import { betaPrior, HEADLINE_MIN_N, RANK_NOTE, RANK_NOTE_TITLE, rankKey, shrunkRates } from '../src/features/retail/ranking.ts'
 
 const row = (product_id: string, rate: number, n: number, base_rate: number, category = 'serum') => ({ product_id, rate, n, base_rate, lift: Math.round((rate - base_rate) * 100) / 100, lift_lo: 0.05, tier: 'proven' as const, category })
 
@@ -41,4 +41,15 @@ test('the catalog-wide Strongest list needs 50 people; the brand comparison keep
   assert.equal(proofRows(rows, 10).count, 6)
   // the row keeps its raw rate and n for display
   assert.equal(proofRows(rows, 10).rows.find((r) => r.product_id === 'small')!.rate, 1.0)
+})
+
+test('the order can differ from the raw gap (+46 above +48), which is why the list says it is adjusted for sample size', () => {
+  const ahead = row('ahead', 0.86, 400, 0.4) // gap +46, large group
+  const behind = row('behind', 0.88, 60, 0.4) // gap +48, small group: shrunk toward the category
+  const rows = [ahead, behind, ...OTHERS]
+  const ranked = proofRows(rows, 10, HEADLINE_MIN_N).rows.map((r) => r.product_id)
+  assert.ok(ranked.indexOf('ahead') < ranked.indexOf('behind'))
+  assert.ok(behind.lift! > ahead.lift!)
+  assert.match(RANK_NOTE, /adjusting for sample size/)
+  assert.match(RANK_NOTE_TITLE, /pulled toward/)
 })

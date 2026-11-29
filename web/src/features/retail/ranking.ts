@@ -9,6 +9,10 @@
  *     group's. The row still shows the raw rate with its n, as before.
  */
 
+/** The quiet note under a headline list's header, and its tooltip: the list is ranked by shrunk rates, the rows show raw gaps. */
+export const RANK_NOTE = 'Ranked after adjusting for sample size'
+export const RANK_NOTE_TITLE = 'Products measured in fewer people are pulled toward their category’s average, so a small group’s gap counts for less; the gaps shown are the raw figures, so the order can differ slightly.'
+
 /** People a product needs at week 8 before it can lead a headline list. */
 export const HEADLINE_MIN_N = 50
 
