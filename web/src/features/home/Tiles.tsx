@@ -165,13 +165,15 @@ export function PhotosTile({ session, frameUrls, next, demo = false, shared = fa
   // a browser can't draw RAW (DNG) photos. Decided up front, so the card never switches layout once loaded.
   const single = Boolean(session.preview?.url) && (demo || calibrated)
   const keptUntil = new Date(new Date(session.created_at).getTime() + KEEP_DAYS * 86_400_000)
-  const gone = keptUntil.getTime() < now
-  const foot = next ?? (demo ? null : gone ? `Photos deleted after ${KEEP_DAYS} days` : `Photos kept until ${fmtDate(keptUntil.toISOString())}, then deleted`)
+  // The photos are gone (deleted after KEEP_DAYS; the demo journey keeps its own): no empty photo slots, the
+  // checks and a note in their place (the note says it, so the foot doesn't repeat it).
+  const gone = !demo && keptUntil.getTime() < now
+  const foot = next ?? (demo || gone ? null : `Photos kept until ${fmtDate(keptUntil.toISOString())}, then deleted`)
   return (
     <button
       type="button"
       onClick={onOpen}
-      aria-label={`Last photos, ${place.toLowerCase()} on ${fmtDate(session.created_at)}: ${used} of ${total} used. ${checks.map((c) => `${c.label} ${c.ok ? 'passed' : 'needs a look'}`).join(', ')}. ${tip}${foot ? ` ${foot}.` : ''} Open the result.`}
+      aria-label={`Last photos, ${place.toLowerCase()} on ${fmtDate(session.created_at)}: ${used} of ${total} used. ${checks.map((c) => `${c.label} ${c.ok ? 'passed' : 'needs a look'}`).join(', ')}. ${tip}${gone ? ` Photos are deleted after ${KEEP_DAYS} days; the readings stay.` : ''}${foot ? ` ${foot}.` : ''} Open the result.`}
       className={`card group flex min-w-0 animate-[wRise_.55s_.16s_both] flex-col gap-3 p-4 text-left transition-transform duration-[400ms] ease-standard hover:-translate-y-1 ${className}`}
     >
       <span className="flex items-start justify-between gap-3">
@@ -214,6 +216,27 @@ export function PhotosTile({ session, frameUrls, next, demo = false, shared = fa
             </span>
           </span>
         </span>
+      ) : gone ? (
+        // No photos to show: each photo's mark by number (used or set aside), the note and the checks, one
+        // group centred in the card's free height (no empty photo slots), so a tall card stays calm.
+        <span key={session.id} className={`flex flex-1 flex-col justify-center gap-3.5 ${fit ? 'min-h-0' : ''}`}>
+          <span className="flex flex-col gap-2">
+            <span aria-hidden className="flex flex-wrap gap-1.5">
+              {frames.map((f, i) => (
+                <span key={f.index} className="flex animate-[wRise_.5s_both] items-center gap-1 rounded-pill bg-white/70 py-0.5 pr-2 pl-0.5 font-mono text-[11px] text-ink-2 tnum" style={{ animationDelay: `${220 + i * 55}ms` }}>
+                  <Mark ok={f.passed} />
+                  {f.index + 1}
+                </span>
+              ))}
+            </span>
+            <span className="text-[12.5px] leading-[1.4] text-pretty text-ink-2">Photos are deleted after {KEEP_DAYS} days; the readings stay.</span>
+          </span>
+          <span className="flex flex-col gap-2 border-t border-ink/[.07] pt-3">
+            {checks.map((c, i) => (
+              <CheckLine key={c.label} c={c} delay={280 + (frames.length + i) * 55} />
+            ))}
+          </span>
+        </span>
       ) : (
         <>
           {/* One row of photos; four or five of them wrap into two rows (3 + 2, 2 + 2) once the strip is tall
@@ -221,7 +244,7 @@ export function PhotosTile({ session, frameUrls, next, demo = false, shared = fa
               card shows photos near their own shape instead of thin slices. */}
           <span key={session.id} aria-hidden className={`flex flex-1 flex-wrap gap-1.5 [container-type:size] ${fit ? 'min-h-[72px]' : 'min-h-[120px]'}`}>
             {frames.map((f, i) => (
-              <FrameTile key={f.index} n={f.index + 1} url={gone && !demo ? null : urlOf(f.index)} used={f.passed} delay={220 + i * 55} className={`min-w-0 flex-1 basis-0 ${frames.length === 4 ? '[@container(min-height:250px)]:basis-[40%]' : frames.length >= 5 ? '[@container(min-height:250px)]:basis-[30%]' : ''}`} />
+              <FrameTile key={f.index} n={f.index + 1} url={urlOf(f.index)} used={f.passed} delay={220 + i * 55} className={`min-w-0 flex-1 basis-0 ${frames.length === 4 ? '[@container(min-height:250px)]:basis-[40%]' : frames.length >= 5 ? '[@container(min-height:250px)]:basis-[30%]' : ''}`} />
             ))}
           </span>
           <span className="grid grid-cols-2 gap-x-3 gap-y-1.5">
@@ -232,8 +255,8 @@ export function PhotosTile({ session, frameUrls, next, demo = false, shared = fa
         </>
       )}
       {shared ? null : <span className="text-[12.5px] leading-[1.4] text-pretty text-ink-2">{tip}</span>}
-      <span className="flex items-center justify-between gap-3 border-t border-ink/[.07] pt-2.5 text-[12px] text-ink-2">
-        <span className="min-w-0 text-pretty">{foot}</span>
+      <span className={`flex items-center gap-3 border-t border-ink/[.07] pt-2.5 text-[12px] text-ink-2 ${foot ? 'justify-between' : 'justify-end'}`}>
+        {foot ? <span className="min-w-0 text-pretty">{foot}</span> : null}
         <span className="flex flex-none items-center gap-1 text-ink transition-[gap] duration-200 ease-standard group-hover:gap-1.5">
           See result <span aria-hidden>→</span>
         </span>
