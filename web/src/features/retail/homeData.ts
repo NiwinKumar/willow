@@ -49,7 +49,9 @@ export function useHomeCards(d: Insights) {
   const signals = useMemo<ProductSignals[]>(() => details.flatMap((x) => (x.status === 'ready' ? [{ product_id: x.d.product.product_id, agree: x.d.feel?.agree ?? null, conflicts: x.d.conflicts ?? [] }] : [])), [details])
   const brandDetail = useView<BrandDetail>(mix === 'brand' && brand ? `brand|${brand}|${filters.cohort}|${filters.range}` : null, () => retailerBrand(brand!, filters))
   const brandOrgs = useMemo(() => new Set(orgs.filter((o) => o.kind === 'brand').flatMap((o) => o.brands)), [orgs])
-  // The overnight watchlist (api watchlist.py): its cards lead Needs you; on any failure there are none.
+  // The overnight watchlist (api watchlist.py): its cards lead Needs you; on any failure there are none. Home never
+  // waits for it (not in `settling`): when it lands after the cards, its cards enter at the top of Needs you with
+  // the cards' own rise-in (each card is keyed, so the ones already shown are not remounted).
   const watch = useQuery(['proof-watchlist', uid, brand], (t) => api.proofWatchlist(t, brand), { enabled: Boolean(uid), staleMs: 10 * 60_000 })
   const cards = useMemo(() => {
     if (!rows.length) return []
@@ -85,7 +87,6 @@ export function useHomeCards(d: Insights) {
     waiting(claims, Boolean(org)) ||
     waiting(decisions, Boolean(org)) ||
     waiting(auto, Boolean(uid)) ||
-    waiting(watch, Boolean(uid)) ||
     details.some((x) => x.status === 'loading') ||
     (mix === 'brand' && Boolean(brand) && brandDetail.status === 'loading')
   return { mix, brand, rows, prodState, retryProducts, campaigns, shelf, decisions, requests, range, cards, segments, settling }
