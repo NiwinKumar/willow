@@ -243,6 +243,9 @@ export type WhyChanged = {
   enough: boolean
   source: 'gemini' | 'rules' | 'none'
   supported: { kind: string; text: string; checked_by: string; also: string[] }[]
+  /** Every explanation tested, in plain words written by code, supported first (older kept answers have none).
+   * `improved_since`: this reading improved after the product started, but the timing test could not single it out. */
+  tested?: { kind: string; text: string; outcome: 'supported' | 'not_significant' | 'no_link' | 'not_enough_data'; improved_since: boolean }[]
 }
 
 /** The tags a person can note at a check-in (api app/changes.py TAGS). */

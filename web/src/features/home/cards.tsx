@@ -6,7 +6,7 @@ import { TrendChart } from '../../components/charts'
 import { ProductImage } from '../../components/willow/ProductImage'
 import type { MetricId, RoutineEntry, Session, Site } from '../../data/types'
 import { CONCERN_METRICS } from '../../lib/catalog'
-import type { Effect, EffectFlag, EffectRow, RoutineEffect } from '../../lib/effect'
+import { effectLine, type Effect, type EffectFlag, type EffectRow, type RoutineEffect } from '../../lib/effect'
 import { plural } from '../../lib/format'
 import { OUTCOME_SITES } from '../../lib/outcome'
 import { useReducedMotion } from '../../lib/useReducedMotion'
@@ -194,21 +194,6 @@ const EFFECT_WORD: Record<Effect, { glyph: string; word: string }> = {
  * flag when a product moved the other way, shows nothing after weeks of use, or overlaps another. All of it
  * comes from lib/effect.ts (measured numbers and rules, never a model); timing is an association, not proof.
  */
-/**
- * What each row says happened, as an association: the reading a product targets moved (or did not) while it
- * was in use. Never "helping": that would say the product caused it, right above "an association, not proof".
- */
-const EFFECT_LINE: Record<Effect, string> = {
-  helping: 'Improved since you started it',
-  away: 'Moved the other way since you started it',
-  changed: 'Shifted since you started it',
-  steady: 'No change beyond your normal range',
-  early: 'Too early to tell',
-}
-
-/** The row's line in a word or two (Home fitted to the screen); never "helping", as above. */
-const EFFECT_SHORT: Record<Effect, string> = { helping: 'Improved', away: 'Moved the other way', changed: 'Shifted', steady: 'No change', early: 'Too early to tell' }
-
 /** The headline counts every product that can be judged, and the list below can show every one of them. */
 export function effectSummary(c: Record<Effect, number>): string {
   const judged = c.helping + c.away + c.changed + c.steady
@@ -432,8 +417,9 @@ function EffectRowBody({ r, sessions, asOfTime, short = false, fade = true }: { 
         <span className="text-[11px] leading-[1.35] text-pretty text-ink-2" title={r.o.detail}>
           {/* each part stays whole when the line wraps; a product too new to judge has its days in the meter */}
           <span aria-hidden>{EFFECT_WORD[r.effect].glyph} </span>
-          {short ? EFFECT_SHORT[r.effect] : EFFECT_LINE[r.effect]}
-          {r.metric ? <> <span className="whitespace-nowrap">· {METRIC_META[r.metric].label}</span></> : null}
+          {/* the reading named in the line ("Blemishes improved since you started it"): its verdict, an association */}
+          {effectLine(r.effect, r.metric && r.effect !== 'steady' && r.effect !== 'early' ? METRIC_META[r.metric].label : null, short)}
+          {r.metric && (r.effect === 'steady' || r.effect === 'early') ? <> <span className="whitespace-nowrap">· {METRIC_META[r.metric].label}</span></> : null}
           {r.effect === 'early' ? null : <> <span className="whitespace-nowrap">· {spanOfUse(r.days)}</span></>}
         </span>
       </span>

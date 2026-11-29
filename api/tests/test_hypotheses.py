@@ -195,6 +195,10 @@ def test_end_to_end_only_supported_explanations_are_shown_and_kept(client, fake,
     assert {c["result"]["status"] for c in out["checked"]} <= {
         "supported", "not_supported", "not_enough_data"
     }  # fmt: skip
+    # every tested explanation in plain words, the supported one first
+    assert [(t["kind"], t["outcome"]) for t in out["tested"]][0] == ("product_started", "supported")
+    assert len(out["tested"]) == 2 and out["tested"][1]["kind"] == "capture_conditions"
+    assert out["tested"][1]["text"].startswith("Photo light, sharpness or head turn: ")
     # kept on the session: a repeat costs no Gemini call
     assert client.get(f"/v1/sessions/{sids[-1]}/why/blemishes").json() == out
     assert calls == ["why_changed"]
@@ -335,3 +339,50 @@ def test_stopping_a_blemish_product_does_not_explain_fewer_blemishes():
     assert ("product_stopped", "r_bha", "up") in [
         (h.kind, h.product_id, h.expected_direction) for h in rule
     ]
+
+
+# ---------------------------------------------------------------- what was tested, in words
+
+BLEM = {"id": "blemishes", "label": "Blemishes", "verdict": "within_noise", "delta": -1.0}
+STARTED = Hypothesis(kind="product_started", metric="blemishes", product_id="r_niac",
+                     expected_direction="down")  # fmt: skip
+CORRECTED = {"status": "not_supported", "test": "shift_after_date", "effect": -19.4, "band": 4.0,
+             "p": 0.0449, "p_adj": 0.18, "family": 4, "shift_day": "2026-08-31",
+             "onset_days": 14, "reason": "not significant once corrected"}  # fmt: skip
+
+
+def test_a_test_that_fails_only_the_correction_says_so_in_plain_words():
+    t = hypotheses.tested_line(STARTED, CORRECTED, "Blemishes", 0, _products(), BLEM)
+    assert t["outcome"] == "not_significant" and not t["improved_since"]
+    assert t["text"] == (
+        "Started Niacinamide 17 Aug → blemishes −19 from 31 Aug; "
+        "p 0.04, not significant once corrected for 4 tests"
+    )
+    capture = Hypothesis(kind="capture_conditions", metric="blemishes", expected_direction="up")
+    r = {"status": "not_supported", "test": "capture_covariates", "p": 0.31, "looks": 3}
+    t = hypotheses.tested_line(capture, r, "Blemishes", 0, _products(), BLEM)
+    assert (t["outcome"], t["text"]) == (
+        "no_link",
+        "Photo light, sharpness or head turn: no clear link (p 0.31)",
+    )
+    short = {"status": "not_enough_data", "test": "dose_response", "n": 2}
+    usage = Hypothesis(kind="usage_frequency", metric="blemishes", product_id="r_niac",
+                       expected_direction="down")  # fmt: skip
+    t = hypotheses.tested_line(usage, short, "Blemishes", 0, _products(), BLEM)
+    assert t["text"] == "How often you used Niacinamide: not enough check-ins to test yet"
+
+
+def test_a_reading_that_improved_after_a_product_started_is_acknowledged_not_caused():
+    """Home says "Blemishes improved since you started it"; the why sheet must not read as a
+    contradiction when the stricter timing test cannot single the product out."""
+    improved = {**BLEM, "verdict": "real_change", "delta": -7.0}
+    t = hypotheses.tested_line(STARTED, CORRECTED, "Blemishes", 0, _products(), improved)
+    assert t["improved_since"] and t["outcome"] == "not_significant"
+    assert t["text"] == (
+        "Blemishes improved after you started Niacinamide (17 Aug); the timing test can't "
+        "single it out yet (p 0.04, not significant once corrected for 4 tests)."
+    )
+    # moved the other way: no "improved"
+    other = {**BLEM, "verdict": "real_change", "delta": 7.0}
+    t = hypotheses.tested_line(STARTED, CORRECTED, "Blemishes", 0, _products(), other)
+    assert not t["improved_since"] and "improved" not in t["text"]
