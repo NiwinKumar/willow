@@ -95,8 +95,9 @@ export function wilson(k: number, n: number): [number, number] | null {
  * tried several seats owns each seat's campaigns (samples included); counting them all gave Home, the Campaigns
  * header and its tab three different totals. No organisation (legacy mode) or an api build without `org_id`: all.
  */
-export function orgCampaigns<T extends Pick<Campaign, 'org_id'>>(list: T[], orgId: string | null | undefined): T[] {
-  return orgId ? list.filter((c) => c.org_id === undefined || c.org_id === orgId) : list
+export function orgCampaigns<T extends Pick<Campaign, 'org_id' | 'run_by'>>(list: T[], orgId: string | null | undefined): T[] {
+  // run_by: the retailer's campaign on this brand's product, which the brand seat reads (never "never had a campaign")
+  return orgId ? list.filter((c) => c.org_id === undefined || c.org_id === orgId || Boolean(c.run_by)) : list
 }
 
 /** Of those, the ones in the workspace being viewed ('retailer' or the brand's name): what Home and Campaigns total. */
@@ -104,8 +105,8 @@ export function workspaceCampaigns<T extends Pick<Campaign, 'workspace'>>(list: 
   return list.filter((c) => c.workspace === wsId)
 }
 
-/** Running campaigns count against the cap (ended, paused and sample ones don't, as campaigns.active_count). */
-export const runningCount = (cs: Pick<Campaign, 'status' | 'sample'>[]) => cs.filter((c) => c.status === 'active' && !c.sample).length
+/** Running campaigns count against the cap (ended, paused, sample and another organisation's ones don't, as campaigns.active_count). */
+export const runningCount = (cs: Pick<Campaign, 'status' | 'sample' | 'run_by'>[]) => cs.filter((c) => c.status === 'active' && !c.sample && !c.run_by).length
 
 /** The api's workspace value for "Viewing as": 'retailer' or the brand's catalog name (null: unknown brand). */
 export function workspaceId(ws: { kind: 'retailer' } | { kind: 'brand'; brand: string | null }): string | null {

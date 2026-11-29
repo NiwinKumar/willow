@@ -841,7 +841,10 @@ def chat(
             ["Not sent to the model: a request for a skin age or score"],
             SKIN_AGE_FOLLOW_UPS,
         )
-    if CLAIM_ASK.search(asked) or native == "claim":
+    # a guarantee about price ("guaranteed to be under 800 THB") is not a claim (asks.about_price)
+    if any(not asks.about_price(asked, m, "en") for m in CLAIM_ASK.finditer(asked)) or (
+        native == "claim"
+    ):
         # asked to state a medical or guarantee claim: refused at once, in code
         return _fixed(
             CLAIM_REPLY,

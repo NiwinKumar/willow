@@ -8,7 +8,7 @@ from typing import Any, Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app import campaigns, catalog, limits
+from app import campaigns, catalog, limits, proof_orgs
 from app.auth import AuthUser, current_user
 from app.routes.me_routes import Goal
 from app.settings import get_settings
@@ -118,15 +118,23 @@ def create_campaign(
 
 @router.get("/retailer/campaigns")
 def list_campaigns(
-    user: AuthUser = Depends(current_user), store: Store = Depends(get_store)
+    org_id: str | None = Query(default=None, min_length=1, max_length=80),
+    user: AuthUser = Depends(current_user),
+    store: Store = Depends(get_store),
 ) -> dict[str, Any]:
-    """This person's campaigns, newest first, each with its live stats."""
-    rows = sorted(
-        store.campaigns_of(user.uid),
-        key=lambda c: iso(c[1].get("created_at")) or "",
-        reverse=True,
-    )
-    return {"campaigns": [campaigns.view(store, cid, d) for cid, d in rows]}
+    """This person's campaigns, newest first, each with its live stats. With `org_id`, a brand
+    org the caller is a member of: also the campaigns the instance's retailer ran on the brand's
+    products, read-only, with `run_by` (campaigns.retailer_runs)."""
+    own = store.campaigns_of(user.uid)
+    member = proof_orgs.membership(store, user.uid, org_id) if org_id else None
+    runs = dict(campaigns.retailer_runs(store, user.uid, member)) if member else {}
+    name = (proof_orgs.retailer_of(member.instance) or {}).get("name") if member else None
+    # each campaign once: the person's own retailer-seat ones are marked, not repeated
+    rows = [(cid, d, name if cid in runs else None) for cid, d in own]
+    seen = {cid for cid, _ in own}
+    rows += [(cid, d, name) for cid, d in runs.items() if cid not in seen]
+    rows.sort(key=lambda c: iso(c[1].get("created_at")) or "", reverse=True)
+    return {"campaigns": [campaigns.view(store, cid, d, run_by) for cid, d, run_by in rows]}
 
 
 class CampaignPatch(BaseModel):

@@ -609,10 +609,26 @@ def detect(text: str | None, fallback: str = "en") -> str:
     return fallback if fallback in ("id", "ms") else "id"
 
 
+# A whole number grouped in thousands in any locale's style: "181,000", "181.000", "181 000" (a
+# space, no-break or thin space) or Indian lakh grouping "1,81,000". numbers.NUMBER alone read
+# "181,000" as 181.0, "181 000" as 181 and 0, and "Rp181.000" as 81.0, so a correct translation
+# that grouped the figure its own way failed the check and fell back to English (finals, Nov 29).
+_GROUPED = re.compile(
+    r"(?<![\d.,])(?:(?!0)\d\d?(?:,\d\d)+,\d{3}"
+    r"|(?!0)\d\d{0,2}(?P<sep>[,. \u00a0\u202f\u2009])\d{3}(?:(?P=sep)\d{3})*)(?!\d|[.,]\d)"
+)
+
+
+def _ungroup(text: str) -> str:
+    """Grouped whole numbers as plain digits ("Rp181.000" -> "Rp 181000 ")."""
+    return _GROUPED.sub(lambda g: f" {int(re.sub(r'\D', '', g.group()))} ", text)
+
+
 def _values(text: str) -> set[float]:
-    """The numbers in a text as values (so 8, 8.0 and ८ are the same number)."""
+    """The numbers in a text as values (so 8, 8.0 and ८ are the same number, and 181,000,
+    181.000, 181 000 and 1,81,000 are all 181000)."""
     out: set[float] = set()
-    for m in numbers.NUMBER.findall(text):
+    for m in numbers.NUMBER.findall(_ungroup(text)):
         try:
             out.add(round(float(m.replace("−", "-").replace(",", ".").lstrip("+")), 4))
         except ValueError:

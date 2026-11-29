@@ -1,4 +1,5 @@
 import type { ProductRow, ProofTier, Seg } from './types'
+import { headlineReady, rankKey } from './ranking.ts'
 import { pct, pts } from './ui/format.ts'
 
 /**
@@ -178,9 +179,16 @@ export const TIER_TABS: { id: 'all' | ProofTier; label: string }[] = [
   { id: 'too_few', label: 'Not enough data' },
 ]
 
-/** The spotlight: highest lift lower bound among Proven rows, else the Promising row closest to Proven. */
+/**
+ * The spotlight: among Proven rows measured in HEADLINE_MIN_N people or more (any Proven row when none is), the
+ * largest lift with its rate shrunk toward the category's mean (ranking.ts), then the higher lower bound; else the
+ * Promising row closest to Proven.
+ */
 export function spotlightOf(rows: ProductRow[]): ProductRow | null {
-  const proven = rows.filter((r) => r.tier === 'proven' && r.lift_lo !== null).sort((a, b) => (b.lift_lo ?? 0) - (a.lift_lo ?? 0))
+  const provenAll = rows.filter((r) => r.tier === 'proven' && r.lift_lo !== null)
+  const big = provenAll.filter((r) => headlineReady(r))
+  const key = rankKey(rows)
+  const proven = (big.length ? big : provenAll).sort((a, b) => key(b) - key(a) || (b.lift_lo ?? 0) - (a.lift_lo ?? 0))
   if (proven[0]) return proven[0]
   const promising = rows.filter((r) => r.tier === 'promising').sort((a, b) => (a.to_proven ?? 1e9) - (b.to_proven ?? 1e9) || (b.lift ?? 0) - (a.lift ?? 0))
   return promising[0] ?? null

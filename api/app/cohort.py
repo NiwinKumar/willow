@@ -66,6 +66,13 @@ from typing import Any
 from app import catalog, contract, regions, routine_check
 
 SEED = 7
+# Which effect scale the cohort is drawn with. 1: the cohort in BigQuery today. 2: effects retuned
+# toward what cosmetic actives plausibly do (finals judges, Nov 29: 33 products showed a visible
+# change in 95%+ of users, one 100% of 32; see EFFECT_SCALE_V2 and DRIFT_CAP_V2). Changing it
+# changes every Proof figure, so it moves together with a re-export:
+#     uv run python scripts/export_bq.py
+# Tests generate the cohort in process, so they follow this constant.
+COHORT_VERSION = 1
 USERS = 35000
 # How many of cohort_products.json the cohort uses (None: all). Tests set 48 (conftest).
 PRODUCT_LIMIT: int | None = None
@@ -116,6 +123,13 @@ CATEGORY_EFFECT = {
     "sunscreen": 0.35,
     "cleanser": 0.2,
 }
+# Version 2 (COHORT_VERSION): no published per-product figure fits this simulator's unit (a drift in
+# MDC95s), so a conservative cap instead of a cited one. Every effect is scaled down, and the drift
+# all of a person's products put on one metric is capped at DRIFT_CAP_V2 x MDC95, so a routine of
+# stacked actives no longer makes a visible change near-certain. Both apply after the draws: every
+# random stream, person, routine and product order stays what it was.
+EFFECT_SCALE_V2 = 0.7
+DRIFT_CAP_V2 = 0.9
 SWITCH_SHARE = 0.5  # of stopped product uses, the share followed by another product
 # How strongly switchers lean toward category products that work for others and are popular
 # (an invented assumption): weight = ((1 + effect) * (1 + share already using it)) ** PULL.
@@ -416,7 +430,8 @@ def latent_effects(
     effect: dict[str, float] = {}
     for p in products:  # weekly drift, in units of the metric's MDC95, at full size
         drawn = 0.0 if rng.random() < 0.3 else rng.uniform(*EFFECT_RANGE)
-        effect[p["product_id"]] = drawn * CATEGORY_EFFECT.get(p["category"], 0.6)
+        scale = EFFECT_SCALE_V2 if COHORT_VERSION >= 2 else 1.0
+        effect[p["product_id"]] = drawn * CATEGORY_EFFECT.get(p["category"], 0.6) * scale
     # New draws come from their own streams (SEED + n), so every draw of generate() stays what
     # it is without switching and skin effects: the same people, goals, routines, stops and noise.
     skin_rng = random.Random(SEED + 1)
@@ -650,6 +665,8 @@ def generate(
                         continue
                     active_weeks = max(0, min(week, stop or week) - started)
                     drift += size * mdc * min(active_weeks, 6) / 6
+                if COHORT_VERSION >= 2:
+                    drift = min(drift, DRIFT_CAP_V2 * mdc)
                 sign = 1 if metric in UP_IS_GOOD else -1
                 delta = sign * drift + deltas[(week, metric)]
                 improved = (delta > 0) == (metric in UP_IS_GOOD) and abs(delta) > mdc
