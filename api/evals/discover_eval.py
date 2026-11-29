@@ -28,10 +28,12 @@ from app import cohort, discover, retail_intel, retailer
 
 def table(today: date) -> discover.Table:
     raw = retailer.raw_from_tables(cohort.generate(today))
-    return discover.table_from_facts(retail_intel.build_facts(raw))
+    return discover.table_from_facts(retail_intel.build_facts(raw), raw["first"])
 
 
-def one_split(t: discover.Table, salt: str, use_gemini: bool) -> dict[str, Any]:
+def one_split(
+    t: discover.Table, salt: str, use_gemini: bool, reuse: dict[str, Any] | None = None
+) -> dict[str, Any]:
     discover.SPLIT_SALT = salt
     t.halves = {uh: discover.half(uh) for uh in t.people}
     a, b = discover.cells(t, "A"), discover.cells(t, "B")
@@ -42,7 +44,10 @@ def one_split(t: discover.Table, salt: str, use_gemini: bool) -> dict[str, Any]:
         "rule": discover.rule_propose(a),
         "exhaustive": discover.exhaustive(a),
     }
-    if use_gemini:
+    if reuse is not None:  # Gemini's picks from an earlier run of the same split: no new call
+        proposers["gemini"] = [(p["cell"], p["direction"]) for p in reuse["gemini"]["picks"]]
+        out["gemini_reused"] = True
+    elif use_gemini:
         t0 = time.time()
         picks, problems = discover.gemini_propose(t, a)
         out["gemini_seconds"] = round(time.time() - t0, 1)
@@ -86,6 +91,8 @@ def summary(splits: list[dict[str, Any]]) -> dict[str, Any]:
             "recall": avg("recall"),
             "planted": avg("planted"),
             "false_tone_region": sum(r["false_tone_region"] for r in runs),
+            "false_tone": sum(r["false_tone"] for r in runs),
+            "false_region": sum(r["false_region"] for r in runs),
             "proposals_true": sum(r["proposals_true"] for r in runs),
             "proposals_scored": sum(r["proposals_scored"] for r in runs),
         }
@@ -100,13 +107,20 @@ def main() -> None:
     ap.add_argument("--splits", type=int, default=3)
     ap.add_argument("--gemini-calls", type=int, default=3)
     ap.add_argument("--out", default=str(discover.EVAL_FILE))
+    ap.add_argument("--reuse", help="an earlier result file: rescore its Gemini picks, no calls")
     args = ap.parse_args()
     t0 = time.time()
     t = table(date.fromisoformat(args.today))
     built = round(time.time() - t0, 1)
+    old = (
+        {s["salt"]: s for s in json.loads(Path(args.reuse).read_text())["splits"]}
+        if args.reuse
+        else {}
+    )
     splits = []
     for i in range(args.splits):
-        splits.append(one_split(t, f"willow-discover-eval-{i}", i < args.gemini_calls))
+        salt = f"willow-discover-eval-{i}"
+        splits.append(one_split(t, salt, i < args.gemini_calls, old.get(salt)))
         print(json.dumps({k: v for k, v in splits[-1].items() if k in ("salt", "menu_cells")}))
     discover.SPLIT_SALT = "willow-discover-1"
     result = {

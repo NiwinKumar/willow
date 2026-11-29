@@ -55,6 +55,10 @@ def _proof_lists() -> str:
     retail_intel.eligibility_all()
     retail_intel.segments("mixed", "all")
     retail_intel.brief("mixed", "all")
+    # Discover: the tables, one Gemini call and the held-out tests, once per data version
+    from app import discover
+
+    discover.discover("mixed", "all")
     return "proof lists"
 
 

@@ -279,35 +279,39 @@ US$0.18). Result: `api/evals/results/why-ablation-2026-11-29.json`.
   against 3% with Holm (`tests/test_hypotheses.py`, 300 seeded series).
 - Not a claim about real people: the timelines are simulated with real measurement noise.
 
-## Discover: Gemini proposes, held-out half confirms (Nov 29)
+## Discover: Gemini proposes, a held-out 70% confirms (Nov 29)
 
 `cd api && uv run python -m evals.discover_eval --splits 3 --gemini-calls 3` (writes
-`api/evals/results/discover.json`, which the Discover page footer reads). The simulated cohort
-(23,874 people at week 8, Nov 29), 60 subjects (30 most-used products, 30 category-for-a-goal
-groups), about 1,680 testable cells per split, three different A/B splits. The simulator is the
+`api/evals/results/discover.json`, which the Discover page footer reads; `--reuse FILE` rescores
+an earlier run's Gemini picks without new calls). The simulated cohort (23,874 people at week 8,
+Nov 29), three different 30/70 splits by hashed id, about 2,140 testable cells per split from 30
+products, 30 category-for-a-goal and up to 30 trait-for-a-goal subjects. The simulator is the
 answer key (`cohort.latent_effects`): a skin-type finding is true when the subject's true effect
-for that skin type differs from the others' by 10% or more in the stated direction; every
-skin-tone band or region finding is false; goal and routine-size findings are unscored (not
-planted, but they can differ for real through the routine mix). The recall set is the 14 menu
-cells with a planted skin-type gap of 20% and at least 0.15 MDC95.
+for that skin type differs from the others' by 10% or more in the stated direction; skin-tone
+band findings are false (tone changes nothing); region findings are false too (region changes
+only which products people use; reported separately); goal and routine-size findings are
+unscored. The recall set: about 33 menu cells per split with a planted skin-type gap of 20% and
+at least 0.1 MDC95.
 
-| Proposer (same test on half B, BH at 0.05) | True proposals (scored) | Confirmed: true / false | Recall | Tone or region findings |
-|---|---|---|---|---|
-| Gemini (`discover`, 1 call per split) | 5 of 16 (31%) | 0 / 0 | 0 of 14 | 0 |
-| Rule: 10 largest \|z\| on half A | 3 of 16 (19%) | 0 / 0 | 0 of 14 | 0 |
-| Exhaustive: every cell, BH across all | 234 of 3,318 (7%) | 0 / 0 | 0 of 14 | 0 |
+| Proposer (same test on the 70%, BH at 0.05) | True proposals (scored) | Confirmed: true / false (3 splits) | Precision | Recall | Skin-tone / region findings |
+|---|---|---|---|---|---|
+| Gemini (`discover`, 1 call per split) | 27 of 30 (90%) | 14 / 0 | 100% | 8% | 0 / 0 |
+| Rule: 10 largest \|z\| on the 30% | 12 of 26 (46%) | 3 / 3 (+2 unscored) | 61% | 3% | 0 / 1 |
+| Exhaustive: every cell, BH across ~2,140 | 410 of 4,206 (10%) | 29 / 6 (+11 unscored) | 83% | 13% | 0 / 2 |
 
-- **Nothing is confirmed, by any proposer.** Product x segment differences are too small for half
-  of this cohort: per product, a skin type is 20-60 people per half, and a lasting improvement on
-  any target reading saturates for effective products. The strongest planted cells reach z = 1-3
-  on half B; with BH across 10 proposals that is short. Precision of confirmed findings is
-  therefore undefined, recall 0, false discoveries 0.
-- **What Gemini adds is the choice of what to test.** Its proposals are mechanism-led (oil-control
-  categories x oily / dry skin, barrier categories x sensitive skin) and true 1.7x as often as the
-  rule's, whose top-|z| picks are mostly region and routine-size noise. An earlier run (before the
-  fix below) had Gemini at 10 of 20 true.
-- **A calibration bug found by the answer key.** With plain rates a group of 10 with no outcome
-  has zero variance: the first run "confirmed" 4 of 1,681 null tone/region cells in the
-  exhaustive scan. Agresti-Caffo adjusted rates ((k + 1) / (n + 2)) removed all of them.
-- Not a claim about real people. Gemini calls for this eval: 6 (two runs of 3), plus one schema
-  retry.
+- **Gemini's proposals are almost all true, and every confirmed one is true.** It goes for the
+  mechanism (oil-control actives x oily vs dry skin, barrier actives x dry and sensitive skin)
+  and leaves tone and region alone. About 5 confirmed findings per split.
+- **Recall is low for everyone, and capped for Gemini**: it proposes at most 10 of the ~33
+  planted cells, so 30% is its ceiling. The exhaustive scan finds more true effects but also
+  false ones, including region cells (the comparison group in a region uses different products)
+  and skin-type cells where the comparison group's own products carry the skin effect.
+- **What changed from the first pass (same day, nothing confirmed by anyone)**: pooling products
+  by trait for a goal, a continuous outcome (weeks improved out of 8, instead of a lasting
+  improvement that saturates), confirming on 70% instead of 50%, and each group's variance
+  shrunk toward the pooled one (with plain rates a group of 10 with no outcome has zero
+  variance: the first run "confirmed" 4 null tone/region cells in the exhaustive scan).
+- The truth for trait subjects is the simulator's own mechanism, so they are where it is easiest
+  to be right: this measures whether the pipeline recovers a mechanism nobody told it about, not
+  a claim about real people. Gemini calls for the Discover evals: 9 (three runs of 3) plus one
+  schema retry; the table rescores the last run's picks (`--reuse`).
