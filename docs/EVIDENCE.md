@@ -159,3 +159,12 @@ OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 uv run python -m scripts.instrument_ret
 The same seed (`--seed 7`, the default) gives the same retakes. `minutes` in the file is how long
 the run took (2 workers on a laptop). Keep the workers low on a shared machine: every worker is a
 full engine.
+
+## Live voice latency (`api/scripts/voice_e2e.py`)
+
+Measured Nov 29 on a laptop against a local api (`AUTH_MODE=dev`, `DEV_STORE=memory`) with real Vertex (`gemini-live-2.5-flash-native-audio`, us-central1). The script speaks a question made with macOS `say` (16 kHz PCM, real-time frames) to `/v1/demo/voice/live` and times the audio the browser would hear. Three runs of "suggest a niacinamide serum, and what does it cost?": greeting audio 1.0 / 1.2 / 2.0 s after `ready` (median 1.2 s); first answer audio 2.7 / 3.0 / 6.9 s after the end of the question (median 3.0 s, includes the `search_catalog` tool call and the Model Armor screen); a tool was called every time; no guard correction and no refusal. Three more runs on a readings question (empty memory store) gave median 2.8 s. Single-digit samples from one machine: say "about 3 s" at most, never a guarantee.
+
+```bash
+cd api && AUTH_MODE=dev DEV_STORE=memory ENGINE_MODE=fixture uv run uvicorn app.main:app --port 8211
+cd api && uv run python scripts/voice_e2e.py --runs 3 --trace   # --question "..." for another question
+```

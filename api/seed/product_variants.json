@@ -1,0 +1,346 @@
+{
+ "built_at": "2026-11-29",
+ "note": "reviewed by hand; proposed by scripts/propose_variants.py (embedding) and confirmed by app/variants.confirm",
+ "groups": [
+  {
+   "brand": "111SKIN",
+   "canonical": "111skin-hyaluronic-acid-aqua-booster",
+   "variants": [
+    "111skin-hyaluronic-acid-aqua-booster-serum"
+   ],
+   "names": [
+    "Hyaluronic Acid Aqua Booster",
+    "Hyaluronic Acid Aqua Booster Serum"
+   ],
+   "min_cosine": 0.968
+  },
+  {
+   "brand": "Alpha-H",
+   "canonical": "alpha-h-daily-essential-moisturiser-spf50-with-hydrosella",
+   "variants": [
+    "alpha-h-daily-essential-moisturiser-spf50-with-hydrosellatm"
+   ],
+   "names": [
+    "Daily Essential Moisturiser SPF50+ With Hydrosella",
+    "Daily Essential Moisturiser SPF50+ With Hydrosella™"
+   ],
+   "min_cosine": 0.99
+  },
+  {
+   "brand": "COSRX",
+   "canonical": "cosrx-5-pdrn-hyaluronic-acid-vital-hydrating-hydrogel-mask-3ea",
+   "variants": [
+    "cosrx-5-pdrn-hyaluronic-acid-vital-hydrating-hydrogel-mask-pack-of-1"
+   ],
+   "names": [
+    "5 PDRN Hyaluronic Acid Vital Hydrating Hydrogel Mask",
+    "5 PDRN Hyaluronic Acid Vital Hydrating Hydrogel Mask (Pack of 1)"
+   ],
+   "min_cosine": 0.948
+  },
+  {
+   "brand": "Cetaphil",
+   "canonical": "cetaphil-gentle-skin-cleanser",
+   "variants": [
+    "cetaphil-gentle-skin-cleanser-1l"
+   ],
+   "names": [
+    "Gentle Skin Cleanser",
+    "GENTLE SKIN CLEANSER"
+   ],
+   "min_cosine": 0.962
+  },
+  {
+   "brand": "Chantecaille",
+   "canonical": "chantecaille-pure-rosewater",
+   "variants": [
+    "chantecaille-pure-rosewater-travel-size"
+   ],
+   "names": [
+    "Pure Rosewater",
+    "Pure Rosewater Travel Size"
+   ],
+   "min_cosine": 0.924
+  },
+  {
+   "brand": "Clinique",
+   "canonical": "clinique-moisture-surge-100h-auto-replenishing-hydrator",
+   "variants": [
+    "clinique-moisture-surgetm-100h-auto-replenishing-hydrator"
+   ],
+   "names": [
+    "Moisture Surge 100H Auto-Replenishing Hydrator",
+    "Moisture Surge™ 100H Auto-Replenishing Hydrator"
+   ],
+   "min_cosine": 0.984
+  },
+  {
+   "brand": "Dr. Dennis Gross",
+   "canonical": "dr-dennis-gross-advanced-retinol-ferulic-triple-correction-eye-serum",
+   "variants": [
+    "dr-dennis-gross-skincare-advanced-retinol-ferulic-triple-correction-eye-serum"
+   ],
+   "names": [
+    "Advanced Retinol + Ferulic Triple Correction Eye Serum",
+    "Advanced Retinol + Ferulic Triple Correction Eye Serum"
+   ],
+   "min_cosine": 1.0
+  },
+  {
+   "brand": "Dr. Dennis Gross",
+   "canonical": "dr-dennis-gross-skincare-alpha-beta-extra-strength-daily-peel",
+   "variants": [
+    "dr-dennis-gross-skincare-alpha-beta-extra-strength-daily-peel-pack-of-30",
+    "dr-dennis-gross-skincare-alpha-beta-extra-strength-daily-peel-pack-of-60"
+   ],
+   "names": [
+    "Alpha Beta Extra Strength Daily Peel",
+    "Alpha Beta Extra Strength Daily Peel (Pack of 30)",
+    "Alpha Beta Extra Strength Daily Peel (Pack of 60)"
+   ],
+   "min_cosine": 0.918
+  },
+  {
+   "brand": "Dr. Dennis Gross",
+   "canonical": "dr-dennis-gross-skincare-alpha-beta-universal-daily-peel",
+   "variants": [
+    "dr-dennis-gross-alpha-beta-universal-daily-peel",
+    "dr-dennis-gross-skincare-alpha-beta-universal-daily-peel-pack-of-30",
+    "dr-dennis-gross-skincare-alpha-beta-universal-daily-peel-pack-of-60"
+   ],
+   "names": [
+    "Alpha Beta Universal Daily Peel",
+    "Alpha Beta® Universal Daily Peel",
+    "Alpha Beta Universal Daily Peel (Pack of 30)",
+    "Alpha Beta Universal Daily Peel (Pack of 60)"
+   ],
+   "min_cosine": 0.916
+  },
+  {
+   "brand": "Dr. Dennis Gross",
+   "canonical": "dr-dennis-gross-skincare-vitamin-c-lactic-15-vitamin-c-firm-bright-serum",
+   "variants": [
+    "dr-dennis-gross-vitamin-c-lactic-15-vitamin-c-firm-bright-serum"
+   ],
+   "names": [
+    "Vitamin C Lactic 15% Vitamin C Firm & Bright Serum",
+    "Vitamin C + Lactic 15% Vitamin C Firm & Bright Serum"
+   ],
+   "min_cosine": 0.986
+  },
+  {
+   "brand": "Dr. Dennis Gross",
+   "canonical": "dr-dennis-gross-skincare-vitamin-c-lactic-biocellulose-brightening-treatment-mask",
+   "variants": [
+    "dr-dennis-gross-vitamin-c-lactic-biocellulose-brightening-treatment-mask"
+   ],
+   "names": [
+    "Vitamin C Lactic Biocellulose Brightening Treatment Mask",
+    "Vitamin C + Lactic Biocellulose Brightening Treatment Mask"
+   ],
+   "min_cosine": 0.983
+  },
+  {
+   "brand": "Drunk Elephant",
+   "canonical": "drunk-elephant-c-tango-multivitamin-eye-cream",
+   "variants": [
+    "drunk-elephant-c-tangotm-multivitamin-eye-cream"
+   ],
+   "names": [
+    "C-Tango Multivitamin Eye Cream",
+    "C-Tango™ Multivitamin Eye Cream"
+   ],
+   "min_cosine": 0.981
+  },
+  {
+   "brand": "Estée Lauder",
+   "canonical": "estee-lauder-advanced-night-repair-synchronized-multi-recovery-complex",
+   "variants": [
+    "estee-lauder-advanced-night-repair-synchronized-multi-recovery-complex-serum"
+   ],
+   "names": [
+    "Advanced Night Repair Synchronized Multi-Recovery Complex",
+    "Advanced Night Repair Synchronized Multi-Recovery Complex Serum"
+   ],
+   "min_cosine": 0.981
+  },
+  {
+   "brand": "Glow Recipe",
+   "canonical": "glow-recipe-strawberry-smooth-bha-aha-salicylic-serum",
+   "variants": [
+    "glow-recipe-strawberry-smooth-bha-aha-salicylic-serumtm"
+   ],
+   "names": [
+    "Strawberry Smooth BHA+AHA Salicylic Serum",
+    "Strawberry Smooth BHA + AHA Salicylic Serum™"
+   ],
+   "min_cosine": 0.968
+  },
+  {
+   "brand": "Good Molecules",
+   "canonical": "good-molecules-hydrating-facial-cleansing-gel",
+   "variants": [
+    "good-molecules-hydrating-facial-cleansing-gel-30ml-3-pack"
+   ],
+   "names": [
+    "Hydrating Facial Cleansing Gel",
+    "Hydrating Facial Cleansing Gel 30ml (3-Pack)"
+   ],
+   "min_cosine": 0.915
+  },
+  {
+   "brand": "Good Molecules",
+   "canonical": "good-molecules-lightweight-daily-moisturizer",
+   "variants": [
+    "good-molecules-lightweight-daily-moisturizer-100ml-2-pack",
+    "good-molecules-lightweight-daily-moisturizer-100ml-3-pack",
+    "good-molecules-lightweight-daily-moisturizer-30ml-2-pack",
+    "good-molecules-lightweight-daily-moisturizer-30ml-3-pack"
+   ],
+   "names": [
+    "Lightweight Daily Moisturizer",
+    "Lightweight Daily Moisturizer 30ml (2-Pack)",
+    "Lightweight Daily Moisturizer 30ml (3-Pack)",
+    "Lightweight Daily Moisturizer 100ml (2-Pack)",
+    "Lightweight Daily Moisturizer 100ml (3-Pack)"
+   ],
+   "min_cosine": 0.924
+  },
+  {
+   "brand": "Kiehl's",
+   "canonical": "kiehl-s-ultra-facial-moisturiser",
+   "variants": [
+    "kiehl-s-ultra-facial-moisturizer"
+   ],
+   "names": [
+    "Ultra Facial Moisturiser",
+    "Ultra Facial Moisturizer"
+   ],
+   "min_cosine": 0.969
+  },
+  {
+   "brand": "Medicube",
+   "canonical": "medicube-pdrn-pink-collagen-toning-gel-toner-pad",
+   "variants": [
+    "medicube-pdrn-pink-collagen-toning-gel-toner-pad-70ea"
+   ],
+   "names": [
+    "PDRN Pink Collagen Toning Gel Toner Pad",
+    "PDRN PINK COLLAGEN TONING GEL TONER PAD"
+   ],
+   "min_cosine": 0.968
+  },
+  {
+   "brand": "Omorovicza",
+   "canonical": "omorovicza-midnight-renewal",
+   "variants": [
+    "omorovicza-midnight-renewal-serum"
+   ],
+   "names": [
+    "Midnight Renewal",
+    "Midnight Renewal Serum"
+   ],
+   "min_cosine": 0.962
+  },
+  {
+   "brand": "Perricone MD",
+   "canonical": "perricone-md-high-potency-classics-face-finishing-firming-moisturiser",
+   "variants": [
+    "perricone-md-high-potency-classics-face-finishing-firming-moisturizer"
+   ],
+   "names": [
+    "High Potency Classics Face Finishing & Firming Moisturiser",
+    "High Potency Classics Face Finishing & Firming Moisturizer"
+   ],
+   "min_cosine": 0.972
+  },
+  {
+   "brand": "Purito Seoul",
+   "canonical": "purito-oat-in-calming-gel-cream",
+   "variants": [
+    "purito-seoul-oat-in-calming-gel-cream"
+   ],
+   "names": [
+    "Oat-in Calming Gel Cream",
+    "Oat-In Calming Gel Cream"
+   ],
+   "min_cosine": 0.991
+  },
+  {
+   "brand": "Re'equil",
+   "canonical": "re-equil-calming-and-purifying-gentle-cleanser",
+   "variants": [
+    "re-equil-calming-and-purifying-gentle-cleanser-mini"
+   ],
+   "names": [
+    "Calming & Purifying Gentle Cleanser",
+    "Calming & Purifying Gentle Cleanser Mini"
+   ],
+   "min_cosine": 0.974
+  },
+  {
+   "brand": "Re'equil",
+   "canonical": "re-equil-hydrating-and-soothing-gentle-cleanser",
+   "variants": [
+    "re-equil-hydrating-and-soothing-gentle-cleanser-mini"
+   ],
+   "names": [
+    "Hydrating & Soothing Gentle Cleanser",
+    "Hydrating & Soothing Gentle Cleanser Mini"
+   ],
+   "min_cosine": 0.968
+  },
+  {
+   "brand": "Re'equil",
+   "canonical": "re-equil-oil-free-aquagel-sunscreen",
+   "variants": [
+    "re-equil-oil-free-aquagel-sunscreen-mini"
+   ],
+   "names": [
+    "Oil-Free Aquagel Sunscreen",
+    "Oil-Free Aquagel Sunscreen Mini"
+   ],
+   "min_cosine": 0.98
+  },
+  {
+   "brand": "Re'equil",
+   "canonical": "re-equil-ultra-matte-dry-touch-sunscreen",
+   "variants": [
+    "re-equil-ultra-matte-dry-touch-sunscreen-mini"
+   ],
+   "names": [
+    "Ultra Matte Dry Touch Sunscreen",
+    "Ultra Matte Dry Touch Sunscreen Mini"
+   ],
+   "min_cosine": 0.966
+  },
+  {
+   "brand": "Re'equil",
+   "canonical": "re-equil-ultra-uv-hydrating-sunscreen",
+   "variants": [
+    "re-equil-ultra-uv-hydrating-sunscreen-mini"
+   ],
+   "names": [
+    "Ultra UV Hydrating Sunscreen",
+    "Ultra UV Hydrating Sunscreen Mini"
+   ],
+   "min_cosine": 0.962
+  },
+  {
+   "brand": "The Ordinary",
+   "canonical": "the-ordinary-niacinamide-10-zinc-1",
+   "variants": [
+    "the-ordinary-niacinamide-10-zinc-1-serum",
+    "the-ordinary-niacinamide-10-zinc-1-serum-for-oily-skin",
+    "the-ordinary-niacinamide-10-zinc-1-supersize-serum"
+   ],
+   "names": [
+    "Niacinamide 10% + Zinc 1%",
+    "Niacinamide 10% + Zinc 1% Serum",
+    "Niacinamide 10% + Zinc 1% Supersize Serum",
+    "Niacinamide 10% + Zinc 1% Serum for Oily Skin"
+   ],
+   "min_cosine": 0.903
+  }
+ ]
+}
