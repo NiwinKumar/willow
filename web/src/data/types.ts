@@ -206,8 +206,8 @@ export type RoutineEntry = {
   note?: RoutineNote | null
 }
 
-export type NoteTag = 'stinging' | 'dryness' | 'tightness' | 'breakouts' | 'oiliness' | 'redness_flare' | 'pleasant_texture' | 'scent_issue'
-export type RoutineNote = { text: string; tags: NoteTag[]; source: 'gemini' | 'none'; at: string }
+export type NoteTag = 'stinging' | 'dryness' | 'tightness' | 'breakouts' | 'oiliness' | 'redness_flare' | 'pleasant_texture' | 'scent_issue' | 'pilling' | 'visible_cast' | 'transfers' | 'under_makeup'
+export type RoutineNote = { text: string; tags: NoteTag[]; source: 'gemini' | 'none'; at: string; /** The routine product the note says it pills with or works with (Gemini picks it from the routine; api checks it). */ with_entry_id?: string | null }
 
 /** A validated schedule change for one flagged pair (POST /v1/routine/fixes): applied with PATCH /v1/routine/{id}. */
 export type RoutineFix = {
