@@ -18,6 +18,7 @@ import { Widget, shownPrice, type AnswerProduct, type WidgetLinks } from './widg
 import { uiWord, type AnswerLabels } from '../../lib/language'
 import { COMMISSION_NOTE, useStoreClick } from '../../lib/clicks'
 import { useChecks, type ProductCheck } from '../../lib/safety'
+import { withPairing } from '../../lib/pairing'
 import { CheckedChip } from '../../components/willow/CheckedChip'
 import { ReactionEscalation } from './ReactionEscalation'
 import { mentionsReaction } from '../../lib/reactions'
@@ -171,25 +172,6 @@ function copyText(blocks: AnswerBlock[], name: (id: string) => string | null, me
   return blocks
     .flatMap((b) => (b.type === 'answer' || b.type === 'note' ? [plainText(b.text, name, metricName)] : b.type === 'bullets' ? b.items.map((i) => `• ${plainText(i, name, metricName)}`) : []))
     .join('\n')
-}
-
-/**
- * The check a card shows for a product of this answer. When the routine check finds it in conflict with another
- * product of the same answer (reply.pairings, from the rule table), the card says "Check this" with that
- * reason first, never "No flags" beside a warning about the pair.
- */
-function withPairing(check: ProductCheck | undefined, pairing: { issue: string; suggestion: string; with: string[] } | undefined): ProductCheck | undefined {
-  if (!pairing) return check
-  const flag = {
-    rule: 'routine_pairing',
-    level: 'check' as const,
-    title: pairing.with.length ? `Check with ${pairing.with.join(' and ')}` : 'Check this pairing',
-    detail: [pairing.issue, pairing.suggestion].filter(Boolean).join(' '),
-    source: { label: 'Willow’s routine check (rule table)', url: null },
-    grade: null,
-  }
-  const base = check ?? { status: 'check' as const, flags: [], regulatory: null }
-  return { ...base, status: base.status === 'avoid' || base.status === 'not_sold' ? base.status : 'check', flags: [flag, ...base.flags] }
 }
 
 // Memoised: while an answer appears only the answer being revealed redraws.

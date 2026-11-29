@@ -36,7 +36,8 @@ from app.store import Store
 log = logging.getLogger("willow.why")
 
 PROMPT_ID = "why_changed"
-VERSION = 2  # a new version recomputes kept answers (2: Holm across the request, directions)
+VERSION = 3  # a new version recomputes kept answers (2: Holm across the request, directions;
+# 3: every tested explanation in plain words, `tested`)
 MAX_HYPOTHESES = 5
 METRIC_IDS = (
     "tone_ita", "pigment_spots", "tone_evenness", "redness", "blemishes", "pores", "texture",
@@ -521,6 +522,108 @@ def words(
     return text, chip
 
 
+COVARIATES_SHORT = "Photo light, sharpness or head turn"
+TIMING_TESTS = ("product_started", "product_stopped")
+
+
+def _p2(p: float) -> str:
+    """A raw p in two places, floored (0.049 reads 0.04, never a rounded-up 0.05)."""
+    floored = math.floor(p * 100) / 100
+    return "< 0.01" if floored < 0.01 else f"{floored:.2f}"
+
+
+def _signed(x: float, places: int) -> str:
+    v = round(x, places)
+    return ("+" if v > 0 else "−" if v < 0 else "") + _n(abs(v), places)
+
+
+def _result_words(h: Hypothesis, r: dict[str, Any]) -> tuple[str, str]:
+    """(outcome, words) for a test that did not pass, in plain words. outcome: not_significant
+    (its own test passed, the correction across the request's tests did not), no_link or
+    not_enough_data."""
+    if r["status"] == "not_enough_data":
+        if r.get("reason") == "no check-in before the date":
+            return "not_enough_data", "no check-in before that date to compare with"
+        return "not_enough_data", "not enough check-ins to test yet"
+    if r.get("reason") == "not significant once corrected":
+        n = r["family"]
+        return "not_significant", (
+            f"p {_p2(r['p'])}, not significant once corrected for {n} test{'s' if n != 1 else ''}"
+        )
+    if r.get("reason") == "stopped before the shift":
+        return "no_link", "it was stopped before the change began"
+    p = r.get("p")
+    if p is None or p * r.get("looks", 1) >= st.ALPHA:
+        return "no_link", "no clear link" + (f" (p {_p2(p)})" if p is not None else "")
+    # its p passed, another of the test's conditions did not
+    if r.get("band") is not None and r.get("effect") is not None and abs(r["effect"]) <= r["band"]:
+        return "no_link", "the shift stayed within your normal range"
+    if h.kind in TIMING_TESTS and not 0 <= r.get("onset_days", 0) <= st.MAX_ONSET_DAYS:
+        return "no_link", "the shift did not come in the weeks after it"
+    if r.get("top_zone"):
+        return "no_link", "the biggest change was in another area"
+    return "no_link", "no clear link"
+
+
+def tested_line(
+    h: Hypothesis,
+    r: dict[str, Any],
+    label: str,
+    places: int,
+    products: dict[str, dict],
+    m: dict[str, Any],
+) -> dict[str, Any]:
+    """One tested explanation in plain words, written by code from the test's own numbers
+    ("Started X 27 Sep → blemishes −19 from 4 Oct; p 0.04, not significant once corrected for 4
+    tests"). A product started before this reading improved gets that said first (Home's
+    "improved since you started it" is the same reading's verdict; the timing test is the
+    stricter question). Never a cause."""
+    e = products.get(h.product_id or "", {})
+    name = e.get("name", "")
+    if r["status"] == "supported":
+        outcome, said = "supported", "fits"
+    else:
+        outcome, said = _result_words(h, r)
+    if h.kind in TIMING_TESTS:
+        did = "Started" if h.kind == "product_started" else "Stopped"
+        day = e.get("started") if h.kind == "product_started" else e.get("stopped")
+        what = f"{did} {name}" + (f" {_date(day.isoformat())}" if day else "")
+        if r.get("effect") is not None and r.get("shift_day"):
+            what += (
+                f" → {label.lower()} {_signed(r['effect'], places)} from {_date(r['shift_day'])}"
+            )
+        improved = (
+            h.kind == "product_started"
+            and outcome != "supported"
+            and m.get("verdict") == "real_change"
+            and explain.way_of(m, m.get("delta")) == "improved"
+            and day is not None
+        )
+        if improved:
+            text = (
+                f"{label} improved after you started {name} ({_date(day.isoformat())}); the "
+                f"timing test can't single it out yet ({said})."
+            )
+            return {"kind": h.kind, "text": text, "outcome": outcome, "improved_since": True}
+        text = f"{what}; {said}"
+    elif h.kind == "usage_frequency":
+        text = f"How often you used {name}: {said}"
+    elif h.kind == "zone_specific":
+        where = changes.ZONE_WORDS.get(h.zone or "", "in one area")
+        text = f"Change mostly {where}: {said}"
+    elif h.kind == "capture_conditions":
+        text = f"{COVARIATES_SHORT}: {said}"
+    elif h.kind == "seasonal_or_time":
+        text = f"Time of day of your photos: {said}"
+    else:
+        short = changes.TAGS.get(h.tag or "", ("a note", ""))[0]
+        text = f"Check-ins tagged {short}: {said}"
+    return {"kind": h.kind, "text": text, "outcome": outcome, "improved_since": False}
+
+
+ORDER = {"supported": 0, "not_significant": 2, "no_link": 3, "not_enough_data": 4}
+
+
 def _also(h: Hypothesis, r: dict[str, Any], products: dict[str, dict], first: date) -> list[str]:
     """Other products started or stopped after the first check-in and within the onset window
     before the same shift: timing alone cannot tell them apart."""
@@ -550,8 +653,9 @@ def explain_change(
     metric_id: str,
     action: str = "why_changed",
 ) -> dict[str, Any] | None:
-    """GET /v1/sessions/{id}/why/{metric}: supported explanations only, each with its test.
-    None when the check-in has no such reading."""
+    """GET /v1/sessions/{id}/why/{metric}: the supported explanations, each with its test, and
+    `tested`: every explanation checked, in plain words, supported first. None when the
+    check-in has no such reading."""
     result = measured_result(doc) or {}
     m = next((x for x in result.get("metrics", []) if x["id"] == metric_id), None)
     if metric_id not in METRIC_IDS or not m or m.get("value") is None:
@@ -573,16 +677,17 @@ def explain_change(
     base = {"metric_id": metric_id, "session_id": sid, "n_check_ins": len(points)}
     if len(points) < st.MIN_POINTS:
         out = {**base, "source": "none", "enough": False, "proposed": 0, "dropped": 0,
-               "rejected": [], "supported": [], "checked": []}  # fmt: skip
+               "rejected": [], "supported": [], "checked": [], "tested": []}  # fmt: skip
     else:
         hyps, source, dropped = propose(store, uid, action, metric_id, f, products)
         hyps, rejected = directions(hyps, metric_id, products)
         if not hyps:
             hyps, source = by_rules(metric_id, products, points), "rules"
         places = explain.decimals(m)
-        supported, checked = [], []
+        supported, checked, tested = [], [], []
         for h, r in assess(hyps, points, products, logs):
             checked.append({**h.model_dump(exclude_none=True), "result": r})
+            tested.append({**tested_line(h, r, label, places, products, m), "p": r.get("p", 1.0)})
             if r["status"] == "supported":
                 text, chip = words(h, r, label, places, products)
                 supported.append(
@@ -595,9 +700,12 @@ def explain_change(
                     }
                 )
         supported.sort(key=lambda x: x["result"].get("p_adj", 1.0))  # strongest first
+        # supported first, then a product this reading improved after, then the closest calls
+        tested.sort(key=lambda t: (1 if t["improved_since"] else ORDER[t["outcome"]], t["p"]))
+        tested = [{k: v for k, v in t.items() if k != "p"} for t in tested]
         out = {**base, "source": source, "enough": True, "proposed": len(hyps),
                "dropped": dropped, "rejected": rejected, "supported": supported,
-               "checked": checked}  # fmt: skip
+               "checked": checked, "tested": tested}  # fmt: skip
     try:
         store.session_update(uid, sid, {f"why.{metric_id}": {"key": key, "v": VERSION, "out": out}})
     except Exception:  # a cache write never fails the answer

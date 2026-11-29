@@ -14,6 +14,7 @@ import { useRange } from './rangeStore'
 import { useAutopilot } from './sections/promote/useAutopilot'
 import { useRetailState } from './state'
 import type { BrandDetail, Insights } from './types'
+import { cohortKind } from './ui/cohort'
 import { useSegments, useView } from './useView'
 
 /*
@@ -68,6 +69,7 @@ export function useHomeCards(d: Insights) {
       proposals: openProposals(auto.data?.activity ?? []),
       brandOrgs,
       weeks: d.cohort.weeks,
+      simulated: cohortKind(d.cohort) !== 'real',
       carry,
       signals,
       switching: brandDetail.status === 'ready' ? brandDetail.data.switching : null,

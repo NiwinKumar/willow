@@ -164,6 +164,27 @@ def test_claims_reject_with_reasons_retry_once_then_drop(client, fake, proof, mo
     assert client.post("/v1/retailer/products/nope/claims", json={}).status_code == 404
 
 
+def test_drafts_lead_with_the_headline_statement():
+    """Finals, Nov 29: the drafter led with a goal statement (37% against 11%) over the product's
+    headline (88% against 53%). A draft citing the headline goes first; with none, the headline
+    statement itself does."""
+    head = {"id": "efficacy", "text": "Measured in 120 Willow users: 88% had a visible change."}
+    by_id = {"efficacy": head, "efficacy_dark_spots": {"id": "efficacy_dark_spots", "text": "x"}}
+
+    def draft(text, *sources):
+        return {"text": text, "subject": None, "sources": list(sources), "checks": ["ok"]}
+
+    goal, overall = draft("goal", "efficacy_dark_spots"), draft("overall", "efficacy")
+    assert proof_ai.headline_first([goal, overall], by_id, 280) == [overall, goal]
+    only_goal = proof_ai.headline_first([goal, draft("g2", "efficacy_dark_spots")], by_id, 280)
+    assert only_goal[0]["text"] == head["text"] and only_goal[0]["sources"] == ["efficacy"]
+    assert [d["text"] for d in only_goal[1:]] == ["goal", "g2"]
+    many = [draft(f"g{i}", "efficacy_dark_spots") for i in range(4)]
+    assert len(proof_ai.headline_first(many, by_id, 280)) == 3
+    # no headline among the statements: the drafts as they came
+    assert proof_ai.headline_first([goal], {}, 280) == [goal]
+
+
 def _said_facts():
     by_id = {f["id"]: f for f in proof_ai.said_facts(_view())}
     v = by_id["verdict"]["text"]

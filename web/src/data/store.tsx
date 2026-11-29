@@ -14,7 +14,7 @@ import { useAuth } from '../lib/useAuth'
 import { DataActivateContext, DataContext, type DataState, type DataStatus } from './context'
 import { holdDemo, peekDemo, pickDemo, releaseDemo, type DemoPick } from './demoSource'
 import { groupBySite, inFlight, isWatched, sitesWithResults, stalled } from './live'
-import { DEMO_EVENT } from './useData'
+import { DEMO_EVENT, enterDemo } from './useData'
 
 /** A session still uploading or measuring is read again on its own (GET one session), first after 5 s, then 10, then every 20. */
 const POLL_FIRST_MS = 5_000
@@ -63,6 +63,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener(DEMO_EVENT, on)
   }, [])
   const demo = params.get('demo') === '1' || stored
+  // ?demo=1 enters demo mode for this tab (like the judge tour's entry), so the next page is still in it.
+  const asked = params.get('demo') === '1'
+  useEffect(() => {
+    if (asked && !storedDemo()) enterDemo()
+  }, [asked])
   const { user, getIdToken } = useAuth()
   const uid = user?.uid ?? null
   // Sessions are kept with the uid they belong to, so a failed first load for the next person on

@@ -9,7 +9,7 @@ import { SegmentedControl } from '../../components/ui/SegmentedControl'
 import { ProductImage } from '../../components/willow/ProductImage'
 import { imageCredit } from '../../components/willow/productVisual'
 import { VerdictGlyph } from '../../components/willow/Verdict'
-import { useOwner, useRoutine } from '../../data/hooks'
+import { useOwner, useRoutine, useRoutineCheck } from '../../data/hooks'
 import type { Product, RoutineEntry, RoutineSchedule, StorePrice } from '../../data/types'
 import { api, localDay, retailerSaid } from '../../lib/api'
 import { CONCERN_LABEL, hasFullFacts, NO_PRICE } from '../../lib/catalog'
@@ -18,6 +18,7 @@ import { outcomeFor, type Outcome } from '../../lib/outcome'
 import { useQuery } from '../../lib/query'
 import { COMMISSION_NOTE, useStoreClick, type ClickSurface } from '../../lib/clicks'
 import { useChecks, useEvidenceClock } from '../../lib/safety'
+import { withRoutinePairings } from '../../lib/pairing'
 import { useOutcomes } from '../../lib/useOutcomes'
 import { useProductTests, testDay } from './productTests'
 import { activeLabel, categoryOf, entryName, metaLine, OUTCOME_GLYPH, useOutcomeSessions } from './routineModel'
@@ -85,7 +86,9 @@ function Body({ target, onClose, onAdd, surface }: { target: ProductTarget; onCl
   const [reaction, setReaction] = useState<ReactionTarget | null>(null)
   const clickStore = useStoreClick(surface)
   const checks = useChecks(productId ? [productId] : [])
-  const check = productId ? checks.checks[productId] : undefined
+  const routineCheck = useRoutineCheck(routine.data)
+  // in use and flagged in a pairing by the routine check: "Check this" with that reason, as on its row
+  const check = productId ? (inUse ? withRoutinePairings(checks.checks, routineCheck.data, routine.data ?? [], entryName) : checks.checks)[productId] : undefined
   const clock = useEvidenceClock()
   const tests = useProductTests()
   const navigate = useNavigate()

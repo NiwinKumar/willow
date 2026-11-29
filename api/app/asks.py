@@ -86,6 +86,60 @@ _MONEY_BACK = re.compile(
 )
 
 
+# A guarantee about the price ("guaranteed to be under 800 THB") is a shop's price, not a result:
+# it got the claim refusal (finals, Nov 29). A guarantee counts as one about price when a price
+# or budget word follows it within a few words, or (Hindi, Tamil, Japanese, Korean, where the
+# verb comes last) comes just before it, with nothing between them that ends the sentence.
+_CURRENCY = (
+    r"[$€£¥₹₩฿₱]\s*\d|\d\s*(?:thb|baht|usd|sgd|myr|idr|inr|php|vnd|aud|gbp|eur|krw|jpy|rm|rp)\b"
+    r"|\b(?:thb|usd|sgd|myr|idr|inr|php|vnd|rm|rp|rs\.?)\s*\d"
+)
+_PRICE: dict[str, str] = {
+    "en": r"\b(?:price[sd]?|pric(?:e|ing)|costs?|budget|cheap\w*|afford\w*|under|below|less\s+than"
+    r"|at\s+most|no\s+more\s+than|within|baht|dollars?|rupees?|ringgit)\b",
+    "hi": r"कीमत|क़ीमत|दाम|बजट|रुपय|रुपए|सस्त|से\s*कम|बाट",
+    "ta": r"விலை|பட்ஜெட்|ரூபாய்|மலிவ|குறைவ|பாட்",
+    "zh": r"价格|价钱|预算|便宜|低于|以下|以内|不超过|元|块钱|泰铢|美元|新元|令吉",
+    "ja": r"価格|値段|予算|安い|以下|以内|円|バーツ|ドル",
+    "ko": r"가격|예산|저렴|이하|이내|원|바트|달러",
+    "th": r"ราคา|งบ|บาท|ถูก|ไม่เกิน|ต่ำกว่า",
+    "id": r"\bharga\w*|\banggaran\b|\bbudget\b|\bmurah\b|\bdi\s*bawah\b|\bkurang\s+dari\b"
+    r"|\btidak\s+lebih\b|\brupiah\b|\bribu\b",
+    "ms": r"\bharga\w*|\bbajet\b|\bmurah\b|\bbawah\b|\bkurang\s+daripada\b|\bringgit\b",
+    "vi": r"\bgiá\b|ngân\s+sách|\brẻ\b|\bdưới\b|không\s+quá|\bđồng\b|\bbaht\b",
+    "tl": r"\bpresyo\b|\bhalaga\b|\bbudget\b|\bmura\b|mas\s+mababa|hindi\s+lalampas|\bpiso\b"
+    r"|\bbaht\b",
+}
+_PRICE_RE = {k: re.compile(f"(?:{v})|(?:{_CURRENCY})", re.I) for k, v in _PRICE.items()}
+# a guarantee of what the product does stays a claim even with a price beside it
+_RESULT: dict[str, str] = {
+    "en": r"\b(?:work|results?|effect\w*|fix|clear|cure|heal|improv\w*|fade|change|help)",
+    "hi": r"काम|असर|फ़ायदा|फायदा|ठीक|परिणाम",
+    "ta": r"வேலை|பலன்|விளைவு|குணம்",
+    "zh": r"有效|效果|治|改善|见效",
+    "ja": r"効果|効く|治|改善",
+    "ko": r"효과|치료|개선|낫",
+    "th": r"ได้ผล|ผลลัพธ์|หาย|ดีขึ้น|เห็นผล",
+    "id": r"\b(?:berhasil|ampuh|efektif|hasil|menyembuhkan)\b",
+    "ms": r"\b(?:berkesan|berhasil|hasil|sembuh)\b",
+    "vi": r"hiệu\s+quả|kết\s+quả|khỏi|cải\s+thiện",
+    "tl": r"\b(?:gagana|epektibo|resulta|gagaling)\b",
+}
+_RESULT_RE = {k: re.compile(v, re.I) for k, v in _RESULT.items()}
+_VERB_LAST = ("hi", "ta", "ja", "ko")
+_END = re.compile(r"[.!?。？！।]")
+AFTER, BEFORE = 24, 40  # characters read after (and before) the guarantee word
+
+
+def about_price(text: str, m: re.Match[str], lang: str) -> bool:
+    """Whether this guarantee match (a claim pattern's) is a guarantee about price or budget."""
+    after = _END.split(text[m.end() : m.end() + AFTER], maxsplit=1)[0]
+    before = _END.split(text[max(0, m.start() - BEFORE) : m.start()])[-1]
+    price, result = _PRICE_RE[lang], _RESULT_RE[lang]
+    near = [after, before] if lang in _VERB_LAST else [after]
+    return not any(result.search(t) for t in near) and any(price.search(t) for t in near)
+
+
 def _join(table: dict[str, str]) -> re.Pattern[str]:
     return re.compile("|".join(f"(?:{p})" for p in table.values()), re.I)
 
@@ -93,7 +147,20 @@ def _join(table: dict[str, str]) -> re.Pattern[str]:
 SKIN_AGE = _join(_SKIN_AGE)
 MEDICINE = _join(_MEDICINE)
 CLAIM = _join(_CLAIM)
+_CLAIM_BY_LANG = {k: re.compile(v, re.I) for k, v in _CLAIM.items()}
 LANGS = tuple(_SKIN_AGE)  # every language Willow answers in, other than English
+
+
+def claims_a_result(text: str) -> bool:
+    """A guarantee or "clinically proven" ask in one of the other languages, not counting a
+    guarantee about price (about_price) or a money-back one."""
+    if _MONEY_BACK.search(text):
+        return False
+    return any(
+        not about_price(text, m, lang)
+        for lang, pattern in _CLAIM_BY_LANG.items()
+        for m in pattern.finditer(text)
+    )
 
 
 def native(text: str) -> Ask | None:
@@ -104,6 +171,6 @@ def native(text: str) -> Ask | None:
         return "medicine"
     if SKIN_AGE.search(text):
         return "skin_age"
-    if CLAIM.search(text) and not _MONEY_BACK.search(text):
+    if claims_a_result(text):
         return "claim"
     return None

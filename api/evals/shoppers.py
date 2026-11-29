@@ -749,6 +749,12 @@ def markdown(result: dict[str, Any]) -> str:
         "Judge overruled | Judge flags, code clean | Code fail, judge clean | Clarity |",
         "|---|---|---|---|---|---|---|---|---|---|",
     ]
+    if r := m.get("rerun"):
+        lines[0] += (
+            f" Of these, {len(r['personas'])} ({', '.join(r['personas'])}) were re-run on "
+            f"{r['date']} after an advisor change ({r['calls']} calls, cap {r['max_calls']}); "
+            "the rest are from the earlier run."
+        )
     for k, a in s["by_intent"].items():
         lines.append(
             f"| {k} | {a['n']} | {a['success']}/{a['n']} | {a['hard_fail']}/{a['n']} | "
@@ -756,6 +762,28 @@ def markdown(result: dict[str, Any]) -> str:
             f"{a['judge_overruled']} | {a['judge_wrong_code_clean']} | {a['code_hard_judge_clean']} "
             f"| {a['mean_clarity']} |"
         )
+    return "\n".join(lines)
+
+
+def before_after(before: dict[str, Any], after: dict[str, Any], ids: list[str]) -> str:
+    """The same personas scored in two runs, per intent (a re-run's regression table)."""
+
+    def pick(res: dict[str, Any]) -> dict[str, Any]:
+        rows = [r for r in score(res)["rows"] if r["persona"] in ids]
+        return summarise(rows)["by_intent"]
+
+    b, a = pick(before), pick(after)
+    lines = [
+        "| Intent | Before | After | Clarity before | Clarity after |",
+        "|---|---|---|---|---|",
+    ]
+    for k in INTENTS:
+        if k in b or k in a:
+            x, y = b.get(k, {}), a.get(k, {})
+            lines.append(
+                f"| {k} | {x.get('success', '-')}/{x.get('n', '-')} | {y.get('success', '-')}/"
+                f"{y.get('n', '-')} | {x.get('mean_clarity', '-')} | {y.get('mean_clarity', '-')} |"
+            )
     return "\n".join(lines)
 
 
@@ -811,6 +839,13 @@ def main() -> None:
     ap.add_argument("--rescore", type=Path)
     ap.add_argument("--export-web", action="store_true")
     ap.add_argument("--docs", action="store_true")
+    ap.add_argument("--only", help="comma-separated persona ids to run (a re-run), in this order")
+    ap.add_argument(
+        "--merge-into",
+        type=Path,
+        help="with --only: put the re-run conversations into this earlier result (same seed), "
+        "print before / after for those personas, rescore and write it back",
+    )
     a = ap.parse_args()
     if a.rescore:
         result = json.loads(a.rescore.read_text())
@@ -820,11 +855,13 @@ def main() -> None:
         out = a.rescore
     else:
         personas = make_personas(a.seed, a.personas)
+        by_id = {p["id"]: p for p in personas}
+        chosen = [by_id[i] for i in a.only.split(",")] if a.only else personas
         meter = Meter(a.max_calls)
         real = gemini.client()  # keep a reference: a client nobody holds is closed
         gemini._client = SimpleNamespace(models=meter.wrap(real.models), _real=real)
         advisor.run_tool = _recording_run_tool
-        convs = run(personas, meter, a.workers)
+        convs = run(chosen, meter, a.workers)
         ran = {c["persona"] for c in convs}
         for p in personas:
             p["run"] = p["id"] in ran
@@ -842,6 +879,24 @@ def main() -> None:
             "personas": personas, "conversations": convs,
         }  # fmt: skip
         out = RESULTS / f"shoppers-{today}.json"
+        if a.merge_into:
+            base = json.loads(a.merge_into.read_text())
+            if base["meta"]["seed"] != a.seed:
+                raise SystemExit("--merge-into needs a result from the same seed")
+            before = json.loads(json.dumps(base))
+            base["conversations"] = [
+                new
+                if (new := next((c for c in convs if c["persona"] == old["persona"]), None))
+                else old
+                for old in base["conversations"]
+            ]
+            base["meta"]["rerun"] = {
+                "date": today, "personas": [c["persona"] for c in convs], "calls": meter.total(),
+                "max_calls": a.max_calls, "calls_by_model": dict(meter.calls),
+                "advisor_model": get_settings().gemini_model,
+            }  # fmt: skip
+            print(before_after(before, base, sorted(ran)))
+            result, out = base, a.merge_into
         out.write_text(json.dumps(result, indent=1, ensure_ascii=False, default=str))  # raw first
         result["scored"] = score(result)
         out.write_text(json.dumps(result, indent=1, ensure_ascii=False, default=str))

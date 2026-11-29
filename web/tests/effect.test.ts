@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import type { RoutineEntry, Session } from '../src/data/types.ts'
-import { effectHeadline, routineEffect as effectOf, type EffectDeps } from '../src/lib/effect.ts'
+import { effectHeadline, effectLine, routineEffect as effectOf, type EffectDeps } from '../src/lib/effect.ts'
 import type { Outcome } from '../src/lib/outcome.ts'
 
 const NOW = Date.parse('2026-10-18T12:00:00Z')
@@ -100,4 +100,12 @@ test('the headline counts only the products that can be judged', () => {
   assert.equal(effectHeadline({ helping: 0, away: 0, changed: 0, steady: 0, early: 2 }), 'Too early to say what your routine is doing.')
   assert.equal(effectHeadline({ helping: 2, away: 0, changed: 0, steady: 1, early: 1 }), '2 of 3 products show a real change in the direction you want.')
   assert.equal(effectHeadline({ helping: 0, away: 0, changed: 0, steady: 2, early: 0 }), 'Nothing has moved beyond your normal range yet.')
+})
+
+test("a row names its reading's verdict since the start, never the product 'Improved' alone", () => {
+  assert.equal(effectLine('helping', 'Blemishes'), 'Blemishes improved since you started it')
+  assert.equal(effectLine('helping', 'Blemishes', true), 'Blemishes improved since you started')
+  assert.equal(effectLine('away', 'Redness'), 'Redness moved the other way since you started it')
+  assert.equal(effectLine('helping', null, true), 'Improved')
+  assert.equal(effectLine('steady', 'Blemishes'), 'No change beyond your normal range')
 })

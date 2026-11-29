@@ -4,6 +4,7 @@
  * The journey is read once per entry and held, so a report never swaps its data while someone looks at it.
  */
 import { api, type SessionView } from '../lib/api'
+import { measuredViews } from './measured'
 
 /** `empty`: the api answered but the journey has no measured sessions; `error`: the api did not answer. */
 export type DemoPick = { source: 'real'; views: SessionView[] } | { source: 'unavailable'; views: null; reason: 'empty' | 'error' }
@@ -64,7 +65,7 @@ function request(): Promise<DemoPick> {
   inflight ??= api
     .demoJourney()
     .then((r) => {
-      journey = { views: r.sessions.filter((v) => v.session.status === 'done'), at: Date.now() }
+      journey = { views: measuredViews(r.sessions), at: Date.now() }
       return journey.views.length ? ({ source: 'real', views: journey.views } as const) : ({ source: 'unavailable', views: null, reason: 'empty' } as const)
     })
     .catch(() => ({ source: 'unavailable', views: null, reason: 'error' }) as const)

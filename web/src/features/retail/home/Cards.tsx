@@ -94,6 +94,11 @@ export function CardView({ c, index, canDecide, legacy, result = false, onDecide
           <Icon size={13} strokeWidth={1.9} />
         </span>
         <span className="min-w-0 flex-1 truncate text-proof-small text-ink-2">{c.type}</span>
+        {c.simulated ? (
+          <span title="Worked out from a cohort of simulated people, not real shoppers." className="retail-synthetic inline-flex h-6 shrink-0 items-center whitespace-nowrap rounded-pill px-2.5 text-proof-label font-medium">
+            Simulated
+          </span>
+        ) : null}
         {onAsk ? <AskAbout onAsk={() => onAsk(askAboutCard(c))} what={c.title} /> : null}
         {canDecide && !legacy ? <CardMenu onDecide={onDecide} /> : null}
       </div>

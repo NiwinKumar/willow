@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { statusOf } from '../range'
 import { sectionPath, useRetailState } from '../state'
 import type { ProductRow } from '../types'
+import { HEADLINE_MIN_N } from '../ranking'
 import { ErrorState, int, pct, pts, TierDot } from '../ui'
 import { proofRows } from './dashboard'
 
@@ -23,7 +24,8 @@ const ROWS = 5
 
 export function ProofPanel({ rows, mix, scopeWord, weeks, brand, className = '', loading = false, onRetry }: { rows: ProductRow[]; mix: 'brand' | 'retailer'; scopeWord: string; weeks: number; brand: string | null; className?: string; loading?: boolean; /** the products could not be read: say so, never "none of your products" */ onRetry?: () => void }) {
   const { carry } = useRetailState()
-  const { rows: shown, count } = proofRows(rows, ROWS)
+  // the catalog-wide "Strongest in …" list is a headline: products measured in HEADLINE_MIN_N people or more
+  const { rows: shown, count } = proofRows(rows, ROWS, mix === 'retailer' ? HEADLINE_MIN_N : 0)
   const title = mix === 'brand' ? 'How your products compare' : `Strongest in ${scopeWord}`
   return (
     <section aria-labelledby="proof-h" className={`flex min-w-0 flex-col rounded-card border border-line bg-surface ${className}`}>

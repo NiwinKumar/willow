@@ -157,3 +157,21 @@ export function effectHeadline(c: Record<Effect, number>): string {
   const word = c.helping === 1 ? 'product shows' : 'products show'
   return `${c.helping} of ${judged} ${word} a real change in the direction you want.`
 }
+
+/**
+ * A row's line, naming the reading when it is known ("Blemishes improved since you started it"): the reading's
+ * verdict since the product started, an association. Never the product "Improved" or "helping" on its own, which
+ * would read as the causal answer "What might explain it" gives more strictly. `short`: Home fitted to the screen.
+ */
+export function effectLine(effect: Effect, label: string | null, short = false): string {
+  const moved = { helping: 'improved', away: 'moved the other way', changed: 'shifted' } as const
+  if (label && effect in moved) return `${label} ${moved[effect as keyof typeof moved]} since you started${short ? '' : ' it'}`
+  if (short) return { helping: 'Improved', away: 'Moved the other way', changed: 'Shifted', steady: 'No change', early: 'Too early to tell' }[effect]
+  return {
+    helping: 'Improved since you started it',
+    away: 'Moved the other way since you started it',
+    changed: 'Shifted since you started it',
+    steady: 'No change beyond your normal range',
+    early: 'Too early to tell',
+  }[effect]
+}

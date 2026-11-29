@@ -728,3 +728,41 @@ def test_sample_numbers_follow_the_measured_lift_and_are_fixed_per_product():
     assert inc["lift_lo"] < 0 < inc["lift_hi"]  # the unclear result
     collecting = dev_seed.numbers("collecting", "p1", 0.3)["tally"]
     assert collecting["holdout"]["n"] < campaigns.MIN_GROUP
+
+
+def test_a_brand_seat_sees_the_retailers_campaign_on_its_product_read_only(fake):
+    """Finals, Nov 29: the brand seat said a product "has never had a campaign" while the retailer
+    seat showed a finished one on it. The brand seat lists it once, marked run by the retailer;
+    a campaign on another brand's product stays hidden."""
+    c = _as("both-seats")
+    mine = _create(c).json()  # the retailer seat, on The Ordinary's product
+    other = _create(c, pid=PROVEN_2).json()  # Minimalist's
+    brand = {"instance": "willow", "org_id": "willow-the-ordinary", "role": "analyst"}
+    assert c.post("/v1/proof/join", json=brand).status_code == 200
+
+    seen = c.get("/v1/retailer/campaigns", params={"org_id": "willow-the-ordinary"}).json()
+    rows = {r["id"]: r for r in seen["campaigns"]}
+    assert len(seen["campaigns"]) == len(rows)  # each campaign once
+    assert rows[mine["id"]]["run_by"] == "Willow retail"
+    assert rows[other["id"]]["run_by"] is None  # still the person's own row, not the brand's
+
+    # the retailer seat's own view is unchanged: nothing is marked run by someone else
+    plain = c.get("/v1/retailer/campaigns", params={"org_id": "willow"}).json()["campaigns"]
+    assert all(r["run_by"] is None for r in plain)
+
+    # another person's demo retailer campaign never reaches this brand seat
+    stranger = _as("stranger")
+    theirs = _create(stranger).json()
+    seen = c.get("/v1/retailer/campaigns", params={"org_id": "willow-the-ordinary"}).json()
+    assert theirs["id"] not in {r["id"] for r in seen["campaigns"]}
+
+
+def test_a_brand_seat_sees_a_real_retailer_campaign_of_its_instance(fake):
+    c = _as("brand-only")
+    brand = {"instance": "willow", "org_id": "willow-the-ordinary", "role": "analyst"}
+    assert c.post("/v1/proof/join", json=brand).status_code == 200
+    team = _as("retailer-team")
+    cid = _create(team).json()["id"]
+    fake.store.campaigns[cid] |= {"demo": False}  # a real retailer-team campaign
+    seen = c.get("/v1/retailer/campaigns", params={"org_id": "willow-the-ordinary"}).json()
+    assert [r["run_by"] for r in seen["campaigns"] if r["id"] == cid] == ["Willow retail"]
