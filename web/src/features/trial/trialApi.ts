@@ -7,7 +7,7 @@ import { useCallback } from 'react'
 
 import { useOwner } from '../../data/hooks'
 import { useData } from '../../data/useData'
-import { api, request } from '../../lib/api'
+import { api, request, type WhyTrialOffer } from '../../lib/api'
 import { invalidate, setQueryData, useQuery } from '../../lib/query'
 import { useAuth } from '../../lib/useAuth'
 
@@ -95,6 +95,18 @@ export function useTrial(id: string | null) {
     enabled: demo || Boolean(uid && id),
     staleMs: 60_000,
     public: demo,
+  })
+}
+
+/** Mei's plan on the demo journey (api GET /v1/demo/trial-plan): the why sheet's offer with its protocol, read-only
+ * (no analysis: nothing is started). */
+export type DemoTrialPlan = Omit<Trial, 'analysis' | 'status' | 'ended_at'> & { demo: true; note: string; offer: WhyTrialOffer }
+
+export function useDemoTrialPlan(sessionId: string | null, metricId: string | null) {
+  return useQuery(['trial-plan', 'demo', sessionId, metricId], () => api.demoTrialPlan(sessionId!, metricId!) as Promise<DemoTrialPlan>, {
+    enabled: Boolean(sessionId && metricId),
+    staleMs: 10 * 60_000,
+    public: true,
   })
 }
 

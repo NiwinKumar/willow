@@ -13,7 +13,7 @@ import { otherTested, trialHref } from './whyRows'
  * each with its test as a small "checked by" chip; below them, compactly, everything else that was tested and what
  * its test found, in words code wrote ("p 0.04, not significant once corrected for 4 tests"), so "nothing fits"
  * never hides the work. A product the person started that statistics could not single out, and that can go on one
- * side of the face, gets "Test it with a split-face trial" (pre-filled; demo mode opens the labelled example). Also
+ * side of the face, gets "Test it with a split-face trial" (pre-filled; demo mode opens Mei's read-only plan). Also
  * Wisp's why widget (advisor/widgets.tsx). Fewer than five check-ins: "Not enough check-ins yet". Hidden while loading fails (the
  * rest of the sheet stands on its own).
  */

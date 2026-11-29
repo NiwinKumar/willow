@@ -12,15 +12,17 @@ import { localDay, type WhyTrialOffer } from '../../lib/api'
 import { fmtDate } from '../../lib/format'
 import { Crumb, Page } from '../progress/parts'
 import { TrialChart } from './TrialChart'
-import { otherSide, sideWords, useTrial, useTrialWrites, type Trial, type TrialReading } from './trialApi'
+import { otherSide, sideWords, useDemoTrialPlan, useTrial, useTrialWrites, type Trial, type TrialReading } from './trialApi'
 
 /** /trial/new?entry=… (start; from the why sheet also &why=<check-in>&metric=<reading>), /trial/example (simulated,
- * labelled), /trial/:id (a running or ended trial). */
+ * labelled), /trial/demo?why=…&metric=… (Mei's plan from her why answer, demo mode, read-only), /trial/:id (a running
+ * or ended trial). */
 export default function TrialPage() {
   const { id = '' } = useParams()
   const [params] = useSearchParams()
   const sid = params.get('why')
   const metric = params.get('metric')
+  if (id === 'demo') return <DemoPlan sessionId={sid} metricId={metric} />
   if (id === 'new') return <StartTrial entryId={params.get('entry')} why={sid && metric ? { session_id: sid, metric_id: metric } : null} />
   return <TrialView id={id} />
 }
@@ -71,6 +73,45 @@ function StartTrial({ entryId, why }: { entryId: string | null; why: { session_i
           </Button>
         </div>
       </section>
+    </Page>
+  )
+}
+
+/** Demo mode: the plan the why sheet's offer leads to, built by the api from Mei's own why answer (Gemini's protocol,
+ * checked, with its reason). Nothing starts here; a judge starts a trial in an account of their own. */
+function DemoPlan({ sessionId, metricId }: { sessionId: string | null; metricId: string | null }) {
+  const navigate = useNavigate()
+  const q = useDemoTrialPlan(sessionId, metricId)
+  const p = q.data
+  if (sessionId && metricId && (q.status === 'loading' || (q.status === 'idle' && !p))) return <WillowLoader inline label="Loading Mei's plan" />
+  if (!p) return <EmptyState title="No trial plan to show" body="Mei's why answer for this reading has no split-face trial to show." />
+  return (
+    <Page label="Split-face trial">
+      <Crumb to="/routine" back="Routine" here="Split-face trial" />
+      <p role="note" className="m-0 self-start rounded-pill bg-sunken px-3.5 py-1.5 text-[13px]">
+        {p.note}
+      </p>
+      <header className="flex flex-col gap-1">
+        <h1 className="m-0 font-serif text-[34px] leading-[1.05] font-normal">{p.brand ? `${p.brand} ${p.name}` : p.name}</h1>
+        <p className="m-0 text-[14px] text-ink-2">
+          A plan from the check-in of {fmtDate(p.started_at)} · {p.weeks} weeks · nothing measured yet
+        </p>
+      </header>
+      <div className="grid gap-3.5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
+        <ProtocolCard trial={p} />
+        <section aria-label="What the trial would show" className="card flex flex-col gap-3 self-start p-5 text-[14px] leading-[1.5]">
+          <h2 className="m-0 text-h3 font-normal">What the trial would show</h2>
+          <p className="m-0">
+            Every face check-in after the start compares the trial side with the other side on {p.offer.label.toLowerCase()}. Light, season and sleep reach both sides alike, so what is left is the product, on her skin.
+          </p>
+          <div>
+            <Button variant="ghost" onClick={() => navigate('/trial/example')}>
+              See a worked example
+            </Button>
+          </div>
+        </section>
+      </div>
+      <Disclaimer />
     </Page>
   )
 }
@@ -143,7 +184,7 @@ function TrialView({ id }: { id: string }) {
   )
 }
 
-function ProtocolCard({ trial }: { trial: Trial }) {
+function ProtocolCard({ trial }: { trial: Pick<Trial, 'protocol' | 'side' | 'weeks'> }) {
   const p = trial.protocol!
   const list = (title: string, items: string[]) =>
     items.length ? (
