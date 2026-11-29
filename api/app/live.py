@@ -86,6 +86,8 @@ GREETING = (
 CORRECTIONS = {
     "number": "Sorry, I misspoke; I can only give numbers from your readings.",
     "wording": "Sorry, I misspoke; Willow only talks about how skin looks, not conditions.",
+    "comparison": "Sorry, I misspoke; I can only say a change is within or beyond your usual "
+    "variation when your readings show it.",
 }
 CORRECT = (
     "(Willow: your last spoken answer broke Willow's rules and was cut off. Say only this, in the "
@@ -156,9 +158,11 @@ class Guard:
     def __init__(self) -> None:
         self.allowed: set[str] = set()
         self.names: set[str] = set()
+        self.compared: list[dict[str, Any]] = []  # {delta, mdc95} pairs the tools returned
 
     def tool_result(self, result: dict[str, Any]) -> None:
         self.allowed |= numbers.collect(result)
+        self.compared += numbers.compared(result)
         # outcome rates may be spoken as percents (0.61 -> 61), as the typed Wisp allows
         rates = [v for k, v in _walk(result) if k == "measured_outcomes"]
         self.allowed |= numbers.percents(rates)
@@ -174,8 +178,9 @@ class Guard:
             self.allowed |= numbers.collect(value)
 
     def check(self, said: str, final: bool, lang: str | None = None) -> str | None:
-        """'number', 'wording' or None. While streaming (`final` False) only the text up to the
-        last space is checked, so "1" of a "12" still arriving is not read as a number."""
+        """'number', 'comparison', 'wording' or None. While streaming (`final` False) only the
+        text up to the last space is checked, so "1" of a "12" still arriving is not read as a
+        number."""
         text = said if final else said[: max(said.rfind(" "), 0)]
         if not text.strip():
             return None
@@ -184,6 +189,9 @@ class Guard:
         for value in spoken_numbers(text, open_end=not final):
             if not numbers.collect(value) & self.allowed:
                 return "number"
+        # "within X" / "beyond X" must be true of the change and band the tools returned
+        if numbers.false_comparison(text, self.compared):
+            return "comparison"
         for name in sorted(self.names, key=len, reverse=True):
             text = re.sub(re.escape(name), " ", text, flags=re.I)
         code = translate.normalise(lang) if lang else translate.detect(text)

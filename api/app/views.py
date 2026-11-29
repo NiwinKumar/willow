@@ -14,6 +14,7 @@ from datetime import datetime
 from typing import Any
 
 from app import changes, previews, storage
+from app.light import light_of
 from app.results import measured_result
 from app.store import iso
 
@@ -210,6 +211,7 @@ def session_view(
             "id": sid,
             "site": doc["site"],
             "capture_mode": doc["capture_mode"],
+            "light": light_of(doc),  # torch close-ups are their own series (app/light.py)
             "n_frames": doc["n_frames"],
             "created_at": iso(doc.get("created_at")),
             "status": doc["status"],

@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app import baselines, campaigns, changes, spot_diary, storage, tracks, views
 from app.auth import AuthUser, current_user
+from app.light import light_of
 from app.models import SetBaselineRequest, Site
 from app.results import measured_result
 from app.safety import SafetyProfile
@@ -43,16 +44,25 @@ def timeline(
                     "verdict": m["verdict"],
                     "confidence": m["confidence"],
                     "capture_mode": d["capture_mode"],
+                    "light": light_of(d),
                 }
             )
     calibrated = baselines.get(store, user.uid, site, "calibrated_raw")
     quick = baselines.get(store, user.uid, site, "uncalibrated")
+    # torch close-ups keep their own baselines (app/light.py): listed apart, labelled
+    torch = {
+        mode: baselines.get(store, user.uid, site, mode, "torch")
+        for mode in ("calibrated_raw", "uncalibrated")
+    }
     return {
         "site": site,
         "baseline_session_id": calibrated["session_id"] if calibrated else None,
         "baseline_session_ids": {
             "calibrated_raw": calibrated["session_id"] if calibrated else None,
             "uncalibrated": quick["session_id"] if quick else None,
+        },
+        "torch_baseline_session_ids": {
+            mode: b["session_id"] if b else None for mode, b in torch.items()
         },
         "metrics": series,
     }

@@ -36,6 +36,7 @@ from app import (
     safety,
     translate,
 )
+from app.light import light_of
 from app.results import measured_result
 from app.settings import get_settings
 from app.store import Store, iso
@@ -340,8 +341,11 @@ def context(store: Store, uid: str) -> dict[str, Any]:
         # A session that failed the quality check has no numbers: keep the last good reading.
         if doc.get("status") != "done" or result is None or not result["quality"]["passed"]:
             continue
-        latest[f"{doc['site']} ({doc['capture_mode']})"] = {
+        # a torch close-up is its own reading: never replaces (or is read as) the room one
+        torch = light_of(doc) == "torch"
+        latest[f"{doc['site']} ({doc['capture_mode']}{', torch' if torch else ''})"] = {
             "session_id": sid,
+            **({"light": "torch"} if torch else {}),
             "date": iso(doc.get("created_at")),
             "is_baseline": bool(doc.get("is_baseline")),
             "photos": doc.get("n_frames"),
@@ -1038,7 +1042,8 @@ def standard_explanation(store: Store, uid: str) -> dict[str, Any] | None:
         from app import baselines
 
         # quote the band each verdict was judged against (the baseline's), as analysis does
-        base = baselines.get(store, uid, doc["site"], doc.get("capture_mode", ""))
+        # a torch close-up was judged against the torch baseline, never the room-light one
+        base = baselines.get(store, uid, doc["site"], doc.get("capture_mode", ""), light_of(doc))
         own = not base or base.get("session_id") == sid
         bands = None if own else baselines.verdict_bands(base, result)
         explanation = explain.template(explain.with_bands(result, bands), own)
