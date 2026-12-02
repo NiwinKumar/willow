@@ -19,6 +19,7 @@ const SignIn = lazy(() => import('./features/website/SignIn'))
 const Welcome = lazy(() => import('./features/website/Welcome'))
 const Judge = lazy(() => import('./features/website/Judge'))
 const Present = lazy(() => import('./features/present/Present'))
+const PresentLoop = lazy(() => import('./features/present/Loop'))
 const Plan = lazy(() => import('./features/plan/Plan'))
 const Journey = lazy(() => import('./features/journey/Journey'))
 const BrandJourney = lazy(() => import('./features/journey/BrandJourney'))
@@ -65,6 +66,7 @@ export default function App() {
             <Route path="/welcome/:step" element={<Welcome />} />
             <Route path="/judge" element={<Judge />} />
             <Route path="/present" element={<Present />} />
+            <Route path="/present/loop" element={<PresentLoop />} />
             <Route path="/plan" element={<Plan />} />
             <Route path="/plan/:step" element={<Plan />} />
             <Route path="/journey" element={<Journey />} />
