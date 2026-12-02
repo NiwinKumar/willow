@@ -26,9 +26,13 @@ import { ProductTests } from './TestsTab'
 import { RoutineHistory } from './RoutineHistory'
 import { Suggestions } from './Suggestions'
 import { suggestionsOf } from './suggestedToday'
-import { FeelNudge } from './FeelCard'
+import { ReviewNudge } from './ReviewNudge'
+import { ReviewSheet } from './ReviewSheet'
 import { RequestNotice } from './RequestNotice'
 import { failureText, useRoutineWrites } from './writes'
+import { CheckSheet } from './CheckSheet'
+import { rowStates, timedConflicts } from './clash'
+import { useRecentTicks } from './useRecentTicks'
 import { useChecks, useEvidenceClock, useSafety } from '../../lib/safety'
 import { withRoutinePairings } from '../../lib/pairing'
 import type { ClickSurface } from '../../lib/clicks'
@@ -59,7 +63,8 @@ export default function Routine() {
   const current = useMemo(() => entries.filter((e) => !e.ended_at), [entries])
   const stopped = useMemo(() => entries.filter((e) => e.ended_at), [entries])
   const check = useRoutineCheck(routine.data)
-  const findings = useMemo(() => (check.data ? findingsOf(check.data, entries) : []), [check.data, entries])
+  const recent = useRecentTicks()
+  const findings = useMemo(() => (check.data ? findingsOf(check.data, entries, recent) : []), [check.data, entries, recent])
   const fixes = useRoutineFixes(routine.data, check.data)
   const today = localDay()
   const log = useRoutineLog()
@@ -81,6 +86,8 @@ export default function Routine() {
   const [history, setHistory] = useState(false)
   const [add, setAdd] = useState<AddPreset | null>(null)
   const [info, setInfo] = useState<ProductTarget | null>(null)
+  const [reviewing, setReviewing] = useState<RoutineEntry | null>(null)
+  const [checking, setChecking] = useState<RoutineEntry | null>(null)
   const [infoSurface, setInfoSurface] = useState<ClickSurface>('product_sheet')
   const [more, setMore] = useState<RoutineEntry | null>(null)
   const [testing, setTesting] = useState<TestTarget | null>(null)
@@ -99,7 +106,8 @@ export default function Routine() {
   const productIds = useMemo(() => current.map((e) => e.product_id).filter((x): x is string => Boolean(x)), [current])
   const checks = useChecks(productIds)
   // A product the routine check flags in a pairing reads "Check this" on its row, never "No flags" beside the card's warning.
-  const rowChecks = useMemo(() => withRoutinePairings(checks.checks, check.data, current, entryName), [checks.checks, check.data, current])
+  const rowChecks = useMemo(() => withRoutinePairings(checks.checks, check.data, current, entryName, recent), [checks.checks, check.data, current, recent])
+  const states = useMemo(() => rowStates(timedConflicts(check.data, current, recent, localDay()), current), [check.data, current, recent])
   const sample = showSampleBanner(current)
   const onPick = (id: 'details' | 'test' | 'trial' | 'reaction' | 'swap', e: RoutineEntry) => {
     if (id === 'details') setInfo({ entry: e })
@@ -143,7 +151,7 @@ export default function Routine() {
     }
   }
 
-  const suggested = suggestionsOf(findings, current, sessions, usedLastNight)
+  const suggested = suggestionsOf(findings, current, usedLastNight)
   const showTests = tab === 'tests' && !loading && !failed
   const showVerdict = tab === 'verdict' && !loading && !failed
   const attention = !loading && !failed
@@ -220,7 +228,7 @@ export default function Routine() {
       {attention && !showTests && !showVerdict ? (
         <>
           <RequestNotice onAdd={(p) => setAdd({ product: p })} />
-          <FeelNudge entries={entries} onOpen={(e) => setInfo({ entry: e, focus: 'feel' })} />
+          <ReviewNudge entries={entries} onReview={setReviewing} />
         </>
       ) : null}
 
@@ -228,7 +236,7 @@ export default function Routine() {
         <div className="@container">
           {/* The check and the side column share one height: the last side card grows to the check's foot, so no gap opens below either. */}
           <div className="grid grid-cols-[minmax(0,1fr)] items-stretch gap-3 @min-[1020px]:grid-cols-[minmax(0,1fr)_360px]">
-            <RoutineCheckCard check={check} findings={findings} count={current.length} onFind={find} onAlternate={alternateFinding} fixes={fixes.data} onApplyFix={applyFix} />
+            <RoutineCheckCard check={check} findings={findings} count={current.length} onFind={find} onAlternate={alternateFinding} fixes={fixes.data} onApplyFix={applyFix} onSee={setChecking} />
             {/* Beside the check only the unpaid picks; today's suggestions sit with Morning and Evening below, and
                 product tests have their own tab. */}
             <div className="flex min-w-0 flex-col gap-3 empty:hidden @min-[1020px]:[&>*:last-child]:flex-1">
@@ -243,7 +251,7 @@ export default function Routine() {
         <ProductTests current={current} tests={tests} treated={treated} controls={controls} />
       ) : showVerdict ? (
         current.length ? (
-          <ShelfVerdict entries={current} sessions={sessions} check={check.data} clock={clock.data ?? null} checks={rowChecks} onOpen={(e) => setInfo({ entry: e })} onStop={(e) => void writes.stop(e)} onSwap={(e) => onPick('swap', e)} />
+          <ShelfVerdict entries={current} sessions={sessions} check={check.data} clock={clock.data ?? null} checks={rowChecks} onOpen={(e) => setInfo({ entry: e })} onReview={setReviewing} onStop={(e) => void writes.stop(e)} onSwap={(e) => onPick('swap', e)} />
         ) : (
           <section className="card flex flex-col items-start gap-2 p-5" style={{ animation: 'wRise .5s both' }}>
             <span className="text-[17px]">No products to judge yet</span>
@@ -333,6 +341,8 @@ export default function Routine() {
                 sessions={sessions}
                 clock={clock.data ?? null}
                 checks={rowChecks}
+                states={states}
+                onCheck={setChecking}
                 onOpen={(e) => setInfo({ entry: e })}
                 onStop={(e) => void writes.stop(e)}
                 onMore={setMore}
@@ -340,7 +350,7 @@ export default function Routine() {
               />
             ))}
             <div className="side flex min-w-0 flex-col gap-3 empty:hidden @min-[620px]:col-span-2 @min-[1020px]:col-span-1">
-              {suggested.any ? <Suggestions findings={findings} entries={current} sessions={sessions} usedLastNight={usedLastNight} onFind={find} onAlternate={alternate} rowChecks={rowChecks} /> : null}
+              {suggested.any ? <Suggestions findings={findings} entries={current} usedLastNight={usedLastNight} onFind={find} onAlternate={alternate} /> : null}
               <SponsoredCard
                 inRoutine={everAdded}
                 onView={(productId) => {
@@ -402,7 +412,23 @@ export default function Routine() {
           setInfoSurface('product_sheet')
           setAdd({ product: p })
         }}
+        onReview={(e) => {
+          setInfo(null)
+          setReviewing(e)
+        }}
       />
+      <CheckSheet
+        entry={checking}
+        entries={entries}
+        check={check.data}
+        ticks={recent}
+        onClose={() => setChecking(null)}
+        onReaction={(e) => {
+          setChecking(null)
+          setReaction({ product_id: e.product_id, entry_id: e.id, name: entryName(e) })
+        }}
+      />
+      <ReviewSheet entry={reviewing} entries={entries} onClose={() => setReviewing(null)} onSwap={(e) => onPick('swap', e)} />
     </main>
   )
 }

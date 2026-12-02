@@ -1,9 +1,11 @@
 import { useMemo } from 'react'
 
-import type { RoutineCheck, RoutineEntry } from '../../data/types'
+import type { RoutineCheck, RoutineEntry, RoutineLogDay } from '../../data/types'
 import { useData } from '../../data/useData'
 import { categoryLabel } from '../../lib/catalog'
+import { localDay } from '../../lib/api'
 import { OUTCOME_SITES } from '../../lib/outcome'
+import { saidDays, timedConflicts } from './clash'
 
 // Product visuals: the packshot where the catalog has one, else the category orb (components/willow).
 export { categoryOf, orbGradient } from '../../components/willow/productVisual'
@@ -30,7 +32,8 @@ export const slotWords = (slots: ('am' | 'pm')[]) => (slots.length === 2 ? 'Morn
 export type Finding = {
   key: string
   severity: 'Low' | 'Moderate' | 'High'
-  kind: 'Conflict' | 'Duplicate' | 'Gap'
+  /** 'Days': a warning that waits until the person says which days they use the products. */
+  kind: 'Conflict' | 'Duplicate' | 'Gap' | 'Days'
   ai: boolean
   title: string
   products: string[]
@@ -52,14 +55,16 @@ export const SEVERITY_STYLE: Record<Finding['severity'], { glyph: string; bg: st
 
 const CONFLICT_SEVERITY = { info: 'Low', caution: 'Moderate', avoid_same_routine: 'High' } as const
 
-export function findingsOf(check: RoutineCheck, entries: RoutineEntry[]): Finding[] {
+export function findingsOf(check: RoutineCheck, entries: RoutineEntry[], ticks: RoutineLogDay[] = []): Finding[] {
   const byId = new Map(entries.map((e) => [e.id, e]))
   const found = (ids: string[]) => ids.map((id) => byId.get(id)).filter((e): e is RoutineEntry => Boolean(e))
   const names = (ids: string[]) => found(ids).map(entryName)
   const live = (ids: string[]) => ids.filter((id) => byId.has(id) && !byId.get(id)!.ended_at).length >= 2
   const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
-  const conflicts = check.conflicts.filter((c) => live(c.products)).map<Finding>((c) => {
+  const timed = timedConflicts(check, entries, ticks, localDay()).filter((c) => live(c.products))
+  const conflicts = timed.filter((c) => c.state === 'check').map<Finding>((c) => {
     const ns = names(c.products)
+    const apart = c.againstPlan ? `Your days keep these apart, but you ticked them together on ${c.ticked} ${c.ticked === 1 ? 'day' : 'days'}. ` : ''
     return {
       key: `c:${c.products.join('+')}:${c.issue}`,
       severity: CONFLICT_SEVERITY[c.severity],
@@ -68,8 +73,8 @@ export function findingsOf(check: RoutineCheck, entries: RoutineEntry[]): Findin
       title: c.issue,
       products: ns,
       entries: found(c.products),
-      alternate: c.products.length === 2 && /alternat/i.test(c.suggestion),
-      fix: c.suggestion,
+      alternate: !c.againstPlan && c.products.length === 2 && found(c.products).every(saidDays) && /alternat/i.test(c.suggestion),
+      fix: `${apart}${c.suggestion}`,
       question: c.severity === 'info' ? `What should I know about using ${ns.join(' and ')} together?` : `Why should I keep ${ns.join(' and ')} apart?`,
     }
   })
@@ -92,7 +97,13 @@ export function findingsOf(check: RoutineCheck, entries: RoutineEntry[]): Findin
       find: sun ? { category: 'sunscreen' } : { q: '' },
     }
   })
-  return [...conflicts, ...gaps, ...duplicates]
+  // every waiting warning is one question: which days
+  const waiting = [...new Set(timed.filter((c) => c.state === 'ask').flatMap((c) => c.products))].filter((id) => byId.has(id) && !byId.get(id)!.ended_at)
+  const unsaid = found(waiting).filter((e) => !saidDays(e))
+  const ask: Finding[] = unsaid.length
+    ? [{ key: 'days', severity: 'Low', kind: 'Days', ai: false, title: 'Which days do you use these?', products: names(unsaid.map((e) => e.id)), entries: unsaid, fix: 'Some of them may not belong in the same routine. Willow only flags that once it knows how often you use each.', question: `Which of ${names(waiting).join(', ')} shouldn’t be used on the same day?` }]
+    : []
+  return [...conflicts, ...gaps, ...ask, ...duplicates]
 }
 
 /** Outcome kind -> the verdict glyph it reads as (docs/DESIGN.md: ◆ real change, ○ inside the band, ◌ too early, — not measured). */

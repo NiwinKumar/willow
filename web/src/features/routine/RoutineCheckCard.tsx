@@ -2,7 +2,7 @@ import { ChevronDown, Info, RefreshCw, Sparkles } from 'lucide-react'
 import { useId, useState } from 'react'
 
 import { useShell } from '../../components/shell/ShellContext'
-import type { RoutineCheck, RoutineFix } from '../../data/types'
+import type { RoutineCheck, RoutineEntry, RoutineFix } from '../../data/types'
 import type { QueryResult } from '../../lib/query'
 import { useMediaQuery } from '../../lib/useMediaQuery'
 import { fixFor } from './fixes'
@@ -25,7 +25,7 @@ const ROWS_FROM = 3
  * findings are one-line rows that open on tap, so the lists stay in reach. It runs by itself whenever the
  * routine changes (useRoutineCheck is keyed by the routine); the icon button re-asks.
  */
-export function RoutineCheckCard({ check, findings, count, onFind, onAlternate, fixes, onApplyFix }: { check: QueryResult<RoutineCheck> & { rerun: () => Promise<void> }; findings: Finding[]; count: number; onFind: (f: Finding) => void; onAlternate: (f: Finding) => Promise<void>; fixes?: RoutineFix[]; onApplyFix?: (fix: RoutineFix) => Promise<void> }) {
+export function RoutineCheckCard({ check, findings, count, onFind, onAlternate, fixes, onApplyFix, onSee }: { check: QueryResult<RoutineCheck> & { rerun: () => Promise<void> }; findings: Finding[]; count: number; onFind: (f: Finding) => void; onAlternate: (f: Finding) => Promise<void>; fixes?: RoutineFix[]; onApplyFix?: (fix: RoutineFix) => Promise<void>; /** Opens a product's days, ticks and progress beside its warnings. */ onSee?: (e: RoutineEntry) => void }) {
   const shell = useShell()
   const phone = useMediaQuery('(max-width: 639px)')
   const [rerun, setRerun] = useState(false)
@@ -143,6 +143,11 @@ export function RoutineCheckCard({ check, findings, count, onFind, onAlternate, 
                       Find one
                     </button>
                   ) : null}
+                  {onSee && (f.kind === 'Conflict' || f.kind === 'Days') && f.entries.length ? (
+                    <button type="button" onClick={() => onSee(f.entries[0])} className="hit44 min-h-8 rounded-pill bg-white px-3.5 text-[12.5px] whitespace-nowrap text-ink">
+                      {f.kind === 'Days' ? 'Set days' : 'See your days'}
+                    </button>
+                  ) : null}
                   {fix ? (
                     <button type="button" disabled={alternating !== null} aria-busy={alternating === f.key} onClick={() => void apply(f, fix)} className="hit44 min-h-8 rounded-pill bg-white px-3.5 text-[12.5px] text-ink disabled:opacity-60">
                       {alternating === f.key ? 'Saving…' : 'Apply'}
@@ -177,8 +182,14 @@ export function RoutineCheckCard({ check, findings, count, onFind, onAlternate, 
                         <span className="flex flex-wrap items-center gap-x-2 text-[11.5px] text-[#C9CFFF]">
                           <span>
                             <span aria-hidden>{sev.glyph} </span>
-                            {f.severity}
-                            <span className="sr-only"> severity</span> {f.kind.toLowerCase()}
+                            {f.kind === 'Days' ? (
+                              'Not checked yet'
+                            ) : (
+                              <>
+                                {f.severity}
+                                <span className="sr-only"> severity</span> {f.kind.toLowerCase()}
+                              </>
+                            )}
                           </span>
                           {f.ai ? (
                             <span className="inline-flex items-center gap-1">

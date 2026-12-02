@@ -18,6 +18,7 @@ def entry(name, actives=(), slots=("pm",), category="serum", started="2026-11-20
         "slots": list(slots),
         "started_at": started,
         "ended_at": None,
+        "schedule": {"kind": "daily", "anchor": started},
     }
 
 
@@ -64,6 +65,12 @@ def test_candidates_come_from_the_persons_own_state():
     assert ("fix_conflict", "c1") in got and ("add_missing_step", "am") in got
     assert ("celebrate", "redness") in got and ("explain_change", "blemishes") in got
     assert not any(k == "retake_photo" for k, _ in got)
+
+
+def test_no_clash_nudge_until_the_person_says_which_days_they_use_each():
+    s = person()
+    s.routine_set("u", "r2", {**entry("Glycolic toner", ["glycolic acid"]), "schedule": None})
+    assert not any(x["kind"] == "fix_conflict" for x in proactive.candidates(s, "u", TODAY))
 
 
 def test_skin_tone_is_never_a_candidate():

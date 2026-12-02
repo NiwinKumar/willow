@@ -2,7 +2,7 @@ import { useCallback } from 'react'
 import { toast } from 'sonner'
 
 import { refreshRoutine, useOwner, useRoutine, useRoutineLog, useRoutineReader } from '../../data/hooks'
-import type { FeelTag, FeelVerdict, FinishAnswer, RoutineEntry, RoutineFix, RoutineSchedule } from '../../data/types'
+import type { FeelTag, FeelVerdict, FinishAnswer, ReviewAnswer, RoutineEntry, RoutineFix, RoutineSchedule } from '../../data/types'
 import { ApiError, api, localDay, type NewRoutineEntry } from '../../lib/api'
 import { fmtDate } from '../../lib/format'
 import { getQueryData, setQueryData } from '../../lib/query'
@@ -20,6 +20,18 @@ const readOnly = async (): Promise<never> => {
 const DEMO_KEY = ['routine', 'demo']
 const patchDemo = (id: string, next: Partial<RoutineEntry>) => setQueryData<RoutineEntry[]>(DEMO_KEY, (list) => (list ?? []).map((x) => (x.id === id ? { ...x, ...next } : x)))
 const inTab = ' (this demo tab only)'
+/** The entry as an answer would leave it (the demo tab keeps it; the api does the same on a real account). */
+function reviewed(e: RoutineEntry, answer: ReviewAnswer): Partial<RoutineEntry> {
+  const week = weekOf(e.started_at, localDay())
+  const at = new Date().toISOString()
+  const levels = Object.entries(answer.levels ?? {}).map(([aim, level]) => ({ aim, level, week, at }))
+  return {
+    aim_answers: [...(e.aim_answers ?? []).filter((a) => !(a.week === week && levels.some((l) => l.aim === a.aim))), ...levels],
+    ...(answer.verdict ? { feel: { verdict: answer.verdict, tags: e.feel?.tags ?? [], week, at } } : {}),
+    ...(answer.decision ? { review: { decision: answer.decision, verdict: answer.verdict ?? null, week, at } } : {}),
+  }
+}
+
 const demoWrites = {
   add: readOnly,
   remove: readOnly,
@@ -45,6 +57,15 @@ const demoWrites = {
     const feel = { verdict, tags, week: weekOf(e.started_at, localDay()), at: new Date().toISOString() }
     patchDemo(e.id, { feel })
     return { ...e, feel }
+  },
+  setAims: async (e: RoutineEntry, aims: string[]) => {
+    patchDemo(e.id, { aims })
+    return { ...e, aims }
+  },
+  review: async (e: RoutineEntry, answer: ReviewAnswer) => {
+    const next = reviewed(e, answer)
+    patchDemo(e.id, next)
+    return { ...e, ...next }
   },
   applyFix: async (fix: RoutineFix, entries: RoutineEntry[]) => {
     for (const p of fixPatches(fix, entries)) patchDemo(p.entry.id, p.apply)
@@ -189,6 +210,26 @@ export function useRoutineWrites() {
     [uid, getIdToken, refresh],
   )
 
+  /** What the person uses a product for. */
+  const setAims = useCallback(
+    async (e: RoutineEntry, aims: string[]) => {
+      const saved = await api.patchRoutine(await getIdToken(), e.id, { aims })
+      await refresh()
+      return saved
+    },
+    [getIdToken, refresh],
+  )
+
+  /** The answer about a product and its reason (dryness level, did it work, keep / longer / swap / stop). */
+  const review = useCallback(
+    async (e: RoutineEntry, answer: ReviewAnswer) => {
+      const saved = await api.putReview(await getIdToken(), e.id, answer)
+      await refresh()
+      return saved
+    },
+    [getIdToken, refresh],
+  )
+
   /** Finishing answers (private). The api's entry replaces the cached one. */
   const setFinish = useCallback(
     async (e: RoutineEntry, answers: Omit<FinishAnswer, 'answered_at'>) => {
@@ -229,7 +270,7 @@ export function useRoutineWrites() {
     [uid, getIdToken],
   )
 
-  return demo ? demoWrites : { add, stop, remove, setSlots, setSchedule, alternate, setFeel, setFinish, applyFix, setNote }
+  return demo ? demoWrites : { add, stop, remove, setSlots, setSchedule, alternate, setFeel, setAims, review, setFinish, applyFix, setNote }
 }
 
 /** Honest words for a failed write or read. */

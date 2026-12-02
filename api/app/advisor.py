@@ -22,6 +22,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from app import advisor_blocks as blocks_mod
 from app import (
+    advisor_goal,
     asks,
     baselines,
     catalog,
@@ -32,11 +33,13 @@ from app import (
     grounding,
     numbers,
     plan,
+    reactions,
     regions,
     regulatory,
     routine_check,
     routine_log,
     safety,
+    schedule,
     translate,
 )
 from app.light import light_of
@@ -56,7 +59,8 @@ TOOLS_BUDGET_S = 90.0
 TURN_BUDGET_S = 150.0
 DAILY_LIMIT = 20
 
-INSTRUCTIONS = """You are Wisp, Willow's skincare assistant. You help one person understand their
+INSTRUCTIONS = (
+    """You are Wisp, Willow's skincare assistant. You help one person understand their
 own measurements, check their routine and find products from Willow's facts-only catalog.
 - Always write in English, whatever language the person writes in and whatever language earlier
   replies in the conversation are in: Willow checks your English reply, then translates it into
@@ -105,11 +109,9 @@ own measurements, check their routine and find products from Willow's facts-only
   the one helping. Say so in one line, then point to "What might explain it" on their latest
   result, which tests a likely product with a short trial. To keep two products apart, say to
   use them at different times, never to stop one.
-- A product that stings, burns, itches, reddens or dries the skin: never suggest using it
-  differently or less often. Say to stop using it and rinse with water, and to see a doctor or
-  pharmacist if it doesn't settle in a few days; swelling, blisters, hives, a reaction near the
-  eyes or lips, or trouble breathing: get medical help now. They can log it with the product's
-  reaction button, which keeps it out of their suggestions.
+"""
+    + reactions.WISP_RULE
+    + """
 - CONTEXT.profile.safety is what the person told Willow (null = not set). life_stage pregnant,
   trying or breastfeeding: never suggest a retinoid or hydroquinone. reactive: prefer products
   with no fragrance, one new product at a time. avoid: ingredient groups they avoid.
@@ -129,6 +131,11 @@ own measurements, check their routine and find products from Willow's facts-only
 - Asked to recommend a product: call search_catalog with concern = the goal they name, else
   their first goal in CONTEXT.profile.goals; category only if they named one; max_price when
   they give a budget (a number in their currency); exclude_ingredients from their avoid list.
+  Its already_in_routine and reading_for_goal say what they already use for that goal and what
+  their check-ins or answers show; Willow adds those facts to your answer itself, so don't list
+  them again. Weigh them: say in a few words whether another product is needed or whether using
+  what they have comes first, and call a new one an addition or a swap, never a first product
+  when they already use one. Don't recommend something already in their routine as new.
   Recommend exactly one product when they ask for one (or "a" product), never more than 3.
   Each one gets "why this one for you" in one line: their goal or skin type, or a reading in
   CONTEXT that moved the other way; then its price (or "no price checked in <currency>"); then
@@ -154,6 +161,7 @@ own measurements, check their routine and find products from Willow's facts-only
   pharmacist. Never write acne, treat, cure or heal; say blemishes or breakouts.
 - Quote measurements only when the question is about results; never pad an answer with them.
 - British spelling (colour, moisturiser), but say "catalog"."""
+)
 
 # How the reply is written (the final, structured call).
 FORMAT_RULES = """
@@ -455,6 +463,7 @@ def context(store: Store, uid: str) -> dict[str, Any]:
     first = now - timedelta(days=routine_log.RECENT_DAYS)
     logs = store.routine_logs(uid, first.isoformat(), now.isoformat()) if entries else []
     since = (store.user_get(uid) or {}).get("routine_log_since") if entries else None
+    user = store.user_get(uid) or {}
     routine = [
         {
             "id": eid,
@@ -469,6 +478,24 @@ def context(store: Store, uid: str) -> dict[str, Any]:
             "recent_use": routine_log.recent_use(e, eid, logs, now, since),
             # the person's own latest verdict and look-and-feel words (null = not asked yet)
             "feel": feel.words(e.get("feel")),
+            "listed_for": [advisor_goal.words(c) for c in e.get("concerns") or []],
+            # what the person says they use it for (app/product_review.py); [] = not said
+            "used_for": [advisor_goal.words(c) for c in e.get("aims") or []],
+            # null = not said (never assume every day)
+            "how_often": schedule.words(e["schedule"]) if e.get("schedule") else None,
+            "own_answers": [
+                {
+                    "goal": advisor_goal.words(x["aim"]),
+                    "week": x["week"],
+                    "feels": advisor_goal.LEVEL_WORDS.get(x["level"]),
+                }
+                for x in e.get("aim_answers") or []
+            ]
+            or None,
+            "reaction_advice": reactions.advice_for(
+                list((e.get("feel") or {}).get("tags") or []),
+                reactions.logged_level(user, eid, e.get("product_id")),
+            ),
         }
         for eid, e in entries
     ]
@@ -737,6 +764,19 @@ def run_tool(
         currency = currency or args.get("currency")
         every, found, relaxed = _search(args, profile, currency)
         tiers = plan.proof_tiers()
+        concern = args.get("concern")
+        goal: dict[str, Any] = {}
+        if concern and not args.get("query"):
+            # looking for something for a goal: never offer what they use already as new, and
+            # say what they use and what it shows (advisor_goal)
+            using = {
+                e.get("product_id") for _, e in store.routine_list(uid) if not e.get("ended_at")
+            }
+            found = [p for p in found if p["product_id"] not in using]
+            goal = {
+                "already_in_routine": advisor_goal.in_routine(store, uid, concern),
+                "reading_for_goal": advisor_goal.reading(store, uid, concern),
+            }
         found = _ranked(found, market, currency, tiers)[:MAX_FOUND]
         # still none: the one most results are priced in
         currency = currency or _common_currency(found)
@@ -747,6 +787,7 @@ def run_tool(
             ],
             "price_currency": currency,
             "measured_outcomes": _outcomes([p["product_id"] for p in found]),
+            **goal,
         }
         if relaxed:
             out["relaxed"] = relaxed
@@ -1028,12 +1069,41 @@ def chat(
             and not not_english
         ):
             out_blocks = blocks_mod.normalize(reply.blocks, session_ids, product_ids)
+            # about a product that bothers their skin, only the fixed advice says how to use it
+            advised = {r["product_id"] for r in ctx["routine"] if r["reaction_advice"]}
+            if advised & blocks_mod.product_refs(reply.blocks):
+                out_blocks = without_own_schedule(out_blocks)
+            out_blocks += owed_stop_advice(
+                ctx["routine"], blocks_mod.product_refs(reply.blocks), written
+            )
+            # what they already use for the goal asked about, added by code after the answer
+            seen: set[str] = set()
+            extra_ids: list[str] = []
+            for t in tool_outputs:
+                concern = t["args"].get("concern")
+                if "already_in_routine" not in t["result"] or concern in seen:
+                    continue
+                already = t["result"]["already_in_routine"]
+                out_blocks.insert(
+                    1 + len(seen),
+                    advisor_goal.note(concern, already, t["result"]["reading_for_goal"]),
+                )
+                seen.add(concern)
+                extra_ids += [
+                    p["product_id"] for p in already[: advisor_goal.SHOWN] if p["product_id"]
+                ]
             if simulated and cohort_unlabelled(written, rate_percents):
                 # a cohort figure never reaches a shopper without saying the cohort is simulated
                 out_blocks.append({"type": "note", "text": COHORT_NOTE})
             # every product the answer names, in the order it first names them
             shown_ids = list(
-                dict.fromkeys([*blocks_mod.ordered_product_refs(reply.blocks), *reply.product_ids])
+                dict.fromkeys(
+                    [
+                        *blocks_mod.ordered_product_refs(reply.blocks),
+                        *reply.product_ids,
+                        *extra_ids,
+                    ]
+                )
             )[:6]
             products = [p for i in shown_ids if (p := catalog.by_id(i))]
             names = {p["product_id"]: f"{p['brand']} {p['name']}" for p in products}
@@ -1075,6 +1145,35 @@ def chat(
     named = not translate.clean_words(asked, translate.detect(asked))
     fixed = SCOPE_REPLY if explain.BANNED.search(asked) or named else NO_ANSWER
     return _fixed(fixed, retrieval)
+
+
+def owed_stop_advice(
+    routine: list[dict[str, Any]], named: set[str], written: list[str]
+) -> list[dict[str, str]]:
+    """Notes for products the answer names whose advice says when to stop (stinging, or a logged
+    stop) when the answer left that line out: Gemini may give only the milder half."""
+    stop = reactions.OUTCOMES["stop"]["title"]
+    if any(stop in t for t in written):
+        return []
+    return [
+        {"type": "note", "text": f"[product:{r['product_id']}]: {r['reaction_advice']}"}
+        for r in routine
+        if r["product_id"] in named and stop in (r["reaction_advice"] or "")
+    ][:1]
+
+
+def without_own_schedule(blocks: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The blocks without any bullet or note that sets a schedule of the model's own beside the
+    reaction form's advice; the answer itself is held to the instructions."""
+    out = []
+    for b in blocks:
+        if b["type"] == "bullets":
+            items = [i for i in b["items"] if not reactions.OWN_SCHEDULE.search(i)]
+            if items:
+                out.append({**b, "items": items})
+        elif b["type"] != "note" or not reactions.OWN_SCHEDULE.search(b["text"]):
+            out.append(b)
+    return out
 
 
 # Told on the second attempt when the first reply was written in the person's language.

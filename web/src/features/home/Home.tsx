@@ -30,6 +30,8 @@ import { useProductTests } from '../routine/productTests'
 import { useOutcomeSessions } from '../routine/routineModel'
 import { useSessionView } from '../progress/useSessionView'
 import { restsOn } from '../routine/schedule'
+import { timedConflicts } from '../routine/clash'
+import { useRecentTicks } from '../routine/useRecentTicks'
 import { readForearm } from './forearm'
 import { TrialChip } from '../trial/TrialChip'
 import { HeroCard, type HeroLine } from './HeroCard'
@@ -295,6 +297,7 @@ function HomeBody() {
   // (a product "in use for 13 weeks" in a journey whose last check-in was in its eighth week).
   const asOfSession = demo ? outcomeSessions.filter(usable).reduce<Session | null>((a, b) => (!a || b.created_at > a.created_at ? b : a), null) : null
   const asOf = asOfSession ? new Date(asOfSession.created_at).getTime() : undefined
+  const ticks = useRecentTicks()
   const effect = useMemo(() => routineEffect(entries ?? [], outcomeSessions, check.data, asOf), [entries, outcomeSessions, check.data, asOf])
   const forearm = readForearm(data.series('forearm_treated')?.sessions ?? EMPTY, data.series('forearm_control')?.sessions ?? EMPTY, demo ? null : tests.running)
   const latestRead = latest(series, (s) => s.status === 'done')
@@ -405,7 +408,8 @@ function HomeBody() {
 
   const am = activeIn(entries, 'am')
   const pm = activeIn(entries, 'pm')
-  const conflict = check.data?.conflicts[0]
+  // the first warning that applies: one waiting on the person's use days is asked on the routine page, not shown as a tip
+  const conflict = timedConflicts(check.data, entries ?? [], ticks, localDay()).find((c) => c.state === 'check')
   const conflictNames = conflict ? conflict.products.map((id) => byId.get(id)).filter((e): e is RoutineEntry => Boolean(e)) : []
   // two products with the same short name (two niacinamide serums) carry their brand in the tip too
   const routineNames = distinctNames((entries ?? []).filter((e) => !e.ended_at))

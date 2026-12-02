@@ -152,3 +152,36 @@ def test_alternating_products_are_not_flagged_together():
 
     acid["schedule"] = {"kind": "alternate", "anchor": _day(2)}  # same nights again
     assert len(routine_check.rule_findings([retinal, acid])["conflicts"]) == 1
+
+
+def test_a_schedule_that_keeps_a_pair_apart_is_listed_for_the_apps_tick_check():
+    retinal = _entry("r_ret", ["retinal"], sched={"kind": "alternate", "anchor": _day()})
+    acid = _entry("r_gly", ["glycolic acid"], sched={"kind": "alternate", "anchor": _day(1)})
+    found = routine_check.rule_findings([retinal, acid])
+    assert found["conflicts"] == []
+    [kept] = found["kept_apart"]
+    assert set(kept["products"]) == {"r_ret", "r_gly"} and kept["together"] == "slot"
+
+
+def test_two_exfoliants_are_flagged_only_on_a_shared_day_or_with_no_day_off():
+    mon = _entry("r_a", ["glycolic acid"], sched={"kind": "days", "days": [0]})
+    thu = _entry("r_b", ["salicylic acid"], sched={"kind": "days", "days": [3]})
+    apart = routine_check.rule_findings([mon, thu])
+    assert apart["conflicts"] == []
+    assert [k["together"] for k in apart["kept_apart"]] == ["day"]
+
+    thu["schedule"] = {"kind": "days", "days": [0, 3]}  # Monday is now shared
+    [found] = routine_check.rule_findings([mon, thu])["conflicts"]
+    assert "over-exfoliate" in found["issue"] and found["together"] == "day"
+
+    # never the same day, but between them an acid every day
+    mon["schedule"] = {"kind": "alternate", "anchor": _day()}
+    thu["schedule"] = {"kind": "alternate", "anchor": _day(1)}
+    assert len(routine_check.rule_findings([mon, thu])["conflicts"]) == 1
+
+
+def test_profile_cautions_do_not_depend_on_use_days():
+    mon = _entry("r_ret", ["retinal"], sched={"kind": "days", "days": [0]})
+    thu = _entry("r_gly", ["glycolic acid"], sched={"kind": "days", "days": [3]})
+    found = routine_check.findings_for([mon, thu], {"reactive": True})["conflicts"]
+    assert [c for c in found if "reacts easily" in c["issue"] and "together" not in c]

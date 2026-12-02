@@ -660,7 +660,7 @@ The retail dashboard is branded **Proof by Willow** (earlier “Willow Proof”;
 - "Notes and routine changes": the Show all / Show the latest 8 button sits top right of the card as a solid ink pill.
 
 ### Routine page (compact)
-- Order: asks that need an answer first (Request notice, the Quick check), then the Routine check beside Suggested today (or the Product test strip when there is nothing to suggest), then Morning and Evening beside the Product test strip and the sponsored card.
+- Order: asks that need an answer first (Request notice, the Quick check), then the Routine check beside Routine tips (or the Product test strip when there is nothing to do), then Morning and Evening beside the Product test strip and the sponsored card.
 - The Routine check is plain text on the blue card: severity and kind are words (no pills), a small icon button re-runs it, and each finding's actions sit bottom right (Ask Wisp why last).
 - Routine check layout: the top right holds a small "How this was checked" ghost button (info icon) beside the icon-only re-run button; it opens a calm full-width note under the header. Each finding is its own soft inset panel (label, title, one row of products at 26px, one muted line, then a hairline and the actions bottom right), in a 2-column grid on wide containers and 1 column on narrow, with the action rows aligned across a row.
 - Product rows use `compactName` (cut at the first qualifier, brand and strengths dropped, type word kept); the full name is in the tooltip and the accessible label. Schedule notes and the ◆ change are plain text, not pills.
@@ -678,7 +678,7 @@ The retail dashboard is branded **Proof by Willow** (earlier “Willow Proof”;
 - The Routine header controls (switcher, History, Add product) share one 8px gap.
 - Routine header: the Routine / Product tests switcher sits on the design's glass track (`SegmentedControl frosted`: bg-glass, blur, white inset ring) and History is a glass button, like the other header controls over the gradient; no grey track and no brown outline.
 - Routine bottom row: Morning, Evening and the Product test card are always the same height (the tallest of them), so a 3-product slot beside a 4-product slot still lines up; the test card spreads its content top to bottom.
-- Cards that share a row with a taller card fill it instead of leaving empty space: "Suggested today" spreads its rows evenly down the card, and the Product test card puts its icon at the top and its button at the bottom right.
+- Cards that share a row with a taller card fill it instead of leaving empty space: "Routine tips" spreads its rows evenly down the card, and the Product test card puts its icon at the top and its button at the bottom right.
 
 ### Day page (the one result page, compact)
 - /result redirects to the day page (`/progress/:day`), which is the one result page; the Spot diary and the big hero are gone. Small by default: the whole top of the page fits one screen.

@@ -172,6 +172,9 @@ export type Session = {
 
 export type SiteSeries = { site: Site; sessions: Session[] }
 
+export type ReviewDecision = 'keep' | 'longer' | 'swap' | 'stop'
+export type ReviewAnswer = { levels?: Record<string, number>; verdict?: FeelVerdict; decision?: ReviewDecision }
+
 export type RoutineEntry = {
   id: string
   product_id: string | null
@@ -196,6 +199,12 @@ export type RoutineEntry = {
   /** The catalog packshot (catalog products only), joined by GET /v1/routine. */
   image_url?: string | null
   image_source?: string | null
+  /** What the person uses it for (concern ids, at most 2); empty until they say. */
+  aims?: string[]
+  /** Their own answers about a goal Willow can't measure (dryness): one per goal per week. PUT /v1/routine/{id}/review. */
+  aim_answers?: { aim: string; level: number; week: number; at: string }[]
+  /** What they decided at the latest review. */
+  review?: { decision: ReviewDecision; verdict: FeelVerdict | null; week: number; at: string } | null
   /** The person's own latest verdict on the product (self-reported, never a measurement). PUT /v1/routine/{id}/feel. */
   feel?: FeelAnswer | null
   /** One answer per week, oldest first (a new answer in the same week replaces it), at most 26. */
@@ -243,7 +252,10 @@ export type ProductTest = {
 export type RoutineLogDay = { date: string; used: Record<string, ('am' | 'pm')[]> }
 
 export type RoutineCheck = {
-  conflicts: { products: string[]; issue: string; severity: 'info' | 'caution' | 'avoid_same_routine'; suggestion: string; source: 'rule' | 'model' }[]
+  /** `together`: the finding depends on timing, in the same morning or evening ('slot') or the same day ('day'). */
+  conflicts: { products: string[]; issue: string; severity: 'info' | 'caution' | 'avoid_same_routine'; suggestion: string; source: 'rule' | 'model'; together?: 'slot' | 'day' }[]
+  /** Findings the person's use days keep from applying; checked against their ticks. */
+  kept_apart?: RoutineCheck['conflicts']
   duplicates: { active: string; products: string[]; note: string }[]
   gaps: { need: string; why: string; suggestion: string }[]
   notes: string[]

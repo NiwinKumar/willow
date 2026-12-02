@@ -180,7 +180,7 @@ export function ChangesPanel(props: { sessionId: string; edit?: boolean; onDone:
             ) : null}
             {fresh.reaction ? (
               <span role="note" className="rounded-[14px] bg-caution-bg px-3 py-2 text-caution">
-                That sounds like your skin reacted to something. If it burns, swells or spreads, stop the product and see a dermatologist. You can log a reaction in Routine.
+                That sounds like your skin reacted to something. Mild stinging or dryness can settle if you use the product less often for a week. If it is strong, lasts, swells or spreads, or you see redness or itch, stop it and see a doctor or dermatologist. You can log a reaction in Routine.
               </span>
             ) : null}
           </div>
