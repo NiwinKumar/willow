@@ -41,7 +41,7 @@ import { useAnyPhotoLoads } from './useImageStatus'
 import { NOTE_DOT, productName, rejectNote, routineNotes, sessionNotes } from './timeline'
 import { useSessionView } from './useSessionView'
 import { ShareButton } from './ShareButton'
-import { SpotDiary } from './SpotsPage'
+import { SpotDiaryBody } from './SpotsPage'
 import { resultShare } from '../../lib/share'
 
 const NONE: Session[] = []
@@ -486,7 +486,7 @@ export function DayDetail({ day, byDay, entries, calendar, latest = false }: { d
               session={s}
               st={st}
               title={`${placeOf(s)} readings`}
-              below={s.site === 'face_full' && !s.sample_id && isMeasured(st) ? <SpotDiary current={s.id} /> : null}
+              diary={s.site === 'face_full' && !s.sample_id && isMeasured(st)}
               sessions={seriesOf(s)}
               baseline={baseOf(s)}
               order={ordered.filter((i) => i.s === s).map((i) => i.m.id)}
@@ -579,11 +579,23 @@ function tileGrid(n: number): { cols: string; last: string } {
 
 /** One place's part of the day below the readings: its photo (spots, redness, areas; hold to compare with the
  * baseline) with Compare photos and the baseline button, or why nothing was measured. */
-function PlaceSection({ session, st, title, below, count, readings, sessions, baseline, order, live, withTime, onCheckIn, onBaseline, onOpenMetric, compareWith, onCompareClose }: { session: Session; st: string; title: string; /** under the photo (the spot diary on the face) */ below?: ReactNode; count: number; readings: ((onFocus: (id: MetricId | null) => void) => ReactNode) | null; sessions: Session[]; baseline: Session | null; order: MetricId[]; live: boolean; withTime: boolean; onCheckIn: () => void; onBaseline: () => void; onOpenMetric: (id: MetricId) => void; compareWith: MetricId | null; onCompareClose: () => void }) {
+function PlaceSection({ session, st, title, diary = false, count, readings, sessions, baseline, order, live, withTime, onCheckIn, onBaseline, onOpenMetric, compareWith, onCompareClose }: { session: Session; st: string; title: string; /** the face: a Readings / Spot diary switch (?view=spots) */ diary?: boolean; count: number; readings: ((onFocus: (id: MetricId | null) => void) => ReactNode) | null; sessions: Session[]; baseline: Session | null; order: MetricId[]; live: boolean; withTime: boolean; onCheckIn: () => void; onBaseline: () => void; onOpenMetric: (id: MetricId) => void; compareWith: MetricId | null; onCompareClose: () => void }) {
   // The single-session view signs what the list does not: the redness overlay, every frame, the spot crops.
   const view = useSessionView(st !== 'pending' ? session.id : null)
   // The reading tile pointed at: its areas light up on the photo beside it.
   const [focus, setFocus] = useState<MetricId | null>(null)
+  const [params, setParams] = useSearchParams()
+  const spots = diary && params.get('view') === 'spots'
+  const setView = (v: string) =>
+    setParams(
+      (p) => {
+        const n = new URLSearchParams(p)
+        if (v === 'spots') n.set('view', 'spots')
+        else n.delete('view')
+        return n
+      },
+      { replace: true },
+    )
   if (st === 'rejected')
     return (
       <>
@@ -605,14 +617,21 @@ function PlaceSection({ session, st, title, below, count, readings, sessions, ba
     <section aria-label={SITE_LABEL[session.site]} data-place={session.site} className="flex animate-[wRise_.4s_cubic-bezier(.2,.8,.2,1)_both] flex-col gap-3">
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <h2 className="m-0 text-[20px] font-normal">{title}</h2>
-          {count ? (
+          {diary ? (
+            <>
+              <h2 className="sr-only">{spots ? 'Spot diary' : title}</h2>
+              <SegmentedControl label="Show on the face" options={[{ value: 'readings', label: 'Readings' }, { value: 'spots', label: 'Spot diary' }]} value={spots ? 'spots' : 'readings'} onChange={setView} />
+            </>
+          ) : (
+            <h2 className="m-0 text-[20px] font-normal">{title}</h2>
+          )}
+          {count && !spots ? (
             <span className="text-[13px] text-ink-2">
               {count} {count === 1 ? 'reading' : 'readings'}
             </span>
           ) : null}
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className={`flex flex-wrap gap-2 ${spots ? 'hidden' : ''}`}>
           <CompareButton key={session.id} session={session} sessions={sessions} baseline={baseline} order={order} openWith={compareWith} onClose={onCompareClose} />
           {live ? (
             <Button variant="outline" size="sm" disabled={!canBeBaseline(session)} onClick={onBaseline}>
@@ -623,10 +642,14 @@ function PlaceSection({ session, st, title, below, count, readings, sessions, ba
       </div>
       {/* The photo and the readings side by side on wide screens (the photo stays in view while the readings
           scroll); on phones the readings come first, the photo under them. */}
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,.82fr)_minmax(0,1.18fr)]">
-        <div className="flex min-w-0 flex-col gap-4">
+      {spots ? (
+        <div key="spots" className="animate-[wRise_.4s_cubic-bezier(.2,.8,.2,1)_both]">
+          <SpotDiaryBody embedded />
+        </div>
+      ) : (
+      <div key="readings" className="grid animate-[wRise_.4s_cubic-bezier(.2,.8,.2,1)_both] grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,.82fr)_minmax(0,1.18fr)]">
+        <div className="min-w-0">
           <PhotoPanel session={session} baseline={st === 'compared' ? baseline : null} view={view} order={order} onOpenMetric={onOpenMetric} focusMetric={focus} />
-          {below}
         </div>
         {readings ? (
           <div className="order-first flex min-w-0 flex-col gap-3 lg:order-none">
@@ -636,6 +659,7 @@ function PlaceSection({ session, st, title, below, count, readings, sessions, ba
           </div>
         ) : null}
       </div>
+      )}
     </section>
   )
 }

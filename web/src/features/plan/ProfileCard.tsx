@@ -37,7 +37,10 @@ export function ProfileStep() {
         </div>
       }
     >
-      <ProfileCard profile={result.profile} skin={draft.skin_type ?? 'normal'} />
+      {/* room for the card's shadow inside Frame's scroll area, which clips at its padding */}
+      <div className="pb-4">
+        <ProfileCard profile={result.profile} skin={draft.skin_type ?? 'normal'} />
+      </div>
     </Frame>
   )
 }
@@ -48,7 +51,7 @@ export function ProfileCard({ profile, skin }: { profile: SkinProfile; skin: Pla
     <article
       aria-label="Your skin profile"
       className="relative overflow-hidden rounded-[32px] p-[clamp(16px,3vh,26px)] text-ink"
-      style={{ background: GROUND[skin], boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.8), inset 0 0 60px rgba(255,255,255,.4), 0 40px 80px -40px rgba(0,0,0,.4)', animation: 'wPlanCard .8s var(--ease-spring) both' }}
+      style={{ background: GROUND[skin], boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.8), inset 0 0 60px rgba(255,255,255,.4), 0 14px 28px -18px rgba(0,0,0,.32)', animation: 'wPlanCard .8s var(--ease-spring) both' }}
     >
       <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-1/3 -skew-x-12" style={{ background: 'linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent)', animation: 'wPlanSheen 1.3s var(--ease-standard) .7s both' }} />
       <header className="relative flex items-center justify-between gap-3" style={rise(0)}>
