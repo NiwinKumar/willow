@@ -24,6 +24,8 @@ import { failureText, useRoutineWrites } from './writes'
 import { useChecks, type ProductCheck } from '../../lib/safety'
 import { strongActives } from './actives'
 import { CheckForMe, CheckReasons, ProductChecked } from './checked'
+import { ProvenChip } from './proven'
+import { useProofTiers } from './proofTiers'
 import { InAisleCheck } from './InAisleCheck'
 import { ShelfScan } from './ShelfScan'
 import { notAdvisedLine } from './names'
@@ -224,6 +226,8 @@ function CatalogSearch({ switcher, initial, inRoutine, onPick, onTest, onRequest
   // Search items carry their check when the person has a safety profile; the rest are asked for (first 80 shown).
   const carried = (p: Product) => (p as Product & { check?: ProductCheck | null }).check ?? undefined
   const checks = useChecks(listed.slice(0, 80).filter((p) => !carried(p)).map((p) => p.product_id))
+  // Willow Proof's tier on each result (the first 80, like the checks): what measurably worked, where people choose.
+  const { tiers } = useProofTiers(listed.slice(0, 80).map((p) => p.product_id))
 
   // Prices in the person's currency when a store lists one (never converted), else the catalog's reference price.
   const currency = answer?.market ? marketOf(answer.market).currency : null
@@ -318,7 +322,10 @@ function CatalogSearch({ switcher, initial, inRoutine, onPick, onTest, onRequest
                       {p.brand} · {categoryLabel(p.category)}
                     </span>
                     <span className="text-[16px] leading-snug">{p.name}</span>
-                    <ProductChecked check={carried(p) ?? checks.checks[p.product_id]} loading={checks.status === 'loading' && i < 80} profileComplete={checks.profileComplete} inDialog />
+                    <span className="flex flex-wrap items-center gap-1.5">
+                      <ProductChecked check={carried(p) ?? checks.checks[p.product_id]} loading={checks.status === 'loading' && i < 80} profileComplete={checks.profileComplete} inDialog />
+                      <ProvenChip tier={tiers[p.product_id]} />
+                    </span>
                   </span>
                 </button>
                 <span className="flex shrink-0 flex-col items-end justify-between gap-2 py-3 pr-3">

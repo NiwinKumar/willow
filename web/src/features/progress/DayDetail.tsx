@@ -7,6 +7,7 @@ import { CompareSplit } from '../../components/charts'
 import { useShell } from '../../components/shell/ShellContext'
 import { Button, ButtonLink } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
+import { SegmentedControl } from '../../components/ui/SegmentedControl'
 import { Sheet } from '../../components/ui/Sheet'
 import { Disclaimer } from '../../components/willow/Disclaimer'
 import { VerdictGlyph } from '../../components/willow/Verdict'
@@ -26,9 +27,10 @@ import { BaselineDialog } from './BaselineDialog'
 import { ChangesRow } from './ChangesRow'
 import { InsightsCard, NextAction } from './ExplanationCard'
 import { frameFor, photoSize } from './frame'
-import { MetricTile } from './MetricCard'
+import { MetricTile, type Trend } from './MetricCard'
+import { metricSeries } from './series'
 import { MetricSheet } from './MetricSheet'
-import { DAY_HERO, DAY_RANK, bandOf, baselineFor, referenceFor, canBeBaseline, counts, daySession, dayStatus, metricQuestion, optionLabel, orderMetrics, photoExpired, retryable, sessionState, usableLine, usedFrames } from './model'
+import { DAY_HERO, DAY_RANK, baselineFor, referenceFor, canBeBaseline, lightOf, counts, daySession, dayStatus, metricQuestion, optionLabel, orderMetrics, photoExpired, retryable, sessionState, usableLine, usedFrames } from './model'
 import { Page, StatusCard, TomorrowSheet } from './parts'
 import { PhotoFrame } from './PhotoFrame'
 import { PhotoPanel } from './PhotoPanel'
@@ -73,6 +75,14 @@ export function DayDetail({ day, byDay, entries }: { day: string; byDay: Map<str
   // Each place's check-ins: a baseline and a comparison are always within one place.
   const seriesOf = (s: Session) => data.series(s.site)?.sessions ?? NONE
   const baseOf = (s: Session) => baselineFor(s, seriesOf(s))
+  // A reading's check-ins up to this one, for its tile's trend line (against the baseline it was compared with).
+  const trendOf = (s: Session, id: MetricId, ref: Session | null): Trend | null => {
+    const series = metricSeries(seriesOf(s), s.capture_mode, id, ref ?? baseOf(s), lightOf(s))
+    const upTo = series.sessions.findIndex((x) => x.id === s.id)
+    if (upTo < 0) return null
+    const values = series.points.slice(0, upTo + 1).map((p) => p.value)
+    return { values, baseIndex: series.baseIndex !== null && series.baseIndex >= 0 && series.baseIndex <= upTo ? series.baseIndex : null, band: series.band }
+  }
   const daysSorted = useMemo(() => [...byDay.keys()].sort(), [byDay])
   const di = daysSorted.indexOf(day)
   const prevDay = di > 0 ? daysSorted[di - 1] : null
@@ -405,11 +415,7 @@ export function DayDetail({ day, byDay, entries }: { day: string; byDay: Map<str
             {faceCheckIn ? <ChangesRow session={faceCheckIn} /> : null}
           </section>
           {told.length ? (
-            <div className="grid content-stretch gap-3">
-              {told.map((x, k) => (
-                <InsightsCard key={x.s.id} session={x.s} measured={isMeasured(x.st)} place={multi ? placeOf(x.s) : undefined} actions={nextFor(x.s, x.st, k === 0)} />
-              ))}
-            </div>
+            <DayInsights key={day} items={told.map((x, k) => ({ s: x.s, measured: isMeasured(x.st), place: placeOf(x.s), actions: nextFor(x.s, x.st, k === 0) }))} />
           ) : null}
         </div>
 
@@ -504,14 +510,7 @@ export function DayDetail({ day, byDay, entries }: { day: string; byDay: Map<str
                                 return (
                                   // Pointing at a tile lights the areas it is measured in on the photo beside it.
                                   <div key={`${s.id}:${m.id}`} className={`flex ${i === r.read.length - 1 ? tileGrid(r.read.length).last : ''}`} onMouseEnter={() => onFocus(m.id)} onMouseLeave={() => onFocus(null)} onFocusCapture={() => onFocus(m.id)} onBlurCapture={() => onFocus(null)}>
-                                    <MetricTile
-                                      className="flex-1"
-                                      metric={m}
-                                      session={s}
-                                      onOpen={() => showMetric(s, m.id)}
-                                      band={s.is_baseline || st === 'former' ? m.mdc95 : st === 'compared' ? bandOf(ref, m.id, s) : null}
-                                      delay={i * 50}
-                                    />
+                                    <MetricTile className="flex-1" metric={m} session={s} trend={trendOf(s, m.id, st === 'compared' ? ref : null)} onOpen={() => showMetric(s, m.id)} delay={i * 40} />
                                   </div>
                                 )
                               })}
@@ -547,6 +546,18 @@ export function DayDetail({ day, byDay, entries }: { day: string; byDay: Map<str
       <TomorrowSheet open={tomorrow} onClose={() => setTomorrow(false)} next={nextCheckIn} />
     </Page>
   )
+}
+
+/**
+ * One Insights card for the day: with several places checked in, a switch between their insights (one card, not one
+ * per place stacked); the next steps are the day's, shown once whichever place is picked.
+ */
+function DayInsights({ items }: { items: { s: Session; measured: boolean; place: string; actions: ReactNode[] }[] }) {
+  const [pick, setPick] = useState(items[0]?.s.id ?? '')
+  const cur = items.find((x) => x.s.id === pick) ?? items[0]
+  if (!cur) return null
+  const switcher = items.length > 1 ? <SegmentedControl size="sm" label="Insights for" options={items.map((x) => ({ value: x.s.id, label: x.place }))} value={cur.s.id} onChange={setPick} /> : undefined
+  return <InsightsCard key={cur.s.id} session={cur.s} measured={cur.measured} switcher={switcher} actions={items.flatMap((x) => x.actions)} />
 }
 
 /**

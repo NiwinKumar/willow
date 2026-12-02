@@ -22,6 +22,7 @@ import { useRoutineFixes } from './fixes'
 import { SlotCard } from './SlotCard'
 import { LAST_USED_DAYS, lastUse, lastUsedShort } from './lastUsed'
 import { SponsoredCard } from './SponsoredCard'
+import { ProvenForYou, SampleSponsored } from './proven'
 import { ProductTests, TestStrip } from './TestsTab'
 import { RoutineHistory } from './RoutineHistory'
 import { Suggestions } from './Suggestions'
@@ -235,10 +236,13 @@ export default function Routine() {
 
       {attention && !showTests && !showVerdict && current.length ? (
         <div className="@container">
-          <div className="grid grid-cols-[minmax(0,1fr)] items-stretch gap-3 @min-[1020px]:grid-cols-[minmax(0,1fr)_360px]">
+          {/* The side card keeps its own height: a short test or suggestion card never stretches to the check beside it. */}
+          <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 @min-[1020px]:grid-cols-[minmax(0,1fr)_360px]">
             <RoutineCheckCard check={check} findings={findings} count={current.length} onFind={find} onAlternate={alternateFinding} fixes={fixes.data} onApplyFix={applyFix} onSee={setChecking} />
-            <div className="flex min-w-0 flex-col gap-3 empty:hidden [&>section]:flex-1">
+            <div className="flex min-w-0 flex-col gap-3 empty:hidden">
               {suggested.any ? <Suggestions findings={findings} entries={current} usedLastNight={usedLastNight} onFind={find} onAlternate={alternate} /> : <TestStrip read={testRead} onStart={() => setTab('tests')} />}
+              {/* Unpaid picks from Willow Proof for the person's goals, beside today's suggestions (proven.tsx). */}
+              <ProvenForYou goals={data.goals} exclude={[...everAdded]} skinType={data.profile.skin_type} onView={(productId) => setInfo({ productId })} />
             </div>
           </div>
         </div>
@@ -355,6 +359,8 @@ export default function Routine() {
                   setInfo({ productId })
                 }}
               />
+              {/* The demo's sample ad from Willow Proof (the live card above is off in the demo; features/routine/proven.tsx). */}
+              {data.mode === 'demo' ? <SampleSponsored goals={data.goals} exclude={[...everAdded]} onView={(productId) => setInfo({ productId })} /> : null}
             </div>
           </div>
         </div>

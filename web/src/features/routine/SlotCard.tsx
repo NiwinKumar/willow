@@ -13,6 +13,8 @@ import { compactName, entryName, imageOf, metaLine } from './routineModel'
 import { dayNote, restsOn, scheduleWords } from './schedule'
 import { verdictDue, type EvidenceClock } from './actives'
 import { ProductChecked, type ChecksMap } from './checked'
+import { ProvenChip } from './proven'
+import { useProofTiers } from './proofTiers'
 
 const THEME = {
   am: { name: 'Morning', when: 'this morning', bg: 'radial-gradient(90% 55% at 50% 0%, #FFF6D6 0%, var(--bg-surface) 70%)', fg: 'text-ink', card: 'rgba(255,255,255,.78)', track: 'var(--bg-sunken)', chip: 'var(--bg-canvas)', line: 'rgba(18,18,18,.18)', dark: false },
@@ -27,6 +29,7 @@ const THEME = {
  */
 export function SlotCard({ slot, entries, ticked, lastUsed, sessions, clock = null, checks = {}, states = {}, onCheck, onOpen, onStop, onMore, onAdd }: { slot: 'am' | 'pm'; entries: RoutineEntry[]; ticked: (id: string) => boolean; /** "last used Tue" for products not used every day (lastUsed.ts). */ lastUsed?: (e: RoutineEntry) => string | null; sessions: Session[]; clock?: EvidenceClock | null; checks?: ChecksMap; /** Routine warnings by entry: check this, or its days aren't said (clash.ts rowStates). */ states?: Record<string, 'check' | 'ask'>; onCheck?: (e: RoutineEntry) => void; onOpen: (e: RoutineEntry) => void; onStop: (e: RoutineEntry) => void; /** The row's ⋯: test it, log a reaction, details. */ onMore?: (e: RoutineEntry) => void; onAdd: () => void }) {
   const t = THEME[slot]
+  const { tiers } = useProofTiers(entries.map((e) => e.product_id))
   const setUse = useSetRoutineUse()
   const today = localDay()
 
@@ -120,7 +123,7 @@ export function SlotCard({ slot, entries, ticked, lastUsed, sessions, clock = nu
                   </span>
                 ) : null}
               </span>
-              {check || state || dueDay ? (
+              {check || state || dueDay || (e.product_id && tiers[e.product_id]) ? (
                 <span className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] leading-[1.3]">
                   {/* on the evening panel the chip's translucent colours sit on white, so they read the same as in the morning */}
                   {chip ? <span className={`inline-flex rounded-pill ${t.dark ? 'bg-white' : ''}`}><ProductChecked check={check} /></span> : null}
@@ -140,6 +143,7 @@ export function SlotCard({ slot, entries, ticked, lastUsed, sessions, clock = nu
                       </button>
                     </span>
                   ) : null}
+                  {e.product_id ? <ProvenChip tier={tiers[e.product_id]} /> : null}
                   {dueDay ? (
                     <span className="opacity-75" title={`${aNum(due!.weeks) === 'an' ? 'An' : 'A'} ${due!.weeks}-week window for ${due!.active.toLowerCase()}, from the start date.`}>
                       {dueDay <= today ? 'Verdict window passed' : `Verdict due ${fmtDate(dueDay)}`}

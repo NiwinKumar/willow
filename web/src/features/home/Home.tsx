@@ -403,7 +403,8 @@ function HomeBody() {
   const daily: Slot[] = [{ key: 'routine', node: null, grow: !(effectNode && goalsShown) }]
   if (effectNode && goalsShown) daily.push({ key: 'effect', node: effectNode, grow: true })
   if (forearm) daily.push({ key: 'test', node: <ProductTestTile className="flex-1" read={forearm} onOpen={() => navigate('/test')} /> })
-  if (baselineNode && !goalsShown && !demo) daily.push({ key: 'baseline', node: baselineNode })
+  // One card under Routine today: the running product test, else the baseline (stacked, the baseline was a short leftover).
+  if (baselineNode && !goalsShown && !demo && !forearm) daily.push({ key: 'baseline', node: baselineNode })
 
   const am = activeIn(entries, 'am')
   const pm = activeIn(entries, 'pm')
