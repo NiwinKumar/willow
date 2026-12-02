@@ -8,12 +8,16 @@ import { proofApi } from '../retail/proofApi'
  * "Fresh judge": a new guest account set up for the next jury, so one jury's taps never change the next one's demo
  * (an added sponsored product never shows its card again; daily question limits are per account). The presenter's
  * own choices for this demo account: a blemishes goal, oily skin and sponsored suggestions on (the opt-in a shopper
- * makes in You), the judge tour's 4-product routine, and the retailer's Proof seat for the loop view. A campaign
- * keeps a random 20% from seeing its card, so a new account is tried until one sees it (at most MAX_TRIES).
+ * makes in You), the judge tour's 4-product routine, the retailer's Proof seat and a 14-day demo campaign of its own
+ * (a guest sees its own campaign first). A campaign keeps a random 20% from seeing its card, so a new account is
+ * tried until one sees it (at most MAX_TRIES).
  */
 const MAX_TRIES = 5
 const GOALS = ['blemishes']
 const SKIN = 'oily'
+// a Proven toner for blemishes, oil and pores (Proof, Dec 2: 75% vs 53% of people with the same goals)
+const PROVEN = 'some-by-mi-aha-bha-pha-30-days-miracle-toner'
+const CAMPAIGN_GOALS = ['blemishes', 'oil_glow', 'pores_texture']
 
 export function useSponsoredCheck() {
   const { getIdToken } = useAuth()
@@ -37,8 +41,11 @@ export function FreshJudge({ onDone }: { onDone: () => void }) {
         setNote(`Setting it up${i > 1 ? ` (try ${i})` : ''}…`)
         await api.judgeSetup(t)
         await api.putProfile(t, { goals: GOALS, skin_type: SKIN, hide_sponsored: false })
-        await proofApi.join(t, { instance: 'willow', org_id: 'willow', role: 'admin' }).catch(() => undefined)
-        if ((await api.sponsored(t)).item) {
+        await proofApi.join(t, { instance: 'willow', org_id: 'willow', role: 'admin' })
+        // the retailer's own campaign for this account: its card (left of the loop view) and its Proof dashboard
+        // (right) are then the same campaign, with counts from this jury only
+        const mine = await api.createCampaign(t, { product_id: PROVEN, workspace: 'retailer', goals: CAMPAIGN_GOALS, skin_types: [], days: 14 })
+        if ((await api.sponsored(t)).item?.campaign_id === mine.id) {
           setNote('Ready: a fresh account that sees the sponsored card.')
           // every screen re-reads for the new account
           window.setTimeout(() => window.location.reload(), 600)
@@ -46,7 +53,7 @@ export function FreshJudge({ onDone }: { onDone: () => void }) {
           return
         }
       }
-      setNote('Set up, but no live campaign matches it: start one in Proof (Campaigns, New campaign) for blemishes.')
+      setNote('Five new accounts in a row were in the holdout: press it again.')
     } catch {
       setNote('Could not finish: check the network and press it again.')
     } finally {

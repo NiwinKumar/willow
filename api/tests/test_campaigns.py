@@ -423,6 +423,14 @@ def test_resume_rechecks_skin_types(client, fake):
         ELIG[PROVEN]["skin_types"] = saved
 
 
+def test_a_guest_sees_their_own_demo_campaign_first(client, fake):
+    other = _create(_as("someone-else")).json()["id"]
+    for uid in ("p1", "p2", "p3", "p4"):
+        shopper = _shopper(uid)
+        mine = _create(shopper).json()["id"]
+        assert shopper.get("/v1/sponsored").json()["item"]["campaign_id"] == mine != other
+
+
 def test_sponsored_skips_paused_and_no_longer_proven(client, fake):
     cid = _create(client).json()["id"]
     shopper = _shopper()
