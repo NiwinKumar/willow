@@ -4,66 +4,66 @@
    "id": "mei-problem",
    "take": "mei-slides",
    "text": "Skincare is sold on claims, and almost nobody can tell whether it worked. Ninety percent of women say finding products that work is frustrating, and only fifteen percent think their wrinkle products work very well. So money is wasted on products that sit unused, and retailers only ever see the purchase, never the outcome. Willow measures that outcome, from ordinary phone photos, for the shopper and for the retailer that sold the product.",
-   "ms": 26359
+   "ms": 25847
   },
   {
    "id": "mei-intro",
    "take": "mei-slides",
    "text": "Meet Mei. She's twenty-six, lives in Singapore, and has blemish-prone skin, with breakouts along her cheeks, jaw and chin around her cycle. Mei is simulated: her photos are generated, but every number you'll see was measured from them by Willow's live engine, exactly as it would be for you. Here are her eight Sundays, in five chapters.",
-   "ms": 22186
+   "ms": 22466
   },
   {
    "id": "mei-c1",
    "take": "mei-slides",
    "text": "Sunday evening, Mei takes three face photos by her window and a cheek close-up. Willow's engine on Cloud Run measures each one with classical computer vision, never with a language model, and this first check-in becomes her baseline. From now on, every reading is compared with her own skin and her own normal range, never with anyone else's. She also lists the products she uses. For her retailer, that's something it never had before: her goal and her whole routine, across brands.",
    "show": "Sunday evening, Mei takes three face photos by her window and a cheek close-up. Willow's engine on Cloud Run measures each one with classical computer vision, never with a language model, and this first check-in becomes her baseline. From now on, every reading is compared with her own skin and her own normal range, never with anyone else's. She also lists the products she uses.",
-   "ms": 31307
+   "ms": 30653
   },
   {
    "id": "mei-c2",
    "take": "mei-slides",
    "text": "Week two: she starts a niacinamide serum and a centella cream. Her head was turned in that photo, so Willow doesn't compare it with her front-on baseline, and says so instead of guessing. Week three: she adds a retinol and a BHA, and her chin turns dry and flaky. She asks Wisp, Willow's Gemini adviser, and the routine check flags a retinoid and an acid on the same night. For the retailer, that's a clash caught early, before she gives up on both products or sends them back.",
    "show": "Week two: she starts a niacinamide serum and a centella cream. Her head was turned in that photo, so Willow doesn't compare it with her front-on baseline, and says so instead of guessing. Week three: she adds a retinol and a BHA, and her chin turns dry and flaky. She asks Wisp, Willow's Gemini adviser, and the routine check flags a retinoid and an acid on the same night.",
-   "ms": 31096
+   "ms": 30730
   },
   {
    "id": "mei-c3",
    "take": "mei-slides",
    "text": "Week four is her worst in ages: her period, a deadline at work, and little sleep. Her blemish count rises, but it stays inside her own normal range, so Willow doesn't call it a change. On Monday she chooses to drop the BHA, after the routine check flagged the clash, and by week five her skin feels calmer. A reading that can't be told apart from everyday noise never counts as a change. That honesty is what makes the outcome data worth trusting.",
    "show": "Week four is her worst in ages: her period, a deadline at work, and little sleep. Her blemish count rises, but it stays inside her own normal range, so Willow doesn't call it a change. On Monday she chooses to drop the BHA, after the routine check flagged the clash, and by week five her skin feels calmer.",
-   "ms": 29590
+   "ms": 28615
   },
   {
    "id": "mei-c4",
    "take": "mei-slides",
    "text": "Week six brings her first clear change: her blemishes are down, beyond her normal range. The marks from old spots are still there, so in week seven she adds a second niacinamide serum for them. The routine check notices she now has three products with niacinamide, and Is it working lines each product up with the reading it targets. For the retailer, that's the answer no single brand can see: which product in a mixed routine goes with a visible change.",
    "show": "Week six brings her first clear change: her blemishes are down, beyond her normal range. The marks from old spots are still there, so in week seven she adds a second niacinamide serum for them. The routine check notices she now has three products with niacinamide, and Is it working lines each product up with the reading it targets.",
-   "ms": 29064
+   "ms": 26839
   },
   {
    "id": "mei-c5",
    "take": "mei-slides",
-   "text": "Week eight. Against her baseline, her blemishes are clearly down, while tone evenness, redness, shine and dark spots are still within her normal range. Her cheek close-up couldn't be measured this time, and Willow says so. She asks Wisp whether she needs both niacinamide serums, and stops one. That's one less product to rebuy, and one more measured outcome for the retailer.",
-   "show": "Week eight. Against her baseline, her blemishes are clearly down, while tone evenness, redness, shine and dark spots are still within her normal range. Her cheek close-up couldn't be measured this time, and Willow says so. She asks Wisp whether she needs both niacinamide serums, and stops one.",
-   "ms": 24137
+   "text": "Week eight. Against her baseline, her blemishes are clearly down, while tone evenness, redness and dark spots are still within her normal range. Her cheek close-up couldn't be measured this time, and Willow says so. She asks Wisp whether she needs both niacinamide serums, and stops one. That's one less product to rebuy, and one more measured outcome for the retailer.",
+   "show": "Week eight. Against her baseline, her blemishes are clearly down, while tone evenness, redness and dark spots are still within her normal range. Her cheek close-up couldn't be measured this time, and Willow says so. She asks Wisp whether she needs both niacinamide serums, and stops one.",
+   "ms": 22924
   },
   {
    "id": "mei-gains",
    "take": "mei-slides",
    "text": "So what did Mei gain? Proof instead of a feeling, with every reading measured against her own baseline. Problems caught in a week, not after a wasted month. Less money spent on products she didn't need. And advice in her own words, from an adviser that never invents a number.",
-   "ms": 16762
+   "ms": 17614
   },
   {
    "id": "mei-retail",
    "take": "mei-slides",
    "text": "And what does the retailer gain? Outcomes, not just purchases. With consent, and only in aggregate, check-ins like Mei's show what visibly works for each skin type and goal, across every brand on the shelf. That's how a retailer understands its customers, engages them, serves them better, and runs more efficiently, by stocking and promoting what's proven. That view is Proof by Willow.",
-   "ms": 24115
+   "ms": 25597
   },
   {
    "id": "mei-end",
    "take": "mei-slides",
    "text": "Eight weeks later, here's Mei, measured against her own baseline. Open her account to explore the app yourself, open Proof by Willow for the retailer's side, or start your own baseline.",
-   "ms": 10538
+   "ms": 11317
   },
   {
    "id": "mei-c1-checkin",
