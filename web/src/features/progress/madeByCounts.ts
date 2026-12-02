@@ -19,7 +19,7 @@ export type MadeBySteps = {
 
 export function madeBy(s: Pick<Session, 'result' | 'explanation' | 'explanation_source' | 'is_baseline'>, readings: number): MadeBySteps {
   const photos = typeof s.result?.frames_used === 'number' ? s.result.frames_used : null
-  // A baseline's Insights line is written by code from the photos and readings (InsightsCard's baselineSummary).
+  // A baseline's Insights line is written by code from the photos and readings (ExplanationCard's baselineSummary).
   if (s.is_baseline) return { photos, readings, words: { by: 'code', notes: null, numbers: null } }
   const ex = s.explanation
   if (!ex || !Array.isArray(ex.items)) return { photos, readings, words: null }

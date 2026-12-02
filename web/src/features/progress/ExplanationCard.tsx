@@ -27,15 +27,12 @@ function markSeen(id: string) {
 const reduced = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /**
- * Insights: the check-in's headline in Gemini's (or the template's) words, revealed word by word once per browser
- * session (whole under reduced motion), then its next steps, then the day's actions. The reading-by-reading lines sit
- * beside the photo and the readings they describe (ReadingWords), so this card says the main thing in full, never cut
- * behind "Read more" (Dec 2 review: text insights first).
+ * The check-in's headline in Gemini's (or the template's) words, revealed word by word once per browser session
+ * (whole under reduced motion). A baseline has nothing to compare yet, so code says once what was set and what
+ * happens next. The parent remounts it per session (key).
  */
-export function InsightsCard({ session, measured, actions, place, switcher }: { session: Session; measured: boolean; actions: ReactNode; place?: string; /** Several places checked in on this day: one card, a switch between their insights. */ switcher?: ReactNode }) {
+export function InsightHeadline({ session, measured, className = '' }: { session: Session; measured: boolean; className?: string }) {
   const ex = session.explanation
-  // A baseline has nothing to compare yet: the AI text only repeats "this is your first check" per reading.
-  // Said once, by code, with what was set and what happens next.
   const baselineLine = session.is_baseline && measured ? baselineSummary(session) : null
   const text = useMemo(() => {
     if (baselineLine) return baselineLine
@@ -45,7 +42,6 @@ export function InsightsCard({ session, measured, actions, place, switcher }: { 
     return head && !/[.!?…]$/.test(head) ? `${head}.` : head
   }, [ex, baselineLine])
   const words = useMemo(() => (text ? text.split(/\s+/) : []), [text])
-  // Reveal once per session per browser session; the parent remounts this card per session (key).
   const [instant] = useState(() => !text || seen(session.id) || reduced())
   const [count, setCount] = useState(0)
   const shown = instant ? words.length : count
@@ -62,45 +58,22 @@ export function InsightsCard({ session, measured, actions, place, switcher }: { 
     }, 34)
     return () => window.clearInterval(timer)
   }, [instant, words.length, session.id])
-
   const busy = shown < words.length
-  const hasActions = Array.isArray(actions) ? actions.length > 0 : Boolean(actions)
+  if (!text)
+    return <p className={`m-0 text-[15px] leading-[1.5] text-ink-2 ${className}`}>{measured ? 'No summary was written for this check-in. Each reading below is measured from your photos.' : 'Nothing was measured on this check-in, so there is nothing to report yet.'}</p>
   return (
-    <section aria-label="Insights" className="flex flex-col gap-2.5 rounded-[28px] bg-surface p-4 shadow-[0_30px_70px_-50px_rgba(0,0,0,.35)] squircle">
-      <div className="flex items-center gap-2.5">
-        <span aria-hidden className="size-7 shrink-0 animate-[wBreathe_5s_ease-in-out_infinite] rounded-full shadow-[0_0_14px_rgba(61,123,255,.4)]" style={{ background: 'radial-gradient(circle at 40% 35%, var(--aura-ice), var(--aura-sky) 55%, #1B1F7A)' }} />
-        <h2 className="m-0 flex-1 text-[16px] font-normal">{place && !switcher ? `Insights · ${place}` : 'Insights'}</h2>
-        {session.explanation_source === 'gemini' && measured && !baselineLine ? <AITag className="shrink-0 whitespace-nowrap" /> : null}
-      </div>
-      {switcher ? <div className="-mt-0.5">{switcher}</div> : null}
-      {text ? (
-        <div aria-busy={busy}>
-          {/* Screen readers get the whole text at once; the reveal is visual only. */}
-          <p className="sr-only">{text}</p>
-          <p aria-hidden className="m-0 text-[17px] leading-[1.45] tracking-[-0.005em] [text-wrap:pretty]">
-            {words.slice(0, shown).map((w, i) => (
-              <span key={i} className={instant ? undefined : 'animate-[wWord_.5s_ease-out_both]'}>
-                {w}{' '}
-              </span>
-            ))}
-            {busy ? <span className="inline-block h-[14px] w-[7px] animate-[wBlink_1s_steps(2)_infinite] rounded-[3px] bg-[var(--aura-sky)] align-[-2px]" /> : null}
-          </p>
-        </div>
-      ) : (
-        <p className="m-0 text-[14.5px] leading-[1.55] text-ink-2">{measured ? 'No insights were written for this check-in. The numbers below are measured from your photos.' : 'Nothing was measured on this check-in, so there are no insights yet.'}</p>
-      )}
-      {ex?.next_steps.length && !baselineLine ? (
-        <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-[13px] leading-[1.45] text-ink-2">
-          {ex.next_steps.slice(0, 3).map((s) => (
-            <li key={s} className="flex gap-2">
-              <span aria-hidden>·</span>
-              {s}
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {hasActions ? <div className="mt-auto flex flex-wrap justify-end gap-2 pt-1">{actions}</div> : null}
-    </section>
+    <div aria-busy={busy} className={className}>
+      {/* Screen readers get the whole text at once; the reveal is visual only. */}
+      <p className="sr-only">{text}</p>
+      <p aria-hidden className="m-0 text-[clamp(18px,1.55vw,21px)] leading-[1.38] tracking-[-0.01em] [text-wrap:pretty]">
+        {words.slice(0, shown).map((w, i) => (
+          <span key={i} className={instant ? undefined : 'animate-[wWord_.5s_ease-out_both]'}>
+            {w}{' '}
+          </span>
+        ))}
+        {busy ? <span className="inline-block h-[14px] w-[7px] animate-[wBlink_1s_steps(2)_infinite] rounded-[3px] bg-[var(--aura-sky)] align-[-2px]" /> : null}
+      </p>
+    </div>
   )
 }
 
