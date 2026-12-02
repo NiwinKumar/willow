@@ -66,12 +66,10 @@ TONE_LABEL = {
 METRIC_WORDS = {
     "blemishes": "blemishes",
     "dark_circles": "under-eye darkness",
-    "glow": "glow",
     "lines": "lines",
     "pigment_spots": "dark spots",
     "pores": "pores",
     "redness": "redness",
-    "shine": "shine",
     "texture": "texture",
     "tone_evenness": "tone evenness",
 }
@@ -97,7 +95,7 @@ COMPARE_NOTE = (
 def _catalog() -> tuple[dict[str, dict[str, Any]], dict[str, list[str]], dict[str, list[str]]]:
     products = {p["product_id"]: p for p in catalog.canonical_products()}
     targets = {pid: retailer.product_targets(p) for pid, p in products.items()}
-    goals = {pid: cohort.product_goals(p) for pid, p in products.items()}
+    goals = {pid: retailer.proof_goals(cohort.product_goals(p)) for pid, p in products.items()}
     return products, targets, goals
 
 
@@ -1092,7 +1090,7 @@ def segments_view(f: Facts) -> dict[str, Any]:
 
     cells = []
     for s in cohort.SKIN_TYPES:
-        for g in cohort.GOALS:
+        for g in retailer.PROOF_GOALS:
             members = [uh for uh in skin_of[s] if g in f.users[uh]["goals"]]
             el = [uh for uh in members if f.eligible(uh)]
             none = sum(1 for uh in el if f.outcome(uh, cohort.GOAL_METRICS[g]) is None)
@@ -1164,7 +1162,7 @@ def segments_view(f: Facts) -> dict[str, Any]:
             {"id": s, "label": retailer.SKIN_LABEL[s], "users": skin_users[s]}
             for s in cohort.SKIN_TYPES
         ],
-        "goals": [{"id": g, "label": retailer.GOAL_LABEL[g]} for g in cohort.GOALS],
+        "goals": [{"id": g, "label": retailer.GOAL_LABEL[g]} for g in retailer.PROOF_GOALS],
         "cells": cells,
         "by_skin": by_skin,
     }
@@ -1294,7 +1292,7 @@ def brand_view(f: Facts, brand_name: str) -> dict[str, Any] | None:
     mine = [pid for pid, p in products.items() if p["brand"] == brand]
 
     goals = []
-    for g in cohort.GOALS:
+    for g in retailer.PROOF_GOALS:
         if not any(g in pgoals[pid] for pid in mine):
             continue
         stats = _goal_by_brand(f, g)
@@ -1596,7 +1594,7 @@ def _rising_goal(f: Facts) -> dict[str, Any] | None:
         return None
     a, b = months[-2], months[-1]
     best = None
-    for g in cohort.GOALS:
+    for g in retailer.PROOF_GOALS:
         ka, kb = len(goal_month[(g, a)]), len(goal_month[(g, b)])
         if ka < MIN or kb < MIN:
             continue
@@ -1647,7 +1645,7 @@ def _gap_card(f: Facts) -> dict[str, Any] | None:
             )
     # Every goal has an option in every price tier: the biggest unmet need instead.
     worst = None
-    for g in cohort.GOALS:
+    for g in retailer.PROOF_GOALS:
         el = [uh for uh in f.eligible_users if g in f.users[uh]["goals"]]
         if len(el) < MIN:
             continue
@@ -2098,7 +2096,7 @@ def rising_goals(f: Facts) -> dict[str, dict[str, Any]]:
         return {}
     a, b = months[-2], months[-1]
     out = {}
-    for g in cohort.GOALS:
+    for g in retailer.PROOF_GOALS:
         ka, kb = len(goal_month[(g, a)]), len(goal_month[(g, b)])
         if ka < MIN or kb < MIN:
             continue

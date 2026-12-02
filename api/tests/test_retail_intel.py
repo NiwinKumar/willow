@@ -410,7 +410,9 @@ def test_only_a_proven_product_is_claim_ready_and_every_rate_carries_its_compari
 def test_segments_view():
     d = retail_intel.segments_view(_facts())
     assert [s["id"] for s in d["skin_types"]] == cohort.SKIN_TYPES
-    assert len(d["goals"]) == 8 and len(d["cells"]) == 5 * 8
+    # "Shine and glow" is not counted (retailer.NOT_SHOWN_GOALS): 7 goals
+    assert len(d["goals"]) == 7 and len(d["cells"]) == 5 * 7
+    assert "oil_glow" not in {g["id"] for g in d["goals"]}
     for c in d["cells"]:
         assert c["users"] is None or c["users"] >= M
         assert c["unmet"] is None or 0 <= c["unmet"] <= 1
