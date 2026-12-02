@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { api, type Campaign } from '../../lib/api'
 import { useAuth } from '../../lib/useAuth'
@@ -42,6 +42,14 @@ export default function Loop() {
   }, [cid, getIdToken])
 
   const st = c?.stats
+  // the dashboard reads its numbers when it loads: reload it when the counts move, so both sides agree
+  const proof = useRef<HTMLIFrameElement>(null)
+  const counts = st ? `${st.impressions}-${st.clicks}-${st.adds}` : null
+  const last = useRef<string | null>(null)
+  useEffect(() => {
+    if (counts && last.current && counts !== last.current) proof.current?.contentWindow?.location.reload()
+    last.current = counts
+  }, [counts])
   const tiles: [string, number | undefined][] = [
     ['Shown', st?.impressions],
     ['Clicked', st?.clicks],
@@ -67,17 +75,17 @@ export default function Loop() {
       </header>
       <div className="grid min-h-0 flex-1 gap-2 px-2 pb-16 lg:grid-cols-2">
         <Pane title="Shopper · Willow app" src="/routine" />
-        <Pane title="Retailer · Proof" src={cid ? `/retail/campaigns/${encodeURIComponent(cid)}` : '/retail/campaigns'} />
+        <Pane title="Retailer · Proof" frame={proof} src={cid ? `/retail/campaigns/${encodeURIComponent(cid)}` : '/retail/campaigns'} />
       </div>
     </div>
   )
 }
 
-function Pane({ title, src }: { title: string; src: string }) {
+function Pane({ title, src, frame }: { title: string; src: string; frame?: React.Ref<HTMLIFrameElement> }) {
   return (
     <section aria-label={title} className="flex min-h-[420px] flex-col overflow-hidden rounded-[16px] bg-white/[.04]">
       <span className="px-3 py-1.5 text-[12px] text-white/55">{title}</span>
-      <iframe title={title} src={src} className="min-h-0 flex-1 rounded-b-[16px] border-0 bg-white" />
+      <iframe ref={frame} title={title} src={src} className="min-h-0 flex-1 rounded-b-[16px] border-0 bg-white" />
     </section>
   )
 }
