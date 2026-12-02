@@ -475,13 +475,15 @@ function FirstReadMeter({ days, checkIns, daysLeft }: { days: number; checkIns: 
           transition={{ duration: reduce ? 0 : 0.9, ease: EASE, delay: reduce ? 0 : 0.5 }}
         />
       </span>
-      <span className="flex items-center gap-1 text-[10.5px] leading-none text-ink-2">
+      {/* one stat line: a dot per check-in needed (filled when done) and the count; the days are the bar */}
+      <span className="flex items-center gap-1 text-[10.5px] leading-none whitespace-nowrap text-ink-2">
         {Array.from({ length: FIRST_READ_CHECKINS }, (_, i) => (
           <span key={i} aria-hidden className={`size-[7px] rounded-full transition-[background-color,box-shadow] duration-500 ${i < checkIns ? 'bg-[var(--willow-700)]' : 'shadow-[inset_0_0_0_1.25px_rgba(18,18,18,.3)]'}`} />
         ))}
-        <span className="ml-0.5 tnum">
-          {checkIns} of {FIRST_READ_CHECKINS} check-ins · {days} of {FIRST_READ_DAYS} days
+        <span className="ml-0.5 font-mono tnum">
+          {checkIns}/{FIRST_READ_CHECKINS}
         </span>
+        check-ins
       </span>
     </span>
   )

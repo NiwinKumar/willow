@@ -203,3 +203,46 @@ def false_comparison(
             if not any(holds):
                 return match.group(0)
     return None
+
+
+# A change said as a fraction or a multiple ("faded by half", "down by a third", "doubled", "twice
+# as red"): a number in words, held to the same rule as a digit (Dec 2 juror: "your dark spots faded
+# by half and your redness is down by a third" passed the guard, though neither was in the
+# readings). Only phrases that state the size of a change, so "half of your check-ins" is not one.
+# Backed only by the change as a whole percent: a decimal such as 0.5 would match any reading that
+# rounds to it (0.52), so "by half" would pass against a dark-spot share.
+_FRACTION_VALUES = {
+    "half": (50,),
+    "third": (33, 34),
+    "quarter": (25,),
+    "fifth": (20,),
+    "tenth": (10,),
+    "halved": (50,),
+    "doubled": (100,),
+    "tripled": (200,),
+    "quadrupled": (300,),
+    "twice": (100,),
+    "double": (100,),
+    "triple": (200,),
+}
+_FRACTION = re.compile(
+    r"\b(?:"
+    r"by\s+(?:a\s+|one\s+)?(?P<by>half|third|quarter|fifth|tenth)"
+    r"|(?P<done>halved|doubled|tripled|quadrupled)"
+    r"|(?P<times>twice|double|triple)\s+(?:as\b|the\b|what\b|that\b|your\b)"
+    r"|(?:a|one)\s+(?P<part>third|quarter|fifth|tenth)\s+"
+    r"(?:less|more|lower|higher|fewer|smaller|bigger|down|up|of\s+(?:what|your|its|the)\b)"
+    r"|(?P<half>half)\s+(?:as\b|of\s+what\b|what\b)"
+    r")",
+    re.I,
+)
+
+
+def unknown_fraction(text: str, allowed: set[str]) -> str | None:
+    """The first change said as a fraction or multiple whose value is not in `allowed` (half: a
+    50% change), as written; None when every such phrase is backed or there is none."""
+    for m in _FRACTION.finditer(text):
+        word = next(g for g in m.groups() if g).lower()
+        if not any(str(v) in allowed for v in _FRACTION_VALUES[word]):
+            return m.group(0)
+    return None

@@ -77,6 +77,24 @@ export default function Present() {
   const [s, setS] = useState(presenter.state)
   const [now, setNow] = useState(() => Date.now())
   const [checks, setChecks] = useState<Check[]>([])
+  // Presenter notes (the rubric line each card earns, what to point at): off by default, since the judge sees this
+  // screen too (Dec 2 juror: rubric tags on the cards read as gaming the rubric). Remembered on this device.
+  const [notes, setNotes] = useState(() => {
+    try {
+      return localStorage.getItem('willow.present.notes') === '1'
+    } catch {
+      return false
+    }
+  })
+  const toggleNotes = () =>
+    setNotes((n) => {
+      try {
+        localStorage.setItem('willow.present.notes', n ? '0' : '1')
+      } catch {
+        /* private window: not remembered */
+      }
+      return !n
+    })
   const running = useRef(false)
 
   useEffect(() => {
@@ -190,6 +208,9 @@ export default function Present() {
           <span role="timer" aria-label={c ? `Time ${c.text}` : 'Timer not started'} className={`min-w-[92px] rounded-pill px-4 py-2.5 text-center font-mono text-[15px] tabular-nums transition-colors duration-300 ${timerTone}`}>
             {c ? c.text : '10:00'}
           </span>
+          <button type="button" aria-pressed={notes} onClick={toggleNotes} className="min-h-11 rounded-pill bg-white/70 px-4 text-[14px] text-ink transition-[background-color,scale] duration-200 hover:bg-white active:scale-[.97]">
+            {notes ? 'Hide notes' : 'Notes'}
+          </button>
           <button type="button" onClick={() => (s.startedAt === null ? presenter.startTimer() : presenter.resetTimer())} className="min-h-11 rounded-pill bg-white/70 px-4 text-[14px] text-ink transition-[background-color,scale] duration-200 hover:bg-white active:scale-[.97]">
             {s.startedAt === null ? 'Start the jury' : 'Reset'}
           </button>
@@ -275,7 +296,7 @@ export default function Present() {
               {/* cards grow to fill the last row, as on the judge tour */}
               <ol className="m-0 flex list-none flex-wrap gap-3.5 p-0">
                 {cards.map((card, i) => (
-                  <CardTile key={card.id} card={card} index={CARDS.indexOf(card)} delay={i * 60} current={s.at === card.id} shown={s.seen.includes(card.id)} onOpen={() => openCard(card, navigate)} />
+                  <CardTile key={card.id} card={card} notes={notes} index={CARDS.indexOf(card)} delay={i * 60} current={s.at === card.id} shown={s.seen.includes(card.id)} onOpen={() => openCard(card, navigate)} />
                 ))}
               </ol>
             </section>
@@ -324,7 +345,7 @@ function Kbd({ children }: { children: string }) {
   )
 }
 
-function CardTile({ card, index, delay, current, shown, onOpen }: { card: PresentCard; index: number; delay: number; current: boolean; shown: boolean; onOpen: () => void }) {
+function CardTile({ card, notes, index, delay, current, shown, onOpen }: { card: PresentCard; notes: boolean; index: number; delay: number; current: boolean; shown: boolean; onOpen: () => void }) {
   const look = lookOf(card)
   return (
     <li className="flex flex-[1_1_300px]">
@@ -338,12 +359,12 @@ function CardTile({ card, index, delay, current, shown, onOpen }: { card: Presen
       >
         <span className="flex items-center justify-between gap-2">
           <span className="font-dot text-[44px] leading-none">{String(index + 1).padStart(2, '0')}</span>
-          <span className={`rounded-pill px-3 py-1.5 font-mono text-[11px] tracking-[.05em] text-ink ${look.dark ? 'bg-cta' : 'bg-white/60'}`}>{(card.demo ? `MEI · ${card.scores}` : card.scores).toUpperCase()}</span>
+          {notes ? <span className={`rounded-pill px-3 py-1.5 font-mono text-[11px] tracking-[.05em] text-ink ${look.dark ? 'bg-cta' : 'bg-white/60'}`}>{card.scores.toUpperCase()}</span> : card.demo ? <span className={`rounded-pill px-3 py-1.5 font-mono text-[11px] tracking-[.05em] text-ink ${look.dark ? 'bg-cta' : 'bg-white/60'}`}>MEI · SIMULATED</span> : null}
         </span>
         <span className="flex flex-col gap-2">
           <span className="text-[24px] leading-[1.15] tracking-[-0.02em]">{card.title}</span>
           <span className="text-[14px] leading-[1.45] opacity-90">{card.say}</span>
-          <span className="text-[13px] leading-[1.45] opacity-70">Point at: {card.point}</span>
+          {notes ? <span className="text-[13px] leading-[1.45] opacity-70">Point at: {card.point}</span> : null}
         </span>
         <span className="flex items-center justify-between gap-3">
           <span className={`flex min-h-12 items-center gap-2.5 rounded-pill py-0 pl-[18px] pr-2 text-[14px] ${look.dark ? 'bg-white text-ink' : 'bg-selected text-inverse'}`}>

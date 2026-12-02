@@ -206,7 +206,7 @@ class Guard:
         for value in spoken_numbers(said):
             if not numbers.collect(value) & self.allowed:
                 return str(int(value)) if value == int(value) else str(value)
-        return None
+        return numbers.unknown_fraction(said, self.allowed)
 
     def check(self, said: str, final: bool, lang: str | None = None) -> str | None:
         """'skin_age', 'number', 'comparison', 'wording' or None. While streaming (`final` False)
@@ -222,6 +222,8 @@ class Guard:
         for value in spoken_numbers(text, open_end=not final):
             if not numbers.collect(value) & self.allowed:
                 return "number"
+        if numbers.unknown_fraction(text, self.allowed):  # "by half", "doubled": numbers in words
+            return "number"
         # "within X" / "beyond X" must be true of the change and band the tools returned
         if numbers.false_comparison(text, self.compared):
             return "comparison"
