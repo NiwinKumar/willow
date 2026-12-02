@@ -24,7 +24,7 @@ export function useSponsoredCheck() {
   return { check: async () => Boolean((await api.sponsored(await getIdToken())).item) }
 }
 
-export function FreshJudge({ onDone }: { onDone: () => void }) {
+export function FreshJudge({ dark = false }: { dark?: boolean }) {
   const auth = useAuth()
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState<string | null>(null)
@@ -48,8 +48,7 @@ export function FreshJudge({ onDone }: { onDone: () => void }) {
         if ((await api.sponsored(t)).item?.campaign_id === mine.id) {
           setNote('Ready: a fresh account that sees the sponsored card.')
           // every screen re-reads for the new account
-          window.setTimeout(() => window.location.reload(), 600)
-          onDone()
+          window.setTimeout(() => window.location.reload(), 900)
           return
         }
       }
@@ -63,10 +62,14 @@ export function FreshJudge({ onDone }: { onDone: () => void }) {
 
   return (
     <div className="flex flex-col gap-1">
-      <button type="button" onClick={() => void run()} disabled={busy} className="h-10 rounded-full bg-white/10 px-4 text-[14px] hover:bg-white/15 disabled:opacity-60">
+      <button type="button" onClick={() => void run()} disabled={busy} aria-busy={busy || undefined} className={`min-h-11 rounded-pill px-4 text-[14px] transition-[background-color,scale] duration-200 active:scale-[.97] disabled:opacity-70 ${dark ? 'bg-white/15 text-inverse hover:bg-white/25' : 'bg-white/70 text-ink hover:bg-white'}`}>
         {busy ? 'Setting up…' : 'Fresh judge'}
       </button>
-      {note ? <span role="status" className="max-w-[260px] text-[12.5px] text-white/60">{note}</span> : null}
+      {note ? (
+        <span role="status" className="max-w-[240px] px-1 text-[12.5px] leading-[1.4] opacity-75">
+          {note}
+        </span>
+      ) : null}
     </div>
   )
 }
