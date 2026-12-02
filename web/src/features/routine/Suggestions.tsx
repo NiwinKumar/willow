@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 
 import type { RoutineEntry, Session } from '../../data/types'
 import { fmtDate } from '../../lib/format'
@@ -9,6 +8,7 @@ import { compactName, imageOf, type Finding } from './routineModel'
 import { suggestionsOf } from './suggestedToday'
 import { useChecks } from '../../lib/safety'
 import { ProductChecked, type ChecksMap } from './checked'
+import { MetricPeek, type Peek } from '../progress/MetricPeek'
 
 /**
  * "Suggested today" as a row of small tiles, built only from what the api answered: tonight's alternating pair
@@ -27,8 +27,9 @@ export function Suggestions({ findings, entries, sessions, usedLastNight, onFind
   onFind: (f: Finding) => void
   onAlternate: (tonight: RoutineEntry, rests: RoutineEntry) => Promise<void>
 }) {
-  const navigate = useNavigate()
   const [busy, setBusy] = useState(false)
+  // The reading opens here, over Routine: no trip to the check-in page and back.
+  const [peek, setPeek] = useState<Peek>(null)
   const { tonight, gaps, changes } = suggestionsOf(findings, entries, sessions, usedLastNight)
   const checks = useChecks(changes.map((c) => c.e.product_id).filter((x): x is string => Boolean(x)))
   if (gaps.length + changes.length === 0 && !tonight) return null
@@ -106,12 +107,13 @@ export function Suggestions({ findings, entries, sessions, usedLastNight, onFind
               </span>
               {e.product_id ? <ProductChecked check={rowChecks?.[e.product_id] ?? checks.checks[e.product_id]} /> : null}
             </div>
-            <button type="button" onClick={() => navigate(`/result/${latest.id}`)} className={`${act} shadow-[inset_0_0_0_1px_var(--line-strong)] hover:bg-ink/5`}>
+            <button type="button" onClick={() => setPeek({ sessionId: latest.id, metricId: o.metric })} aria-haspopup="dialog" className={`${act} shadow-[inset_0_0_0_1px_var(--line-strong)] hover:bg-ink/5`}>
               See reading
             </button>
           </li>
         ))}
       </ul>
+      <MetricPeek peek={peek} onClose={() => setPeek(null)} />
     </section>
   )
 }

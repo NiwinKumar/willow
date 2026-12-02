@@ -56,9 +56,27 @@ export function spotLabelLine(it: SpotItem, labelsMissing: boolean): string {
   return `AI-suggested: ${SPOT_NAME[it.detail.label][0].toLowerCase()} · ${it.detail.confidence} confidence`
 }
 
-/** The short line under a spot in the list. */
-export function spotShort(it: SpotItem, labelsMissing: boolean): string {
-  if (it.hidden) return 'Excluded'
-  const name = it.detail && it.detail.label !== 'uncertain' ? SPOT_NAME[it.detail.label][0] : labelsMissing ? 'Label unavailable' : 'Unclear'
-  return it.agree ? `${name} · in ${it.agree.seen} of ${it.agree.of} photos` : name
+/** The name a spot is grouped under in the photo's kind chips ("Raised blemish", "Unclear", "Dark spot"). */
+export function spotKindName(it: SpotItem, labelsMissing: boolean): string {
+  if (it.hidden) return 'Hair or artefact'
+  if (it.detail && it.detail.label !== 'uncertain') return SPOT_NAME[it.detail.label][0]
+  if (labelsMissing) return it.kind === 'Dark spot' ? 'Dark spot' : 'Blemish candidate'
+  return 'Unclear'
+}
+
+/** Spots grouped by kind, the largest group first: [{ name, items }]. */
+export function spotKinds(items: SpotItem[], labelsMissing: boolean): { name: string; items: SpotItem[] }[] {
+  const m = new Map<string, SpotItem[]>()
+  for (const it of items) {
+    const k = spotKindName(it, labelsMissing)
+    m.set(k, [...(m.get(k) ?? []), it])
+  }
+  return [...m.entries()].map(([name, list]) => ({ name, items: list })).sort((a, b) => b.items.length - a.items.length || a.name.localeCompare(b.name))
+}
+
+/** The line under a spot in the full list, without repeating its name: "In 3 of 3 photos · high confidence". */
+export function spotMeta(it: SpotItem): string {
+  if (it.hidden) return 'Excluded from skin findings'
+  const parts = [it.agree ? `In ${it.agree.seen} of ${it.agree.of} photos` : null, it.detail && it.detail.label !== 'uncertain' ? `${it.detail.confidence} confidence` : it.detail ? 'AI unsure what this is' : null]
+  return parts.filter(Boolean).join(' · ') || 'Found by image measurement'
 }

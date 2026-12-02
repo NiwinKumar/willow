@@ -30,7 +30,7 @@ import { PROBLEM_STATS } from './problem'
 const SLIDE_MS = 7000
 // The problem and the two gains carry more words: longer on screen.
 const READ_MS = 12000
-const FACE_IDS: Metric['id'][] = ['blemishes', 'redness', 'pigment_spots', 'shine', 'tone_evenness']
+const FACE_IDS: Metric['id'][] = ['blemishes', 'redness', 'pigment_spots', 'lines', 'tone_evenness']
 const CLOSE_IDS: Metric['id'][] = ['pores', 'texture']
 const DAY_MS = 86_400_000
 
