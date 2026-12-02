@@ -56,7 +56,7 @@ function useRowsThatFit(min: number, max: number, rowPx: number, gap: number) {
 }
 
 /** What changed: the latest measured check-in (of the place Home reads) against the baseline, changed measures first, with how far each moved. */
-export function ChangedCard({ session, baseline, goals, onOpen, onFull, onAsk, className, rows: count = ROWS }: { session: Session; baseline: Session | null; goals: string[]; onOpen: (metricId: string) => void; onFull: () => void; onAsk?: () => void; className?: string; rows?: number }) {
+export function ChangedCard({ session, baseline, goals, onOpen, onFull, onAsk, className, rows: count = ROWS }: { session: Session; baseline: Session | null; goals: string[]; onOpen: (metricId: MetricId) => void; onFull: () => void; onAsk?: () => void; className?: string; rows?: number }) {
   const metrics = byGoals(session.result?.metrics ?? [], goals).map((m) => ({ m, kind: verdictKind(m, session) }))
   const sorted = [...metrics.filter((x) => x.kind === 'changed'), ...metrics.filter((x) => x.kind !== 'changed')]
   // As many rows as the card's height holds (at least `count`): a card stretched to its column's height shows
@@ -477,7 +477,7 @@ function FirstReadMeter({ days, checkIns, daysLeft }: { days: number; checkIns: 
  * now, with the unit), then the trend at the row's full width with its first and last dates under it. The
  * dashed line and the band are explained once, in a legend at the foot.
  */
-export function GoalsCard({ trends, baseline, onOpen, onProgress, onAsk, className }: { trends: GoalTrend[]; baseline: Session | null; onOpen: (metricId: string) => void; onProgress: () => void; onAsk?: () => void; className?: string }) {
+export function GoalsCard({ trends, baseline, onOpen, onProgress, onAsk, className }: { trends: GoalTrend[]; baseline: Session | null; onOpen: (metricId: MetricId) => void; onProgress: () => void; onAsk?: () => void; className?: string }) {
   const small = 'inline-flex min-h-9 items-center rounded-pill px-3 text-[12.5px] whitespace-nowrap transition-[background,scale] duration-200 active:scale-[.97]'
   // Fitted to the screen: the goals whose trend the card's height holds (the rest are on Progress). Every
   // goal is drawn and those that don't fit are hidden (fit.ts).

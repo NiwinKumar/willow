@@ -39,7 +39,7 @@ def metric(id_, direction, verdict="real_change", delta=-2.0):
 
 def person() -> MemoryStore:
     """Retinol and an acid on the same evenings, no morning sunscreen, a check-in yesterday where
-    redness fell (wanted) and shine rose."""
+    redness fell (wanted) and blemishes rose."""
     s = MemoryStore()
     s.routine_set("u", "r1", entry("Retinol serum", ["retinol"]))
     s.routine_set("u", "r2", entry("Glycolic toner", ["glycolic acid"], category="exfoliant"))
@@ -47,7 +47,9 @@ def person() -> MemoryStore:
     s.session_set(
         "u",
         "s2",
-        session("2026-11-28", metrics=[metric("redness", "decrease"), metric("shine", "increase")]),
+        session(
+            "2026-11-28", metrics=[metric("redness", "decrease"), metric("blemishes", "increase")]
+        ),
     )
     return s
 
@@ -60,13 +62,24 @@ def test_candidates_come_from_the_persons_own_state():
     c = proactive.candidates(person(), "u", TODAY)
     got = {(x["kind"], x["ref"]) for x in c}
     assert ("fix_conflict", "c1") in got and ("add_missing_step", "am") in got
-    assert ("celebrate", "redness") in got and ("explain_change", "shine") in got
+    assert ("celebrate", "redness") in got and ("explain_change", "blemishes") in got
     assert not any(k == "retake_photo" for k, _ in got)
 
 
 def test_skin_tone_is_never_a_candidate():
     s = MemoryStore()
     s.session_set("u", "s1", session("2026-11-28", metrics=[metric("tone_ita", "increase")]))
+    assert proactive.candidates(s, "u", TODAY) == []
+
+
+def test_shine_and_glow_are_never_candidates():
+    """The app no longer shows them (explain.NOT_SHOWN): no card may point at a reading it hides."""
+    s = MemoryStore()
+    s.session_set(
+        "u",
+        "s1",
+        session("2026-11-28", metrics=[metric("shine", "increase"), metric("glow", "decrease")]),
+    )
     assert proactive.candidates(s, "u", TODAY) == []
 
 
@@ -86,7 +99,7 @@ def test_validator_keeps_only_listed_actions_with_clean_lines():
             proactive.Pick(kind="fix_conflict", ref="c1", line="Your Retinol serum improved."),
             proactive.Pick(kind="add_missing_step", ref="am", line="Add SPF 50 each morning."),
             proactive.Pick(kind="celebrate", ref="redness", line="Your redness is " + "x" * 100),
-            proactive.Pick(kind="explain_change", ref="shine", line="Shine rose: eczema?"),
+            proactive.Pick(kind="explain_change", ref="blemishes", line="Blemishes rose: eczema?"),
             proactive.Pick(kind="fix_conflict", ref="c1", line="Keep r_1 apart."),
             proactive.Pick(kind="celebrate", ref="redness", line="Your redness improved."),
             proactive.Pick(kind="add_missing_step", ref="am", line="A morning sunscreen session."),

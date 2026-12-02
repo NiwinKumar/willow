@@ -48,6 +48,18 @@ DIRECTION_WORDS = {
     "shine": ("less shine", "more shine"),
     "glow": ("less glow", "more glow"),
 }
+# Readings the app no longer shows (Dec 2): shine and glow from phone photos move with the room's
+# light, the angle and the time since washing far more than with the skin (instrument retest:
+# 43.5% / 46.7% false "changed" calls without the room-light floor; with it a real change is
+# almost never called). The engine still measures them; nothing the person reads mentions them.
+NOT_SHOWN = frozenset({"shine", "glow"})
+
+
+def shown_metrics(result: dict[str, Any]) -> dict[str, Any]:
+    """The result without the readings the app does not show (NOT_SHOWN)."""
+    return {**result, "metrics": [m for m in result.get("metrics", []) if m["id"] not in NOT_SHOWN]}
+
+
 # Words people do not know: never in an explanation (GEMINI_SPEC: plain calm words).
 JARGON = re.compile(
     r"\b(delta|noise band|noise threshold|mdc\d*|variance|standard deviation|sd|threshold)\b"
@@ -803,6 +815,7 @@ def generate(
     SECOND_TRY_MIN_S are left, else the template answers. A call that hangs is hedged with the
     fallback model inside gemini.generate_json (Oct 19: 22 s on a judge's check-in). `keep`: a
     sample photo's explanation is kept (app/kept.py), so the next judge gets it at once."""
+    result = shown_metrics(result)
     if not result["metrics"] or not result["quality"]["passed"]:
         # Nothing was measured: the fixed text says why and how to retake (Gemini would be told
         # this is a first reading, which a session that failed quality never is).

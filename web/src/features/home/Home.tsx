@@ -38,6 +38,7 @@ import type { ProactiveAction } from '../../lib/api'
 import { goalTrends } from './goals'
 import { HomeFit } from './fit'
 import { LeadCard, type Lead } from './LeadCard'
+import { MetricPeek, type Peek } from '../progress/MetricPeek'
 import { topUpNeed } from '../checkin/topup'
 import { RoutineEmpty, RoutineToday } from './RoutineToday'
 import { BaselineTile, PhotosTile, ProductTestTile } from './Tiles'
@@ -264,6 +265,8 @@ function HomeBody() {
   // The one check-in: every place the person tracks, in one go (the sheet lists them).
   const checkIn = () => shell.openCheckIn()
   const openResult = (s: Session) => navigate(`/result/${s.id}`)
+  // A reading opens over Home; "Open the full check-in" in the sheet goes to the day page.
+  const [peek, setPeek] = useState<Peek>(null)
   // Add the missing photos to a baseline without a normal range (the check-in's top-up mode).
   const ask = (text: string, context: string) => shell.openAdvisor(text, context)
 
@@ -340,7 +343,7 @@ function HomeBody() {
         className={cls}
         trends={trends}
         baseline={read.baseline}
-        onOpen={(m) => navigate(`/result/${measured.id}?metric=${m}`)}
+        onOpen={(m) => setPeek({ sessionId: measured.id, metricId: m })}
         onProgress={() => navigate('/progress')}
         onAsk={() => ask('How are my goals going since my baseline, and what should I do next?', 'Goals')}
       />
@@ -353,7 +356,7 @@ function HomeBody() {
         baseline={read.baseline}
         goals={goals}
         rows={4}
-        onOpen={(m) => navigate(`/result/${measured.id}?metric=${m}`)}
+        onOpen={(m) => setPeek({ sessionId: measured.id, metricId: m })}
         onFull={() => openResult(measured)}
         onAsk={() => ask('What changed since my baseline, and why?', `${placeName} check-in · ${shortDay(measured.created_at)}`)}
       />
@@ -453,6 +456,7 @@ function HomeBody() {
 
   return (
     <HomeFit.Provider value={fit}>
+    <MetricPeek peek={peek} onClose={() => setPeek(null)} />
     <Frame fit={fit}>
       {data.status === 'error' ? (
         <div role="status" className="glass-pill flex flex-wrap items-center gap-3 self-center rounded-pill py-1.5 pr-1.5 pl-4 text-[13px] shadow-[inset_0_0_0_1px_rgba(255,255,255,.75)]">

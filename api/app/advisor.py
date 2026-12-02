@@ -440,6 +440,7 @@ def context(store: Store, uid: str) -> dict[str, Any]:
                     ),
                 }
                 for m in result["metrics"]
+                if m["id"] not in explain.NOT_SHOWN
             ],
             # The check-in said in words by code (the app's own explanation template): a
             # headline, then one line per reading with its verdict already decided. Wisp quotes
@@ -494,7 +495,7 @@ def context(store: Store, uid: str) -> dict[str, Any]:
 
 
 def _plain_words(result: dict[str, Any], first_reading: bool) -> dict[str, Any]:
-    t = explain.template(result, first_reading)
+    t = explain.template(explain.shown_metrics(result), first_reading)
     return {"headline": t["headline"], "readings": [i["summary"] for i in t["items"]]}
 
 

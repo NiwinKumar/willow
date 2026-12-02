@@ -648,3 +648,25 @@ def test_the_template_says_alike_readings_once():
     assert summaries[-1] == "Shine, glow and lines: not compared with your baseline this time."
     names = [explain.label_of(m) for m in result["metrics"]]
     assert not explain.near_duplicates(summaries, names)
+
+
+def test_shine_and_glow_are_never_explained(monkeypatch):
+    """The app no longer shows them (explain.NOT_SHOWN): Gemini never reads them, and the
+    template it falls back to never names them."""
+    result = _result_with_change()
+    red = next(m for m in result["metrics"] if m["id"] == "redness")
+    result["metrics"] += [
+        {**red, "id": "shine", "label": "Shine", "unit": "pct_area"},
+        {**red, "id": "glow", "label": "Glow", "unit": "index"},
+    ]
+    seen = []
+
+    def fake(prompt_id, contents, schema, **kw):
+        seen.append(contents[0])
+        raise explain.gemini.GeminiError("down")
+
+    monkeypatch.setattr(explain.gemini, "generate_json", fake)
+    exp, source = explain.generate(result, {"days_since_baseline": 21})
+    assert source == "template" and seen
+    assert all('"shine"' not in c and '"glow"' not in c for c in seen)
+    assert {i["metric_id"] for i in exp["items"]}.isdisjoint({"shine", "glow"})

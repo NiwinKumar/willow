@@ -552,7 +552,8 @@ def _keep(
 
 
 def story(store: Store, uid: str, sid: str, doc: dict[str, Any], metric_id: str) -> dict | None:
-    """Skin tone is always written from the facts (descriptive only, never judged by Gemini)."""
+    """Skin tone is always written from the facts (descriptive only, never judged by Gemini), and
+    so is a baseline's (the app shows its own starting-point words instead)."""
     f = facts(store, uid, sid, doc, metric_id)
     if f is None:
         return None
@@ -560,7 +561,9 @@ def story(store: Store, uid: str, sid: str, doc: dict[str, Any], metric_id: str)
     cached = (doc.get("stories") or {}).get(metric_id)
     if cached and cached.get("key") == key and cached.get("points"):
         points, reasons, source = cached["points"], cached.get("reasons") or [], "gemini"
-    elif f["metric_id"] != "tone_ita" and _within_cap(store, uid):
+    # A baseline has nothing to compare yet: the app writes "Your starting point" itself, so no
+    # Gemini call (and no use of the daily cap) for an intro it does not show.
+    elif f["metric_id"] != "tone_ita" and not f.get("is_baseline") and _within_cap(store, uid):
         got = _gemini_story(f)
         if got:
             points, reasons, source = got[0], got[1], "gemini"
@@ -570,7 +573,7 @@ def story(store: Store, uid: str, sid: str, doc: dict[str, Any], metric_id: str)
         else:  # Gemini down or a point failed the checks: the use goes back
             limits.refund(store, uid, "metric_story")
             points, reasons, source = _points(f), [], "facts"
-    else:  # past the cap, or skin tone: the same facts, written by code
+    else:  # past the cap, skin tone or a baseline: the same facts, written by code
         points, reasons, source = _points(f), [], "facts"
     return {
         "metric_id": metric_id,

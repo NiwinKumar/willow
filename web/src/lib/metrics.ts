@@ -101,6 +101,16 @@ export const GOALS: { id: GoalId; label: string; metrics: MetricId[] }[] = [
 ]
 export const MAX_GOALS = 5
 
+/**
+ * Readings the app no longer shows (Dec 2, api/app/explain.py NOT_SHOWN): shine and glow from phone photos move with
+ * the room's light, the angle and the time since washing far more than with the skin (instrument retest: 43.5% and
+ * 46.7% false "changed" calls without the room-light floor; with it a real change is almost never called). The
+ * engine still measures them; data/live.ts drops them from every session the screens read.
+ */
+export const NOT_SHOWN: ReadonlySet<MetricId> = new Set<MetricId>(['shine', 'glow'])
+/** The goals a person can pick: every goal with a reading the app shows (Proof still lists every concern). */
+export const PICKABLE_GOALS = GOALS.filter((g) => g.metrics.some((m) => !NOT_SHOWN.has(m)))
+
 /** Goal ids saved before the 8 goals (this device only), and what each became. */
 const OLD_GOALS: Record<string, GoalId[]> = {
   even_tone: ['dark_spots', 'even_tone'],
@@ -112,9 +122,9 @@ const OLD_GOALS: Record<string, GoalId[]> = {
   oil_glow: ['oil_glow'],
 }
 
-const isGoal = (g: unknown): g is GoalId => GOALS.some((x) => x.id === g)
+const isGoal = (g: unknown): g is GoalId => PICKABLE_GOALS.some((x) => x.id === g)
 
-/** Known goal ids only, each once, at most three (anything else stored is dropped). */
+/** Known, pickable goal ids only, each once, at most MAX_GOALS (anything else stored, "Shine and glow" included, is dropped). */
 export function cleanGoals(ids: unknown): GoalId[] {
   return Array.isArray(ids) ? [...new Set(ids.filter(isGoal))].slice(0, MAX_GOALS) : []
 }
