@@ -9,6 +9,7 @@ import { WillowLoader } from './components/willow/WillowLoader'
 import { journeyViews, warmFirstPhoto } from './data/demoSource'
 import { DataProvider } from './data/store'
 import { TourOverlay } from './features/tour/TourOverlay'
+import { PresenterBar } from './features/present/PresenterBar'
 import { useAuth } from './lib/useAuth'
 import Landing from './features/website/Landing'
 
@@ -17,6 +18,7 @@ const AppShell = lazy(() => import('./components/shell/AppShell').then((m) => ({
 const SignIn = lazy(() => import('./features/website/SignIn'))
 const Welcome = lazy(() => import('./features/website/Welcome'))
 const Judge = lazy(() => import('./features/website/Judge'))
+const Present = lazy(() => import('./features/present/Present'))
 const Plan = lazy(() => import('./features/plan/Plan'))
 const Journey = lazy(() => import('./features/journey/Journey'))
 const BrandJourney = lazy(() => import('./features/journey/BrandJourney'))
@@ -62,6 +64,7 @@ export default function App() {
             <Route path="/welcome" element={<Welcome />} />
             <Route path="/welcome/:step" element={<Welcome />} />
             <Route path="/judge" element={<Judge />} />
+            <Route path="/present" element={<Present />} />
             <Route path="/plan" element={<Plan />} />
             <Route path="/plan/:step" element={<Plan />} />
             <Route path="/journey" element={<Journey />} />
@@ -106,6 +109,7 @@ export default function App() {
         </Suspense>
       </ErrorBoundary>
       <TourOverlay />
+      <PresenterBar />
       <Toaster
         position="bottom-center"
         offset={104}
