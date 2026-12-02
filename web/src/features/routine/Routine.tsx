@@ -227,9 +227,10 @@ export default function Routine() {
 
       {attention && !showTests && !showVerdict && current.length ? (
         <div className="@container">
-          <div className="grid grid-cols-[minmax(0,1fr)] items-stretch gap-3 @min-[1020px]:grid-cols-[minmax(0,1fr)_360px]">
+          {/* The side card keeps its own height: a short test or suggestion card never stretches to the check beside it. */}
+          <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 @min-[1020px]:grid-cols-[minmax(0,1fr)_360px]">
             <RoutineCheckCard check={check} findings={findings} count={current.length} onFind={find} onAlternate={alternateFinding} fixes={fixes.data} onApplyFix={applyFix} />
-            <div className="flex min-w-0 flex-col gap-3 empty:hidden [&>section]:flex-1">
+            <div className="flex min-w-0 flex-col gap-3 empty:hidden">
               {suggested.any ? <Suggestions findings={findings} entries={current} sessions={sessions} usedLastNight={usedLastNight} onFind={find} onAlternate={alternate} rowChecks={rowChecks} /> : <TestStrip read={testRead} onStart={() => setTab('tests')} />}
             </div>
           </div>
