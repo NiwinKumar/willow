@@ -9,7 +9,7 @@ import { CHANGE_WORDS } from '../../lib/verdict'
 import { InsightHeadline } from './ExplanationCard'
 import { METRIC_LOOK } from './metricLook'
 import { dayOf } from './model'
-import { changedLine, heldLine, namesLine, nextTips, type Report, type ReportRow } from './report'
+import { changedLine, heldLine, nextTips, type Report, type ReportRow } from './report'
 
 /**
  * Progress › Overview: the check-in report. Words first, no numbers up front (they are one tap away, in the place's
@@ -22,7 +22,7 @@ import { changedLine, heldLine, namesLine, nextTips, type Report, type ReportRow
  * A changed reading shows its trend as a line with no axis or figures (the shape is the point); tapping the row opens
  * the reading's detail with the numbers.
  */
-export function ReportCard({ session, report, measured, place, bg, glow, tools, onOpen }: { session: Session; report: Report; measured: boolean; place: string; bg: string; glow: string; tools?: ReactNode; onOpen: (id: MetricId) => void }) {
+export function ReportCard({ session, report, measured, place, bg, glow, switcher, tools, onOpen }: { session: Session; report: Report; measured: boolean; place: string; bg: string; glow: string; /** several places this day: which one the report is for, beside the title */ switcher?: ReactNode; tools?: ReactNode; onOpen: (id: MetricId) => void }) {
   const before = report.previous ? fmtDate(report.previous.created_at) : null
   const told = [...report.changed, ...report.back]
   const ai = session.explanation_source === 'gemini' && measured && !session.is_baseline
@@ -33,13 +33,19 @@ export function ReportCard({ session, report, measured, place, bg, glow, tools, 
       style={{ background: bg, boxShadow: `inset 0 0 0 1px rgba(255,255,255,.5), inset 0 0 90px rgba(255,255,255,.35), 0 40px 80px -50px ${glow}` }}
     >
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <h2 id="report-h" className="m-0 flex items-center gap-2 text-[14px] font-normal text-ink/80">
-          Check-in report · {place}
-          {ai ? <AITag className="shrink-0" /> : null}
-        </h2>
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
+          <h2 id="report-h" className="m-0 text-[14px] font-normal text-ink/80">
+            {switcher ? 'Check-in report' : `Check-in report · ${place}`}
+          </h2>
+          {switcher}
+        </div>
         {tools ? <div className="flex flex-wrap gap-2">{tools}</div> : null}
       </div>
-      <InsightHeadline key={session.id} session={session} measured={measured} />
+      {/* the AI tag labels the one line Gemini wrote; everything under it is code's */}
+      <div className="flex items-start gap-3">
+        <InsightHeadline key={session.id} session={session} measured={measured} className="min-w-0 flex-1" />
+        {ai ? <AITag className="mt-1 shrink-0" /> : null}
+      </div>
 
       {told.length ? (
         <div className="flex flex-col gap-2">
@@ -53,7 +59,7 @@ export function ReportCard({ session, report, measured, place, bg, glow, tools, 
       ) : null}
 
       {report.steady.length || report.waiting.length ? (
-        <div className="mt-auto flex flex-col gap-1.5 border-t border-ink/10 pt-3 text-[14px] leading-[1.45]">
+        <div className="flex flex-col gap-1.5 border-t border-ink/10 pt-3 text-[14px] leading-[1.45]">
           {report.steady.length ? (
             <>
               <p className="m-0 flex gap-2 [text-wrap:pretty]">
@@ -62,31 +68,40 @@ export function ReportCard({ session, report, measured, place, bg, glow, tools, 
                   <span className="font-medium">{report.steady.length === 1 ? report.steady[0].label : `${report.steady.length} readings`}</span> held steady{report.changed.length ? '' : ' since your start'}: no change bigger than your own photos vary.
                 </span>
               </p>
-              {/* each steady reading with its shape since the start, inside the shaded normal range; tap for the numbers */}
-              <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
-                {report.steady.map((r, i) => (
-                  <li key={r.id} className="animate-[wRise_.4s_both]" style={{ animationDelay: `${120 + i * 35}ms` }}>
-                    <button type="button" onClick={() => onOpen(r.id)} aria-label={`${r.label}: within your normal range. Open detail`} className="flex min-h-9 items-center gap-2 rounded-pill bg-white/55 py-1 pr-2 pl-3 text-[13px] transition-[background,translate] duration-200 hover:-translate-y-px hover:bg-white/85 active:scale-[.97]">
-                      <span aria-hidden className="size-2 rounded-full" style={{ background: METRIC_LOOK[r.id]?.bg ?? 'var(--line-strong)' }} />
-                      {r.label}
-                      <TrendLine row={r} w={44} h={18} />
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              <ReadingChips rows={report.steady} words="within your normal range" onOpen={onOpen} />
             </>
           ) : null}
           {report.waiting.length ? (
-            <p className="m-0 flex gap-2 text-ink-2 [text-wrap:pretty]">
-              <VerdictGlyph kind="notEnough" />
-              <span>
-                {namesLine(report.waiting)}: not compared yet{session.baseline_ref && !session.baseline_ref.has_noise_band ? ' (your baseline needs 3 or more usable photos for a normal range)' : ''}.
-              </span>
-            </p>
+            <>
+              <p className={`m-0 flex gap-2 text-ink-2 [text-wrap:pretty] ${report.steady.length ? 'pt-1.5' : ''}`}>
+                <VerdictGlyph kind="notEnough" />
+                <span>
+                  {report.waiting.length === 1 ? report.waiting[0].label : `${report.waiting.length} readings`}: not compared yet{session.baseline_ref && !session.baseline_ref.has_noise_band ? ', your baseline needs 3 or more usable photos for a normal range' : ''}. Their shape so far:
+                </span>
+              </p>
+              <ReadingChips rows={report.waiting} words="not compared yet" onOpen={onOpen} delay={report.steady.length * 35} />
+            </>
           ) : null}
         </div>
       ) : null}
     </section>
+  )
+}
+
+/** Readings as small chips, each with its shape since the start (inside the shaded normal range when there is one); tap for the numbers. */
+function ReadingChips({ rows, words, onOpen, delay = 0 }: { rows: ReportRow[]; words: string; onOpen: (id: MetricId) => void; delay?: number }) {
+  return (
+    <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
+      {rows.map((r, i) => (
+        <li key={r.id} className="animate-[wRise_.4s_both]" style={{ animationDelay: `${120 + delay + i * 35}ms` }}>
+          <button type="button" onClick={() => onOpen(r.id)} aria-label={`${r.label}: ${words}. Open detail`} className="flex min-h-9 items-center gap-2 rounded-pill bg-white/55 py-1 pr-2 pl-3 text-[13px] transition-[background,translate] duration-200 hover:-translate-y-px hover:bg-white/85 active:scale-[.97]">
+            <span aria-hidden className="size-2 rounded-full" style={{ background: METRIC_LOOK[r.id]?.bg ?? 'var(--line-strong)' }} />
+            {r.label}
+            <TrendLine row={r} w={44} h={18} />
+          </button>
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -99,7 +114,7 @@ function ChangedRow({ row: r, before, delay, onOpen }: { row: ReportRow; before:
       <button
         type="button"
         onClick={onOpen}
-        className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 rounded-[22px] bg-white/60 px-4 py-3 text-left shadow-[0_18px_40px_-34px_rgba(0,0,0,.45)] transition-[background,translate] duration-300 ease-standard hover:-translate-y-0.5 hover:bg-white/80 active:scale-[.99]"
+        className="grid w-full grid-cols-1 items-center gap-x-4 gap-y-2 rounded-[22px] min-[480px]:grid-cols-[minmax(0,1fr)_auto] bg-white/60 px-4 py-3 text-left shadow-[0_18px_40px_-34px_rgba(0,0,0,.45)] transition-[background,translate] duration-300 ease-standard hover:-translate-y-0.5 hover:bg-white/80 active:scale-[.99]"
       >
         <span className="flex min-w-0 flex-col gap-0.5">
           <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
@@ -197,10 +212,10 @@ export function Sources({ session, baseline, report, routine }: { session: Sessi
       k: 'Compared with',
       v: (
         <>
-          Your baseline, {fmtDate(baseline.created_at)} · {plural(report.checkins, 'check-in')} since{' '}
-          <Link to={`/progress/${dayOf(baseline)}?session=${baseline.id}`} className="text-ink underline underline-offset-4">
-            Open
+          <Link to={`/progress/${dayOf(baseline)}?session=${baseline.id}`} className="text-ink underline underline-offset-4 hover:text-ink-2">
+            Your baseline, {fmtDate(baseline.created_at)}
           </Link>
+          <span className="text-ink-2"> · {plural(report.checkins - 1, 'check-in')} since</span>
         </>
       ),
     })

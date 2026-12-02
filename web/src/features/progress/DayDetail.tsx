@@ -168,6 +168,22 @@ export function DayDetail({ day, byDay, entries, calendar, latest = false }: { d
 
   const [calOpen, setCalOpen] = useState(false)
   const [now] = useState(Date.now)
+  // ← and → step check-in days (not while typing, with a modifier held, or with a sheet open)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || document.querySelector('dialog[open]')) return
+      const t = e.target as HTMLElement | null
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.closest('[role="radiogroup"],[role="slider"]'))) return
+      const to = e.key === 'ArrowLeft' ? prevDay : e.key === 'ArrowRight' ? nextDay : null
+      if (!to) return
+      // after every other listener: an open spot on the photo steps its own spots (and marks the key handled)
+      window.setTimeout(() => {
+        if (!e.defaultPrevented) navigate(`/progress/${to}`, { replace: true })
+      })
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [prevDay, nextDay, navigate])
   const [calDay, setCalDay] = useState(day)
   if (calDay !== day) {
     setCalDay(day)
@@ -175,23 +191,24 @@ export function DayDetail({ day, byDay, entries, calendar, latest = false }: { d
   }
   // ‹ › step from check-in day to check-in day; the calendar jumps further. The tabs sit beside them.
   const header = (tabs?: ReactNode, sub?: ReactNode) => (
+    // phones: the date with ‹ › beside it, the tabs full width below; wide screens: tabs and ‹ › on the right
     <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
-      <div className="flex min-w-0 flex-col gap-1">
+      <div className="order-1 flex min-w-0 flex-1 flex-col gap-1">
         <h1 className="m-0 font-serif text-[clamp(28px,2.6vw,38px)] leading-[.95] font-normal tracking-[-0.01em]">
           {date.toLocaleDateString('en-GB', { weekday: 'long' })}, <span className="italic">{date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}</span>
         </h1>
         {sub ? <p className="m-0 text-[13px] leading-[1.35] text-ink-2">{sub}</p> : null}
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        {tabs}
+      {tabs ? <div className="order-3 w-full overflow-x-auto no-scrollbar lg:order-2 lg:w-auto">{tabs}</div> : null}
+      <div className="order-2 lg:order-3">
         <nav aria-label="Check-in days" className="flex items-center gap-1 rounded-pill bg-white/55 p-1 backdrop-blur-[12px]">
-          <button type="button" onClick={() => prevDay && go(prevDay)} disabled={!prevDay} aria-label={prevDay ? `Check-in before: ${fmtDate(prevDay)}` : 'No earlier check-in'} title={prevDay ? fmtDate(prevDay) : undefined} className="grid size-9 place-items-center rounded-full transition-[background,scale] duration-200 hover:bg-white active:scale-90 disabled:opacity-35 disabled:hover:bg-transparent">
+          <button type="button" onClick={() => prevDay && go(prevDay)} disabled={!prevDay} aria-label={prevDay ? `Check-in before: ${fmtDate(prevDay)}` : 'No earlier check-in'} title={prevDay ? `${fmtDate(prevDay)} (←)` : undefined} className="grid size-9 place-items-center rounded-full transition-[background,scale] duration-200 hover:bg-white active:scale-90 disabled:opacity-35 disabled:hover:bg-transparent">
             <ChevronLeft size={17} strokeWidth={1.8} aria-hidden />
           </button>
           <button type="button" onClick={() => setCalOpen(true)} aria-label="Open the calendar" title="Calendar" className="grid size-9 place-items-center rounded-full transition-[background,scale] duration-200 hover:bg-white active:scale-90">
             <CalendarDays size={16} strokeWidth={1.8} aria-hidden />
           </button>
-          <button type="button" onClick={() => nextDay && go(nextDay)} disabled={!nextDay} aria-label={nextDay ? `Check-in after: ${fmtDate(nextDay)}` : 'No later check-in'} title={nextDay ? fmtDate(nextDay) : undefined} className="grid size-9 place-items-center rounded-full transition-[background,scale] duration-200 hover:bg-white active:scale-90 disabled:opacity-35 disabled:hover:bg-transparent">
+          <button type="button" onClick={() => nextDay && go(nextDay)} disabled={!nextDay} aria-label={nextDay ? `Check-in after: ${fmtDate(nextDay)}` : 'No later check-in'} title={nextDay ? `${fmtDate(nextDay)} (→)` : undefined} className="grid size-9 place-items-center rounded-full transition-[background,scale] duration-200 hover:bg-white active:scale-90 disabled:opacity-35 disabled:hover:bg-transparent">
             <ChevronRight size={17} strokeWidth={1.8} aria-hidden />
           </button>
         </nav>
@@ -398,9 +415,9 @@ export function DayDetail({ day, byDay, entries, calendar, latest = false }: { d
                 bg={heroBg}
                 glow={heroGlow}
                 onOpen={(id) => showMetric(cur.s, id)}
+                switcher={reportSwitch}
                 tools={
                   <>
-                    {reportSwitch}
                     <ShareButton card={resultShare(cur.s, curBase, data.goals)} />
                     <NotesButton session={cur.s} notes={notes} />
                   </>
