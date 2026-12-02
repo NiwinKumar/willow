@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 
 import { judge, JUDGE_STOPS, type JudgeStop } from '../../lib/judge'
+import { presenter } from '../../lib/presenter'
 import { useJudge } from '../../lib/useJudge'
 import { leaveDemo, useData } from '../../data/useData'
 import { useMaybeShell } from './ShellContext'
@@ -25,7 +26,10 @@ const STOP_NAME: Partial<Record<JudgeStop, string>> = { proof: 'MEI’S JOURNEY'
  */
 export function ModeBanner() {
   const data = useData()
-  const tour = useJudge()
+  // The presenter console walks its own path: the tour's "stop 4 of 6" inside one of its cards read as a second,
+  // different demo (Dec 2 juror). The sample-run and demo-journey strips still show.
+  const touring = useJudge()
+  const tour = presenter.state().on ? { ...touring, on: false } : touring
   const shell = useMaybeShell()
   const { pathname } = useLocation()
   const shownId = pathname.startsWith('/result/') ? decodeURIComponent(pathname.slice('/result/'.length).split('/')[0]) : null

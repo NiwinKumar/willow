@@ -27,7 +27,7 @@ export function SampleStep({ busy, error, sessions, onRun, onView, onOwn }: { bu
         </div>
       </div>
       <p className="m-0 leading-normal text-[#3E3C38]">
-        The photos are copied into your own account and measured for real: the engine on Cloud Run, then a Gemini explanation with every number checked. The first run becomes the sample baseline; a later week is then compared with it. Each run takes about a minute.
+        The photos are copied into your own account and measured for real by the engine on Cloud Run. The first run becomes the sample baseline; a later week is then compared with it and explained by Gemini, with every number checked. Each run takes about half a minute.
       </p>
       {samples.state === 'loading' ? <WillowLoader inline label="Loading the sample photos" /> : null}
       {samples.state === 'error' || (samples.state === 'ready' && samples.samples.length === 0) ? (
