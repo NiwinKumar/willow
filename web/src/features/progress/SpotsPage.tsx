@@ -1,5 +1,4 @@
-import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useMemo, useState, type ReactNode } from 'react'
 
 import { useShell } from '../../components/shell/ShellContext'
 import { Button } from '../../components/ui/Button'
@@ -20,6 +19,14 @@ const RING = { blemish: 'var(--willow-400)', spot: 'var(--aura-apricot)' } as co
  * there are no "appeared" or "faded" totals to trust or doubt. Live accounts only.
  */
 export default function SpotsPage() {
+  return <SpotDiaryBody />
+}
+
+/**
+ * The spot diary itself: on its own page (/spots), or as the "Spot diary" mode of Progress › Face (`embedded`: no
+ * page, crumb or title, the Face tab's header says where you are).
+ */
+export function SpotDiaryBody({ embedded = false }: { embedded?: boolean }) {
   const owner = useOwner()
   const shell = useShell()
   const q = useSpotCheckIns()
@@ -31,25 +38,31 @@ export default function SpotsPage() {
   const [area, setArea] = useState<string | null | undefined>(undefined) // undefined: the forehead, until picked
 
   const crumb = <Crumb to="/progress" back="Progress" here="Spot diary" />
-  if (!owner)
-    return (
+  const frame = (children: ReactNode) =>
+    embedded ? (
+      <div className="flex flex-col gap-4">{children}</div>
+    ) : (
       <Page label="Spot diary">
         {crumb}
-        <StatusCard title="The spot diary shows your own spots." body="It needs your own face check-ins, so it isn't part of the demo. Sign in and check in a few times to see it fill in." />
+        {children}
       </Page>
+    )
+  if (!owner)
+    return frame(
+      <>
+        <StatusCard title="The spot diary shows your own spots." body="It needs your own face check-ins, so it isn't part of the demo. Sign in and check in a few times to see it fill in." />
+      </>
     )
   if (q.status === 'loading' && !weeks.length) return <WillowLoader inline label="Loading your check-ins" />
   if (q.status === 'error' && !weeks.length)
-    return (
-      <Page label="Spot diary">
-        {crumb}
+    return frame(
+      <>
         <StatusCard title="Your spot diary did not load" body="Check your connection, then try again." action={<Button onClick={() => void q.refetch()}>Try again</Button>} />
-      </Page>
+      </>
     )
   if (!weeks.length)
-    return (
-      <Page label="Spot diary">
-        {crumb}
+    return frame(
+      <>
         <StatusCard
           title="Your spot diary starts with your first face check-in."
           body="Each check-in shows here with every blemish and dark spot on its photos, so you can compare weeks."
@@ -59,7 +72,7 @@ export default function SpotsPage() {
             </Button>
           }
         />
-      </Page>
+      </>
     )
 
   // the latest check-in unless the person picked; with compare on, two weeks side by side (older first)
@@ -83,13 +96,12 @@ export default function SpotsPage() {
   }
   const list = shownWeeks(weeks, all)
 
-  return (
-    <Page label="Spot diary">
-      {crumb}
-      <div className="flex flex-col gap-1.5">
+  return frame(
+    <>
+      {embedded ? null : <div className="flex flex-col gap-1.5">
         <h1 className="m-0 font-serif text-[clamp(30px,3.4vw,44px)] leading-[1] font-normal tracking-[-0.01em]">Your spot diary</h1>
         <p className="m-0 max-w-[640px] text-[15px] leading-[1.45] text-ink-2">Every blemish and dark spot Willow counted, ringed on your photos.</p>
-      </div>
+      </div>}
 
       <section aria-label="Check-ins" className="flex flex-col gap-3 rounded-[32px] bg-surface/80 p-[clamp(16px,2.4vw,24px)] squircle">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -165,7 +177,7 @@ export default function SpotsPage() {
       <p className="max-w-[640px] text-[13px] leading-normal text-ink-2">
         Rings show what the engine counted: <span style={{ color: RING.blemish }}>●</span> blemishes, <span style={{ color: RING.spot }}>●</span> dark spots. Moles are never ringed or counted here. {MOLE_NOTE}
       </p>
-    </Page>
+    </>
   )
 }
 
@@ -239,53 +251,6 @@ function MarkedPhoto({ view, area, box, label, rounded = 'rounded-[28px]', targe
         ) : null}
       </svg>
     </div>
-  )
-}
-
-/**
- * The spot diary beside a check-in (Progress › Face): one area of the face followed across the check-ins up to this
- * one, with a way to the full diary (/spots). Live accounts only: the demo says so in one line instead.
- */
-export function SpotDiary({ current }: { current: string }) {
-  const owner = useOwner()
-  const q = useSpotCheckIns()
-  const weeks = useMemo(() => q.data?.check_ins ?? [], [q.data])
-  const [area, setArea] = useState<string | null | undefined>(undefined)
-  const head = (
-    <div className="flex flex-wrap items-baseline justify-between gap-2">
-      <h2 className="m-0 text-[18px] font-normal">Spot diary</h2>
-      {owner ? (
-        <Link to="/spots" className="text-[13px] text-ink-2 underline underline-offset-4 hover:text-ink">
-          Open the full diary
-        </Link>
-      ) : null}
-    </div>
-  )
-  if (!owner)
-    return (
-      <section aria-label="Spot diary" className="flex flex-col gap-1.5 rounded-[28px] bg-surface/70 p-4 squircle">
-        {head}
-        <p className="m-0 text-[13.5px] leading-[1.45] text-ink-2">The spot diary follows your own face check-ins area by area, so it isn't part of the demo.</p>
-      </section>
-    )
-  const last = weeks.find((w) => w.id === current) ?? null
-  if (!last) return null // still loading, or this check-in is not in the diary (not a usable front-view face check-in)
-  const areas = areasOf(viewOf(last, 'front'))
-  const shownArea = area === undefined ? (areas.includes('forehead') ? 'forehead' : (areas[0] ?? null)) : area
-  return (
-    <section aria-label="Spot diary" className="flex flex-col gap-3">
-      {head}
-      {areas.length ? (
-        <div role="group" aria-label="Follow an area" className="flex flex-wrap gap-1.5">
-          {areas.map((a) => (
-            <button key={a} type="button" aria-pressed={shownArea === a} onClick={() => setArea(a)} className={`min-h-9 rounded-pill px-3 text-[13px] transition-colors ${shownArea === a ? 'bg-selected text-inverse' : 'bg-white/80 shadow-[inset_0_0_0_1px_var(--line-subtle)] hover:bg-white'}`}>
-              {AREA_LABEL[a]}
-            </button>
-          ))}
-        </div>
-      ) : null}
-      {shownArea ? <AreaTimeline key={shownArea} weeks={weeks} area={shownArea} prefer="front" current={last.id} /> : null}
-    </section>
   )
 }
 

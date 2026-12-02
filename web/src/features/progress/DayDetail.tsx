@@ -41,7 +41,7 @@ import { useAnyPhotoLoads } from './useImageStatus'
 import { NOTE_DOT, productName, rejectNote, routineNotes, sessionNotes } from './timeline'
 import { useSessionView } from './useSessionView'
 import { ShareButton } from './ShareButton'
-import { SpotDiary } from './SpotsPage'
+import { SpotDiaryBody } from './SpotsPage'
 import { resultShare } from '../../lib/share'
 
 const NONE: Session[] = []
@@ -168,6 +168,22 @@ export function DayDetail({ day, byDay, entries, calendar, latest = false }: { d
 
   const [calOpen, setCalOpen] = useState(false)
   const [now] = useState(Date.now)
+  // ← and → step check-in days (not while typing, with a modifier held, or with a sheet open)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || document.querySelector('dialog[open]')) return
+      const t = e.target as HTMLElement | null
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.closest('[role="radiogroup"],[role="slider"]'))) return
+      const to = e.key === 'ArrowLeft' ? prevDay : e.key === 'ArrowRight' ? nextDay : null
+      if (!to) return
+      // after every other listener: an open spot on the photo steps its own spots (and marks the key handled)
+      window.setTimeout(() => {
+        if (!e.defaultPrevented) navigate(`/progress/${to}`, { replace: true })
+      })
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [prevDay, nextDay, navigate])
   const [calDay, setCalDay] = useState(day)
   if (calDay !== day) {
     setCalDay(day)
@@ -175,23 +191,24 @@ export function DayDetail({ day, byDay, entries, calendar, latest = false }: { d
   }
   // ‹ › step from check-in day to check-in day; the calendar jumps further. The tabs sit beside them.
   const header = (tabs?: ReactNode, sub?: ReactNode) => (
+    // phones: the date with ‹ › beside it, the tabs full width below; wide screens: tabs and ‹ › on the right
     <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
-      <div className="flex min-w-0 flex-col gap-1">
+      <div className="order-1 flex min-w-0 flex-1 flex-col gap-1">
         <h1 className="m-0 font-serif text-[clamp(28px,2.6vw,38px)] leading-[.95] font-normal tracking-[-0.01em]">
           {date.toLocaleDateString('en-GB', { weekday: 'long' })}, <span className="italic">{date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}</span>
         </h1>
         {sub ? <p className="m-0 text-[13px] leading-[1.35] text-ink-2">{sub}</p> : null}
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        {tabs}
+      {tabs ? <div className="order-3 w-full overflow-x-auto no-scrollbar lg:order-2 lg:w-auto">{tabs}</div> : null}
+      <div className="order-2 lg:order-3">
         <nav aria-label="Check-in days" className="flex items-center gap-1 rounded-pill bg-white/55 p-1 backdrop-blur-[12px]">
-          <button type="button" onClick={() => prevDay && go(prevDay)} disabled={!prevDay} aria-label={prevDay ? `Check-in before: ${fmtDate(prevDay)}` : 'No earlier check-in'} title={prevDay ? fmtDate(prevDay) : undefined} className="grid size-9 place-items-center rounded-full transition-[background,scale] duration-200 hover:bg-white active:scale-90 disabled:opacity-35 disabled:hover:bg-transparent">
+          <button type="button" onClick={() => prevDay && go(prevDay)} disabled={!prevDay} aria-label={prevDay ? `Check-in before: ${fmtDate(prevDay)}` : 'No earlier check-in'} title={prevDay ? `${fmtDate(prevDay)} (←)` : undefined} className="grid size-9 place-items-center rounded-full transition-[background,scale] duration-200 hover:bg-white active:scale-90 disabled:opacity-35 disabled:hover:bg-transparent">
             <ChevronLeft size={17} strokeWidth={1.8} aria-hidden />
           </button>
           <button type="button" onClick={() => setCalOpen(true)} aria-label="Open the calendar" title="Calendar" className="grid size-9 place-items-center rounded-full transition-[background,scale] duration-200 hover:bg-white active:scale-90">
             <CalendarDays size={16} strokeWidth={1.8} aria-hidden />
           </button>
-          <button type="button" onClick={() => nextDay && go(nextDay)} disabled={!nextDay} aria-label={nextDay ? `Check-in after: ${fmtDate(nextDay)}` : 'No later check-in'} title={nextDay ? fmtDate(nextDay) : undefined} className="grid size-9 place-items-center rounded-full transition-[background,scale] duration-200 hover:bg-white active:scale-90 disabled:opacity-35 disabled:hover:bg-transparent">
+          <button type="button" onClick={() => nextDay && go(nextDay)} disabled={!nextDay} aria-label={nextDay ? `Check-in after: ${fmtDate(nextDay)}` : 'No later check-in'} title={nextDay ? `${fmtDate(nextDay)} (→)` : undefined} className="grid size-9 place-items-center rounded-full transition-[background,scale] duration-200 hover:bg-white active:scale-90 disabled:opacity-35 disabled:hover:bg-transparent">
             <ChevronRight size={17} strokeWidth={1.8} aria-hidden />
           </button>
         </nav>
@@ -398,9 +415,9 @@ export function DayDetail({ day, byDay, entries, calendar, latest = false }: { d
                 bg={heroBg}
                 glow={heroGlow}
                 onOpen={(id) => showMetric(cur.s, id)}
+                switcher={reportSwitch}
                 tools={
                   <>
-                    {reportSwitch}
                     <ShareButton card={resultShare(cur.s, curBase, data.goals)} />
                     <NotesButton session={cur.s} notes={notes} />
                   </>
@@ -486,7 +503,7 @@ export function DayDetail({ day, byDay, entries, calendar, latest = false }: { d
               session={s}
               st={st}
               title={`${placeOf(s)} readings`}
-              below={s.site === 'face_full' && !s.sample_id && isMeasured(st) ? <SpotDiary current={s.id} /> : null}
+              diary={s.site === 'face_full' && !s.sample_id && isMeasured(st)}
               sessions={seriesOf(s)}
               baseline={baseOf(s)}
               order={ordered.filter((i) => i.s === s).map((i) => i.m.id)}
@@ -579,11 +596,23 @@ function tileGrid(n: number): { cols: string; last: string } {
 
 /** One place's part of the day below the readings: its photo (spots, redness, areas; hold to compare with the
  * baseline) with Compare photos and the baseline button, or why nothing was measured. */
-function PlaceSection({ session, st, title, below, count, readings, sessions, baseline, order, live, withTime, onCheckIn, onBaseline, onOpenMetric, compareWith, onCompareClose }: { session: Session; st: string; title: string; /** under the photo (the spot diary on the face) */ below?: ReactNode; count: number; readings: ((onFocus: (id: MetricId | null) => void) => ReactNode) | null; sessions: Session[]; baseline: Session | null; order: MetricId[]; live: boolean; withTime: boolean; onCheckIn: () => void; onBaseline: () => void; onOpenMetric: (id: MetricId) => void; compareWith: MetricId | null; onCompareClose: () => void }) {
+function PlaceSection({ session, st, title, diary = false, count, readings, sessions, baseline, order, live, withTime, onCheckIn, onBaseline, onOpenMetric, compareWith, onCompareClose }: { session: Session; st: string; title: string; /** the face: a Readings / Spot diary switch (?view=spots) */ diary?: boolean; count: number; readings: ((onFocus: (id: MetricId | null) => void) => ReactNode) | null; sessions: Session[]; baseline: Session | null; order: MetricId[]; live: boolean; withTime: boolean; onCheckIn: () => void; onBaseline: () => void; onOpenMetric: (id: MetricId) => void; compareWith: MetricId | null; onCompareClose: () => void }) {
   // The single-session view signs what the list does not: the redness overlay, every frame, the spot crops.
   const view = useSessionView(st !== 'pending' ? session.id : null)
   // The reading tile pointed at: its areas light up on the photo beside it.
   const [focus, setFocus] = useState<MetricId | null>(null)
+  const [params, setParams] = useSearchParams()
+  const spots = diary && params.get('view') === 'spots'
+  const setView = (v: string) =>
+    setParams(
+      (p) => {
+        const n = new URLSearchParams(p)
+        if (v === 'spots') n.set('view', 'spots')
+        else n.delete('view')
+        return n
+      },
+      { replace: true },
+    )
   if (st === 'rejected')
     return (
       <>
@@ -605,14 +634,21 @@ function PlaceSection({ session, st, title, below, count, readings, sessions, ba
     <section aria-label={SITE_LABEL[session.site]} data-place={session.site} className="flex animate-[wRise_.4s_cubic-bezier(.2,.8,.2,1)_both] flex-col gap-3">
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <h2 className="m-0 text-[20px] font-normal">{title}</h2>
-          {count ? (
+          {diary ? (
+            <>
+              <h2 className="sr-only">{spots ? 'Spot diary' : title}</h2>
+              <SegmentedControl label="Show on the face" options={[{ value: 'readings', label: 'Readings' }, { value: 'spots', label: 'Spot diary' }]} value={spots ? 'spots' : 'readings'} onChange={setView} />
+            </>
+          ) : (
+            <h2 className="m-0 text-[20px] font-normal">{title}</h2>
+          )}
+          {count && !spots ? (
             <span className="text-[13px] text-ink-2">
               {count} {count === 1 ? 'reading' : 'readings'}
             </span>
           ) : null}
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className={`flex flex-wrap gap-2 ${spots ? 'hidden' : ''}`}>
           <CompareButton key={session.id} session={session} sessions={sessions} baseline={baseline} order={order} openWith={compareWith} onClose={onCompareClose} />
           {live ? (
             <Button variant="outline" size="sm" disabled={!canBeBaseline(session)} onClick={onBaseline}>
@@ -623,10 +659,14 @@ function PlaceSection({ session, st, title, below, count, readings, sessions, ba
       </div>
       {/* The photo and the readings side by side on wide screens (the photo stays in view while the readings
           scroll); on phones the readings come first, the photo under them. */}
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,.82fr)_minmax(0,1.18fr)]">
-        <div className="flex min-w-0 flex-col gap-4">
+      {spots ? (
+        <div key="spots" className="animate-[wRise_.4s_cubic-bezier(.2,.8,.2,1)_both]">
+          <SpotDiaryBody embedded />
+        </div>
+      ) : (
+      <div key="readings" className="grid animate-[wRise_.4s_cubic-bezier(.2,.8,.2,1)_both] grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,.82fr)_minmax(0,1.18fr)]">
+        <div className="min-w-0">
           <PhotoPanel session={session} baseline={st === 'compared' ? baseline : null} view={view} order={order} onOpenMetric={onOpenMetric} focusMetric={focus} />
-          {below}
         </div>
         {readings ? (
           <div className="order-first flex min-w-0 flex-col gap-3 lg:order-none">
@@ -636,6 +676,7 @@ function PlaceSection({ session, st, title, below, count, readings, sessions, ba
           </div>
         ) : null}
       </div>
+      )}
     </section>
   )
 }

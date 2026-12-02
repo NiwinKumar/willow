@@ -312,7 +312,7 @@ export function BudgetStep() {
                 aria-checked={on}
                 onClick={() => set({ steps: s.n })}
                 className={`${card} flex flex-1 items-center gap-3.5 px-4 py-3 text-left transition-[box-shadow,transform] duration-300 ease-standard active:scale-[.98]`}
-                style={{ ...cardStyle, ...stagger(i + 1), boxShadow: on ? 'inset 0 0 0 2px #121212, 0 30px 70px -40px rgba(0,0,0,.3)' : cardStyle.boxShadow }}
+                style={{ ...cardStyle, ...stagger(i + 1), boxShadow: on ? 'inset 0 0 0 2px #121212, 0 12px 24px -16px rgba(0,0,0,.3)' : cardStyle.boxShadow }}
               >
                 <span className="font-dot text-[34px] leading-none font-extrabold">{s.n}</span>
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">

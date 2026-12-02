@@ -128,6 +128,9 @@ function Hero({ grow }: { grow: boolean }) {
           <Link to="/judge" className="self-center text-[14px] text-ink underline underline-offset-4">
             Judging? Take the guided tour: six stops
           </Link>
+          <Link to="/present" className="-mt-1.5 self-center text-[14px] text-ink underline underline-offset-4">
+            Presenting? Open the presenter console
+          </Link>
         </nav>
       </div>
     </section>
