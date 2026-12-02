@@ -318,7 +318,7 @@ function SignIn({ instance }: { instance: ProofInstance | null }) {
         <div className="flex flex-col gap-1.5">
           <h1 className="m-0 text-proof-title text-ink">Sign in to {instance?.name ?? 'Proof'}</h1>
           <p className="m-0 max-w-[60ch] text-proof-body text-ink-2">
-            Proof shows which products are linked to a measured, held change for real people, and helps a retailer and its brands decide what to stock, promote and claim. Each organisation sees its own workspace.
+            Proof shows which products are linked to a measured, held change in the people using them (a simulated cohort in this demo), and helps a retailer and its brands decide what to stock, promote and claim. Each organisation sees its own workspace.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

@@ -104,6 +104,11 @@ function EvalFooter({ e }: { e: DiscoverView['eval'] }) {
   ]
   return (
     <div className="flex flex-col gap-2 text-proof-small text-ink-2">
+      {/* the trade in one line before the table: Gemini is here for precision, not recall */}
+      <p className="m-0 text-proof-body text-ink">
+        Confirmed findings from Gemini's proposals: {e.gemini.true} true, {e.gemini.false} false. Testing every cell: {e.exhaustive.true} true, {e.exhaustive.false} false.
+        {e.gemini.false < e.exhaustive.false ? ' Gemini finds fewer, and fewer that are wrong: a team acting on a finding wastes less money on a false one.' : ''}
+      </p>
       <p className="m-0">
         Scored against the simulator's answer key ({e.splits} different splits of the simulated cohort): skin type changes how well a product works; skin-tone band changes nothing; region changes only which products people use. Gemini proposes at most 10 of the planted cells, so its recall is capped.
       </p>
@@ -178,7 +183,10 @@ export default function Discover() {
           ))}
         </ul>
       ) : (
-        <EmptyState title="Nothing confirmed on the held-out 70%" body={`None of the ${d.proposed} proposals held on customers the proposer had not seen, so none is shown. That is the test working: a difference that appears in one share only is treated as chance.`} />
+        <EmptyState
+          title={brand !== null ? 'No customer group stands out for your products yet' : 'Nothing confirmed on the held-out 70%'}
+          body={`None of the ${d.proposed} proposals held on customers the proposer had not seen, so none is shown. That is the test working: a difference that appears in one share only is treated as chance.${brand !== null ? ' Each product’s page still shows how it does by skin type and goal.' : ''}`}
+        />
       )}
       <Panel title="How this is checked" footnote={d.method}>
         <div className="px-5 py-4">

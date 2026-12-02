@@ -16,6 +16,7 @@ import { InvisibleAI } from './InvisibleAI'
 import { Ext, Section, tile } from './parts'
 import { ScaleSection } from './ScaleSection'
 import { Shoppers } from './Shoppers'
+import { Summary } from './Summary'
 import { WhyAblation } from './WhyAblation'
 
 const BACKDROP = 'radial-gradient(42% 42% at 88% 12%, rgba(156,211,255,.5), transparent 70%), radial-gradient(42% 44% at 8% 82%, rgba(216,184,255,.42), transparent 70%), var(--bg-canvas)'
@@ -79,6 +80,7 @@ export default function Evidence() {
           <h1 className="m-0 font-serif text-[clamp(44px,6vw,72px)] leading-[.98] font-normal tracking-[-0.01em]">How we know</h1>
           <p className="mt-3 mb-0 max-w-[620px] text-[17px] leading-[1.5] text-[#3E3C38]">What Willow claims, how each claim is checked, and what the checks found, failures included. Every figure here is read from a results file in the repository.</p>
         </div>
+        <Summary />
         <nav aria-label="On this page" className="flex flex-wrap gap-1.5 px-1">
           {contents.map(([id, label]) => (
             <a key={id} href={`#${id}`} className="inline-flex min-h-9 items-center rounded-pill bg-white/60 px-3.5 text-[13.5px] text-ink no-underline transition-colors duration-200 hover:bg-white">
