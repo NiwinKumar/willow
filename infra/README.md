@@ -64,6 +64,9 @@ after Dec 4. `gcloud run deploy --source` keeps these; the commands above are th
   after the 150 s startup wait instead of stalling), `--cpu-boost`, min 3 / max 6. Env `TASKS_CONCURRENCY=12`.
 - `willow-engine`: 4 vCPU / 8 GiB, `--cpu-boost`, min 6 / max 30 (the Nov 29 burst showed the first minute of autoscaling,
   not the quota, was the limit, so 6 are always warm).
+- `willow-engine` env `ENGINE_FRAME_WORKERS=5` (all of a face check-in's photos at once): a 5-photo face analysis
+  went from 25-30 s to 17-24 s. Most of a photo's work holds Python's lock, so more CPU alone did not help.
+- `willow-api` env `MODEL_ARMOR_MODE=block` (Dec 2): 9 everyday demo questions passed, both injections were refused.
 - Queue `engine-analyze`: max 12 concurrent dispatches = 30 engine - 6 api x `ENGINE_SLOTS` 3 (the sizing rule below).
 - At most 6 x 4 + 30 x 4 = 144 vCPU of the 200 vCPU quota (raised from 20, Nov 29). Idle cost about $40 a day.
 - After Dec 4, back to: api `--cpu 1 --memory 2Gi --cpu-throttling --min-instances 1 --max-instances 3`, engine

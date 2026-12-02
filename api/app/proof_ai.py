@@ -141,7 +141,8 @@ product's headline result, the statement with id "efficacy"; the other angles fo
 - No superlatives ("best", "number one", "unbeatable", "leading"): Willow compares a product with
   people not using it, never with every other product. "Outperforms" or "better than" only for a
   statement measured in 30 or more users.
-- Measured wording: "had a visible change", "measured in N Willow users". The self-reported line
+- Measured wording: "had a visible change", "measured in N Willow users"; when the statements say
+  "simulated Willow users", every draft says "simulated" too. The self-reported line
   may only be used as what people said ("said it is working for them"), never as a measurement,
   and never in the same sentence as a measured number.
 - Willow users tracked their own skin with photos: never call it a study, trial, test or lab.
@@ -154,7 +155,9 @@ product's headline result, the statement with id "efficacy"; the other angles fo
 
 
 # A rate with its comparison group, as retail_intel._evidence writes it: n, rate, base rate, base n.
-COMPARED = re.compile(r"Measured in (\d+) Willow users[^:]*: (\d+)% .*? against (\d+)% of (\d+) ")
+COMPARED = re.compile(
+    r"Measured in (\d+) (?:simulated )?Willow users[^:]*: (\d+)% .*? against (\d+)% of (\d+) "
+)
 # Ranking against every other product: the evidence never does that (it compares users with people
 # not using it), so these are always beyond it.
 SUPERLATIVE = re.compile(
