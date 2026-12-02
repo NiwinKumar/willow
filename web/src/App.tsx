@@ -20,12 +20,14 @@ const Welcome = lazy(() => import('./features/website/Welcome'))
 const Judge = lazy(() => import('./features/website/Judge'))
 const Present = lazy(() => import('./features/present/Present'))
 const PresentLoop = lazy(() => import('./features/present/Loop'))
+const PresentNoise = lazy(() => import('./features/present/Noise'))
 const Plan = lazy(() => import('./features/plan/Plan'))
 const Journey = lazy(() => import('./features/journey/Journey'))
 const BrandJourney = lazy(() => import('./features/journey/BrandJourney'))
 const CheckInReplay = lazy(() => import('./features/journey/CheckInReplay'))
 const AvatarLab = lazy(() => import('./features/lab/AvatarLab'))
 const Terms = lazy(() => import('./features/website/Terms'))
+const Pilot = lazy(() => import('./features/website/Pilot'))
 const Checks = lazy(() => import('./features/website/Checks'))
 const Evidence = lazy(() => import('./features/evidence/Evidence'))
 const Retail = lazy(() => import('./features/retail/Retail'))
@@ -67,11 +69,13 @@ export default function App() {
             <Route path="/judge" element={<Judge />} />
             <Route path="/present" element={<Present />} />
             <Route path="/present/loop" element={<PresentLoop />} />
+            <Route path="/present/noise" element={<PresentNoise />} />
             <Route path="/plan" element={<Plan />} />
             <Route path="/plan/:step" element={<Plan />} />
             <Route path="/journey" element={<Journey />} />
             <Route path="/journey/brand" element={<BrandJourney />} />
             <Route path="/terms" element={<Terms />} />
+            <Route path="/pilot" element={<Pilot />} />
             <Route path="/checks" element={<Checks />} />
             <Route path="/evidence" element={<Evidence />} />
             {/* The assistant avatar in every state (not linked; for checking the motion). */}

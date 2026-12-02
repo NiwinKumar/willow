@@ -145,7 +145,7 @@ function Method() {
       <Panel title="How a change is measured" id="m-change-h" description="Each person against their own baseline, never against other people.">
         <dl className="m-0 grid gap-5 md:grid-cols-2">
           <Fact k="Own baseline" v={r.method ?? '—'} />
-          <Fact k="Noise band (MDC95)" v={<>{r.noise?.rule}{r.noise?.band_photos ? ` The band comes from the spread of five baseline photos (at least ${r.noise.band_photos} usable), at ${Math.round((r.noise.confidence ?? 0.95) * 100)}% confidence.` : ''}</>} />
+          <Fact k="Normal range" v={<>{r.noise?.rule}{r.noise?.band_photos ? ` The band comes from the spread of five baseline photos (at least ${r.noise.band_photos} usable), at ${Math.round((r.noise.confidence ?? 0.95) * 100)}% confidence.` : ''}</>} />
           <Fact k="Minimum window" v={r.window ?? `${r.weeks ?? 8} weeks`} />
           <Fact k="Comparison" v="People with the same goals who did not use the product, measured the same way. Lift = the difference in the share with a visible change, in points, with a 95% Wilson interval." />
         </dl>

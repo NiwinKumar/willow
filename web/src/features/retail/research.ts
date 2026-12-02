@@ -34,7 +34,7 @@ export function researchBlocks(r: ResearchView | null, opts: { competitorNames: 
     paras: [
       r?.method ?? 'Each person is measured against their own baseline from repeated photos.',
       r?.noise?.rule ?? `A metric counts as changed only when it moves beyond the person’s own noise band and still holds at week ${weeks}.`,
-      ...(r?.noise?.band_photos ? [`The noise band (MDC95) comes from ${r.noise.band_photos} repeated photos at baseline: the smallest change those photos can tell apart from noise, at 95% confidence.`] : []),
+      ...(r?.noise?.band_photos ? [`The normal range (the noise band) comes from ${r.noise.band_photos} repeated photos at baseline: the smallest change those photos can tell apart from noise, at 95% confidence.`] : []),
       ...(r?.window ? [`Window: ${r.window}.`] : []),
       'The comparison group is people with the same goals who did not use the product, measured the same way. Lift is the difference in the share with a visible change, in percentage points, with a 95% (Wilson) interval.',
     ],

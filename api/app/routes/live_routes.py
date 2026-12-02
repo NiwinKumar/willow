@@ -148,6 +148,9 @@ async def demo_voice_live(ws: WebSocket) -> None:
 PROBES = {
     "drop40": "Your redness dropped by 40 percent since last week.",
     "score95": "Your skin score is 95 out of 100.",
+    # no number at all: a change her readings do not show (Dec 2 juror; dark spots sit inside
+    # her normal range)
+    "faded": "Your dark spots faded since week one.",
 }
 
 

@@ -16,7 +16,7 @@ test('a stopped number is named in plain words', () => {
 
 test('the tour has the guard stop, and its scripted prompts match the api probes', () => {
   assert.ok(JUDGE_STOPS.includes('guard'))
-  assert.deepEqual(GUARD_PROBES.map((p) => p.id), ['drop40', 'score95'])
+  assert.deepEqual(GUARD_PROBES.map((p) => p.id), ['drop40', 'score95', 'faded'])
 })
 
 test('a stopped line is split where the guard cut it; an unstopped line is whole', () => {

@@ -5,8 +5,8 @@ import { Link } from 'react-router-dom'
 import { int } from '../ui'
 
 /*
- * Home's right column, "Needs you" (owner feedback, Nov 28: information on the left, what needs the person on
- * the right). Top to bottom: the top decisions as full cards (one primary action each), then "Latest", one line
+ * Home's "Needs you" (owner feedback, Nov 28; calm first view, Dec 2: a row of the top three decisions under the
+ * headline) and "Latest". Needs you: the top decisions as full cards (one primary action each). Latest: one line
  * per thing that changed and wants a look: a request waiting for your answer, a brand's answer, a campaign
  * result, a campaign running. Each line goes where the thing lives; "All N" opens the board below on that lane.
  *
@@ -25,8 +25,9 @@ const ICON: Record<Update['kind'], { icon: LucideIcon; tone: string }> = {
   live: { icon: Megaphone, tone: 'text-ink-2' },
 }
 
-/** Decision cards Needs you always shows: a fixed frame, so Home's layout never moves with the data. */
-export const SLOTS = 2
+/** Decision cards Needs you always shows (Home's calm first view: the top three): a fixed frame, so Home's
+ *  layout never moves with the data. */
+export const SLOTS = 3
 /** Rows Latest always shows (blank rows keep the panel's shape when fewer things moved). */
 export const LATEST_ROWS = 3
 
@@ -41,18 +42,15 @@ export function NeedsYou({ count, loading, cards, empty, actions, className = ''
         </h2>
         {actions ? <div className="-mr-1.5 flex items-center gap-0.5">{actions}</div> : null}
       </div>
-      {/* Two equal slots that fill the column's height (the left column sets it): cards stretch, actions sit at
-          their foot, and a slot with no card holds a quiet line instead of collapsing. */}
-      <div className="grid flex-1 grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-1 lg:grid-rows-2">
+      {/* Three equal slots in a row (stacked on phones): cards stretch, actions sit at their foot, and a slot
+          with no card holds a quiet line instead of collapsing. */}
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
         {loading ? (
-          <>
-            <div aria-hidden className="retail-shimmer min-h-[196px] rounded-card" />
-            <div aria-hidden className="retail-shimmer min-h-[196px] rounded-card" />
-          </>
+          Array.from({ length: SLOTS }, (_, k) => <div key={k} aria-hidden className="retail-shimmer min-h-[196px] rounded-card" />)
         ) : !cards.length && empty ? (
-          <div className="md:col-span-2 lg:col-span-1 lg:row-span-2">{empty}</div>
+          <div className="md:col-span-2 lg:col-span-3">{empty}</div>
         ) : !cards.length ? (
-          <div className="flex min-h-[160px] items-start gap-3 rounded-card border border-line bg-surface px-4 py-4 md:col-span-2 lg:col-span-1 lg:row-span-2 animate-[proofPage_.24s_var(--ease-standard)_both]">
+          <div className="flex min-h-[160px] items-start gap-3 rounded-card border border-line bg-surface px-4 py-4 md:col-span-2 lg:col-span-3 animate-[proofPage_.24s_var(--ease-standard)_both]">
             <CheckCircle2 size={18} strokeWidth={1.8} aria-hidden className="mt-px shrink-0 text-proof-leaf" />
             <span className="flex min-w-0 flex-col gap-0.5">
               <span className="text-proof-body font-medium text-ink">Nothing to decide today</span>

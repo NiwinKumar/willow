@@ -139,6 +139,39 @@ def test_guard_holds_fractions_and_multiples_to_the_same_rule():
     assert g.check("Your blemishes fell by half.", final=True) is None
 
 
+def test_guard_a_reading_is_only_said_to_move_when_it_did_and_the_way_it_did():
+    # Dec 2 juror, second half: with the fractions gone, "your dark spots faded" still passed
+    # though the reading sat inside her normal range
+    g = live.Guard()
+    g.tool_result(
+        {
+            "metrics": [
+                {"id": "pigment_spots", "label": "Dark spots", "verdict": "within_noise",
+                 "delta": -0.1, "mdc95": 0.25},
+                {"id": "blemishes", "label": "Blemishes", "verdict": "real_change",
+                 "delta": -7, "mdc95": 3},
+                {"id": "redness", "label": "Redness", "verdict": "no_baseline",
+                 "delta": None, "mdc95": None},
+            ]
+        }
+    )  # fmt: skip
+    assert g.check("Your dark spots faded since week one.", final=True) == "comparison"
+    assert g.check("Your redness is down.", final=True) == "comparison"  # a first reading
+    assert g.check("Your blemishes went up by 7.", final=True) == "comparison"  # the other way
+    # true, hedged, advice and questions all pass
+    assert g.check("Your blemishes went down by 7.", final=True) is None
+    assert g.check("Your dark spots are down by 0.1, within your normal range.", final=True) is None
+    assert g.check("Your dark spots have not faded yet.", final=True) is None
+    assert (
+        g.check("A BHA toner may mean fewer blemishes; your redness could be calmer.", final=True)
+        is None
+    )
+    assert g.check("Did your dark spots get fainter?", final=True) is None
+    # while it is still being said, the unfinished sentence waits for its hedge
+    assert g.check("Your dark spots are down by 0.1, within", final=False) is None
+    assert g.check("Your dark spots faded. Next", final=False) == "comparison"
+
+
 def test_guard_comparison_words_must_agree_with_the_tool_numbers():
     g = live.Guard()
     g.tool_result(
@@ -406,6 +439,11 @@ def test_text_probe_runs_the_voice_guard_on_the_demo_readings(client, monkeypatc
     assert out["stopped"] and out["kind"] == "number" and out["number"] == "40"
     assert out["correction"] == live.CORRECTIONS["number"]
     assert client.get("/v1/demo/voice-guard/nope").status_code == 404
+    # no number to catch: the reading sits inside her normal range, so it did not "fade"
+    spots = {"id": "pigment_spots", "label": "Dark spots", "verdict": "within_noise", "delta": -0.3}
+    monkeypatch.setattr(live, "run_tool", lambda *a: {"metrics": [{**spots, "mdc95": 1.64}]})
+    out = client.get("/v1/demo/voice-guard/faded").json()
+    assert out["stopped"] and out["kind"] == "comparison" and out["number"] is None
 
 
 # -- free-text guard try (app/guard_try.py, POST /v1/demo/voice-guard) ---------------------------
