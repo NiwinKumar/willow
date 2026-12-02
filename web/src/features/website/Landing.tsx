@@ -126,7 +126,7 @@ function Hero({ grow }: { grow: boolean }) {
           <WayIn onClick={app.open} tone="coral" icon={Smartphone} title="Open the Willow app" tag="live app" sub={app.signedIn ? 'Your own account' : app.guest ? 'Your guest account on this browser' : 'Sign in, or look around as a guest'} />
           <WayIn to={PROOF_PATH} tone="sky" icon={BarChart3} title="Open Proof by Willow" tag="live app" sub="For brands: which products measurably work, for whom" />
           <Link to="/judge" className="self-center text-[14px] text-ink underline underline-offset-4">
-            Judging? Take the guided tour: five stops
+            Judging? Take the guided tour: six stops
           </Link>
         </nav>
       </div>

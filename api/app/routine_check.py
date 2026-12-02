@@ -316,8 +316,9 @@ The rule-based findings below are already final; do not repeat or contradict the
 Add only other well-known cosmetic interactions you are confident about (for example two
 strong actives that destabilise each other), or say nothing. Products on alternate days or on
 different weekdays are never used together; do not flag them as a pair. Never flag niacinamide with
-vitamin C. In "products" lists use the ids given; in any sentence name products by brand and
-name, never by id. No percentages or other numbers unless they appear in the input. Calm,
+vitamin C. In "products" lists use the ids given; in any sentence refer to a product only by its
+id (r_...): Willow swaps in the full name, so every screen names it the same way. No percentages or
+other numbers unless they appear in the input. Calm,
 plain, cosmetic language; no medical claims. British spelling (moisturiser, colour)."""
 
 ENTRY_ID = re.compile(r"\br_[A-Za-z0-9_]+\b")
@@ -439,7 +440,16 @@ def run(
     allowed = numbers.in_text(listing)
     for add in extra.conflicts:
         issue, suggestion = _readable(add.issue, names), _readable(add.suggestion, names)
-        if issue and suggestion and _valid(add, ids, allowed, result["conflicts"]):
+        if (
+            issue
+            and suggestion
+            and _valid(
+                add.model_copy(update={"issue": issue, "suggestion": suggestion}),
+                ids,
+                allowed,
+                result["conflicts"],
+            )
+        ):
             result["conflicts"].append(
                 {**add.model_dump(), "issue": issue, "suggestion": suggestion, "source": "model"}
             )

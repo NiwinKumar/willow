@@ -57,7 +57,7 @@ CAPS: dict[str, tuple[int, int]] = {
     "demo_why_changed": (200, 2000),  # the public demo journey: one shared count
     # Judge stop 06, free text (app/guard_try.py): one Gemini call per try, counted per caller
     # address (a hash, key "ip:...") and for everyone, a day at a time.
-    "demo_guard_try": (10, 400),
+    "demo_guard_try": (60, 400),
 }
 
 # {n} is the per-person cap in force (an override included).

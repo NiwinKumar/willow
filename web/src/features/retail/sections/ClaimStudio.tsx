@@ -293,6 +293,8 @@ function DraftRow({ text: body, subject, checks, sources, ids, channel, x, filte
         ) : null}
         <p className="m-0 max-w-[72ch] text-proof-body text-ink [text-wrap:pretty]">{body}</p>
         <span className="flex flex-wrap items-center gap-1.5">
+          {/* a draft from simulated people says so on its face, not only in the export lock */}
+          {x.cohort?.synthetic ? <span className="text-proof-label font-medium text-ink">{x.cohort.real ? 'Simulated + real cohort' : 'Simulated cohort'} ·</span> : null}
           {checks.length ? <CheckedChip checks={checks} open={open === CHECKS} controls={`${id}-src`} onToggle={() => setOpen(open === CHECKS ? null : CHECKS)} /> : null}
           <span className="text-proof-label text-ink-2">Cites</span>
           {sources.map((s) => (

@@ -128,7 +128,7 @@ function runLine(s: Session): { when: string; result: string } {
 
 /**
  * The judge tour (/judge): a guest account of the judge's own (POST /v1/demo/judge-setup seeds a small
- * routine), live service status, and five stops, each saying what kind of evidence it shows.
+ * routine), live service status, and six stops, each saying what kind of evidence it shows.
  */
 export default function Judge() {
   const { user, loading, continueAsGuest, getIdToken } = useAuth()
@@ -333,7 +333,7 @@ export default function Judge() {
           </div>
         </div>
 
-        {/* Cards grow to fill the last row (five stops never leave a hole). */}
+        {/* Cards grow to fill the last row (six stops never leave a hole). */}
         <div className="flex flex-wrap gap-3.5">
           {stops.map((st, i) => {
             const look = LOOK[st.id]
