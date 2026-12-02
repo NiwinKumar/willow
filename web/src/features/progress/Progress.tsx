@@ -19,8 +19,9 @@ import { DayDetail } from './DayDetail'
 import { PatternsCard } from './PatternsCard'
 import { routineMarkers } from './markers'
 import { DAY_BG, DAY_RANK, DAY_WORDS, bandText, chartable, currentBaseline, dayOf, dayStatus, lightOf, usedFrames, type DayStatus, type Light } from './model'
+import { ProgressSummary, TrendGrid, type Row } from './Overview'
 import { MetricSwitcher, Page } from './parts'
-import { metricSeries, type MetricSeries } from './series'
+import { metricSeries, readOf } from './series'
 import { routineNotes, sessionNotes, type Note } from './timeline'
 
 // The places charted here; the forearms are a product test (/test) and only show in the calendar.
@@ -105,6 +106,17 @@ export default function Progress() {
   }, [entries])
 
   const markers = useMarkers(series?.sessions ?? [], entries)
+  // every reading of every place against its own baseline: the summary and the trend tiles
+  const rows = useMemo<Row[]>(
+    () =>
+      tracks.map((t) => {
+        const sessions = places.find((p) => p.site === t.site && p.light === t.light)?.sessions ?? []
+        const s = metricSeries(sessions, t.mode, t.metric, null, t.light)
+        const m = s.sessions.map((x) => x.result?.metrics.find((y) => y.id === t.metric)).find(Boolean)
+        return { key: `${t.site}.${t.light}.${t.metric}`, site: t.site, light: t.light, metric: t.metric, label: t.label, series: s, read: readOf(s, m ? unitOf(m).trim() : '') }
+      }),
+    [tracks, places],
+  )
 
   const setQuery = (patch: Record<string, string | null>) =>
     setParams(
@@ -169,6 +181,16 @@ export default function Progress() {
           <h1 className="m-0 font-serif text-[clamp(31px,3vw,44px)] leading-[.9] font-normal">Your skin, over time</h1>
         </div>
 
+        <ProgressSummary rows={rows} all={all} today={today} demo={data.mode === 'demo'} onCheckIn={() => shell.openCheckIn()} />
+        <TrendGrid
+          rows={rows}
+          selected={track ? `${track.site}.${track.light}.${track.metric}` : null}
+          onPick={(r) => {
+            setQuery({ metric: r.metric, site: r.site, light: r.light === 'torch' ? 'torch' : null })
+            document.getElementById('over-time')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+          }}
+        />
+
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,420px),1fr))] items-stretch gap-4">
           <section aria-label="Calendar" className="flex flex-col gap-3.5 rounded-[clamp(32px,4.5vw,44px)] bg-surface px-[clamp(20px,3vw,32px)] pt-[clamp(24px,3.2vw,32px)] pb-[clamp(18px,2.6vw,28px)] shadow-[0_30px_70px_-50px_rgba(0,0,0,.35)] squircle">
             <Calendar
@@ -207,7 +229,7 @@ export default function Progress() {
             ) : null}
           </section>
 
-          <section aria-label="Metric over time" className="flex flex-col justify-between gap-4 rounded-[44px] bg-selected p-[clamp(20px,3vw,30px)] text-inverse shadow-[0_40px_80px_-50px_rgba(0,0,0,.7)] squircle">
+          <section id="over-time" aria-label="Metric over time" className="flex flex-col justify-between gap-4 rounded-[44px] bg-selected p-[clamp(20px,3vw,30px)] text-inverse shadow-[0_40px_80px_-50px_rgba(0,0,0,.7)] squircle">
             <MetricSwitcher
               options={tracks.map((t) => ({ key: `${t.site}.${t.light}.${t.metric}`, label: t.label }))}
               value={track ? `${track.site}.${track.light}.${track.metric}` : null}
@@ -296,30 +318,6 @@ export default function Progress() {
  * The chart's headline: the latest reading against the baseline ("−1.0 pts", 3.1 → 2.1 % since 16 Oct) and whether
  * that is beyond the normal range. Neutral words (a difference, never better/worse); null without both readings.
  */
-function readOf(series: MetricSeries, unit: string) {
-  const { points, baseIndex, band, format, sessions } = series
-  if (baseIndex === null) return null
-  const baseV = points[baseIndex]?.value
-  let li = points.length - 1
-  while (li > baseIndex && points[li].value === null) li--
-  const lastV = points[li]?.value
-  if (baseV == null || lastV == null || li <= baseIndex) return null
-  const d = lastV - baseV
-  const dUnit = unit === '%' ? ' pts' : unit === '°' ? '°' : unit ? ` ${unit}` : ''
-  const shown = format(Math.abs(d))
-  const sign = Number(shown) === 0 ? '' : d < 0 ? '−' : '+'
-  const u = unit === '°' ? '°' : unit ? ` ${unit}` : ''
-  return {
-    delta: `${sign}${shown}${dUnit}`,
-    from: points[baseIndex].text ?? format(baseV),
-    to: `${points[li].text ?? format(lastV)}${u}`,
-    since: fmtDate(sessions[baseIndex].created_at),
-    beyond: band !== null && Math.abs(d) > band,
-    anyBeyond: band !== null && points.some((p) => p.value !== null && Math.abs(p.value - baseV) > band),
-    band: band !== null ? `±${format(band)}${dUnit}` : null,
-  }
-}
-
 /** Routine starts placed between the check-ins around them; products started the same day share one marker. */
 function useMarkers(sessions: Session[], entries: { started_at: string; custom_name: string; brand: string }[]) {
   return useMemo(() => {
