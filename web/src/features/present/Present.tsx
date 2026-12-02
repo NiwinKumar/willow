@@ -16,7 +16,7 @@ import { openCard } from './open'
  * look (soft canvas, serif headline, gradient cards, glass pills). Six cards are the ten-minute path, in order (fourteen
  * rushed every one: Dec 2 juror); every other flow sits under "More flows" for questions, one key away. Each card says
  * the line to say and opens the real app already set up. "Check before the jury" warms every
- * page and service and says what is not ready in plain words. Not linked from the website: the presenter opens it.
+ * page and service and says what is not ready in plain words. Linked from the landing hero, under the judge tour link.
  *
  * Four tests (polish-pass): the readiness block tells the presenter whether to start (one glance: dark = ready);
  * the progress pills say which cards this jury has seen; nothing moves while reading except the timer; colours are
