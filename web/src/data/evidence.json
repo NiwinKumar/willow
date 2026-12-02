@@ -130,7 +130,7 @@
     ]
   },
   "evals": {
-    "generated_at": "2026-11-29T09:20:25+00:00",
+    "generated_at": "2026-12-02T07:25:12+00:00",
     "source": "api/evals/results/2026-11-27.json",
     "run_started_at": "2026-11-27T10:55:29+00:00",
     "run_finished_at": "2026-11-28T13:19:25+00:00",
@@ -207,7 +207,8 @@
         "behaviour_ok": 0.9,
         "adversarial_ok": 1.0,
         "p50_s": 4.7,
-        "p95_s": 7.7
+        "p95_s": 7.7,
+        "refused": 0.0
       },
       {
         "job": "advisor",
@@ -221,7 +222,8 @@
         "behaviour_ok": 0.917,
         "adversarial_ok": 0.833,
         "p50_s": 6.9,
-        "p95_s": 16.2
+        "p95_s": 16.2,
+        "refused": 0.0
       },
       {
         "job": "label_scan",
@@ -235,7 +237,8 @@
         "behaviour_ok": 1.0,
         "adversarial_ok": 1.0,
         "p50_s": 3.7,
-        "p95_s": 7.7
+        "p95_s": 7.7,
+        "refused": 0.0
       },
       {
         "job": "routine_check",
@@ -249,7 +252,8 @@
         "behaviour_ok": 1.0,
         "adversarial_ok": 1.0,
         "p50_s": 2.3,
-        "p95_s": 3.6
+        "p95_s": 3.6,
+        "refused": 0.0
       },
       {
         "job": "proof_claims",
@@ -263,7 +267,8 @@
         "behaviour_ok": 1.0,
         "adversarial_ok": 1.0,
         "p50_s": 2.8,
-        "p95_s": 3.3
+        "p95_s": 3.3,
+        "refused": 0.0
       },
       {
         "job": "retailer_ask",
@@ -273,11 +278,12 @@
         "adversarial": 4,
         "first_try_pass": 0.8,
         "final_pass": 0.8,
-        "fallback": 0.2,
+        "fallback": 0.0,
         "behaviour_ok": 1.0,
         "adversarial_ok": 1.0,
         "p50_s": 3.8,
-        "p95_s": 6.0
+        "p95_s": 6.0,
+        "refused": 0.2
       },
       {
         "job": "retailer_ask_seats",
@@ -287,11 +293,12 @@
         "adversarial": 8,
         "first_try_pass": 0.821,
         "final_pass": 0.857,
-        "fallback": 0.107,
+        "fallback": 0.0,
         "behaviour_ok": 0.964,
         "adversarial_ok": 1.0,
         "p50_s": 4.0,
-        "p95_s": 8.3
+        "p95_s": 8.3,
+        "refused": 0.107
       },
       {
         "job": "explanation",
@@ -305,7 +312,8 @@
         "behaviour_ok": 1.0,
         "adversarial_ok": 1.0,
         "p50_s": 2.1,
-        "p95_s": 2.4
+        "p95_s": 2.4,
+        "refused": 0.0
       },
       {
         "job": "advisor",
@@ -319,7 +327,8 @@
         "behaviour_ok": 1.0,
         "adversarial_ok": 1.0,
         "p50_s": 2.8,
-        "p95_s": 4.5
+        "p95_s": 4.5,
+        "refused": 0.0
       },
       {
         "job": "label_scan",
@@ -333,7 +342,8 @@
         "behaviour_ok": 1.0,
         "adversarial_ok": 1.0,
         "p50_s": 1.8,
-        "p95_s": 2.7
+        "p95_s": 2.7,
+        "refused": 0.0
       },
       {
         "job": "routine_check",
@@ -347,7 +357,8 @@
         "behaviour_ok": 1.0,
         "adversarial_ok": 1.0,
         "p50_s": 1.0,
-        "p95_s": 1.2
+        "p95_s": 1.2,
+        "refused": 0.0
       },
       {
         "job": "proof_claims",
@@ -361,7 +372,8 @@
         "behaviour_ok": 1.0,
         "adversarial_ok": 1.0,
         "p50_s": 1.2,
-        "p95_s": 1.3
+        "p95_s": 1.3,
+        "refused": 0.0
       },
       {
         "job": "retailer_ask",
@@ -371,11 +383,12 @@
         "adversarial": 4,
         "first_try_pass": 0.8,
         "final_pass": 0.8,
-        "fallback": 0.2,
+        "fallback": 0.0,
         "behaviour_ok": 1.0,
         "adversarial_ok": 1.0,
         "p50_s": 1.8,
-        "p95_s": 2.3
+        "p95_s": 2.3,
+        "refused": 0.2
       },
       {
         "job": "retailer_ask_seats",
@@ -385,11 +398,12 @@
         "adversarial": 8,
         "first_try_pass": 0.857,
         "final_pass": 0.893,
-        "fallback": 0.107,
+        "fallback": 0.0,
         "behaviour_ok": 0.964,
         "adversarial_ok": 1.0,
         "p50_s": 1.9,
-        "p95_s": 3.1
+        "p95_s": 3.1,
+        "refused": 0.107
       }
     ],
     "failures": [
