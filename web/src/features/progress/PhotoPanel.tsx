@@ -222,7 +222,7 @@ export const PhotoPanel = forwardRef<HTMLElement, Props>(function PhotoPanel({ s
         />
       ) : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-1.5 pb-1">
+      <div className="mx-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-t border-ink/10 pt-2.5 pb-1">
         {canCompare ? (
           <button type="button" aria-pressed={hold.pinned} onClick={hold.toggle} title={fine() ? 'Or hold the photo, or hold B' : 'Or press and hold the photo'} className={`flex min-h-10 items-center gap-2 rounded-pill px-3.5 text-[13px] transition-colors ${hold.pinned ? 'bg-selected text-inverse' : 'bg-sunken text-ink hover:bg-muted'}`}>
             <span aria-hidden className={`size-2.5 rounded-full ${hold.pinned ? 'bg-lime' : 'border-[1.5px] border-ink/40'}`} />
@@ -265,50 +265,58 @@ function SpotsBar({ total, kinds, kind, none, multi, labelsMissing, onKind, onLi
   const [more, setMore] = useState(false)
   const shownKinds = more ? kinds : kinds.slice(0, 3)
   return (
-    <div className="flex flex-col gap-2 px-1.5">
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="mr-1 flex items-baseline gap-1.5">
-          <span className="font-dot text-[22px] leading-none font-extrabold text-ink tnum">{total}</span>
-          <span className="text-[13.5px]">{total === 1 ? 'spot found' : 'spots found'}</span>
+    <div className="flex flex-col gap-2.5 px-2">
+      {/* the count and the full list on one line; the kinds as filters under it; the note last, quiet */}
+      <div className="flex items-center justify-between gap-3">
+        <span className="flex items-baseline gap-2">
+          <span className="font-dot text-[24px] leading-none font-extrabold text-ink tnum">{total}</span>
+          <span className="text-[14px]">{total === 1 ? 'spot found' : 'spots found'}</span>
+          {none ? <span className="text-[13px] text-ink-2">{`None on ${multi ? 'these photos' : 'this photo'}.`}</span> : null}
         </span>
-        {none ? <span className="text-[13px] text-ink-2">{`None on ${multi ? 'these photos' : 'this photo'}.`}</span> : null}
-        {shownKinds.map((k) => {
-          const on = kind === k.name
-          return (
-            <button
-              key={k.name}
-              type="button"
-              aria-pressed={on}
-              onClick={() => onKind(k.name)}
-              title={on ? 'Show every spot' : `Show only ${k.name.toLowerCase()} on the photo`}
-              className={`flex min-h-8 items-center gap-1.5 rounded-pill px-2.5 text-[12.5px] transition-colors duration-200 ${on ? 'bg-selected text-inverse' : 'bg-sunken text-ink hover:bg-muted'}`}
-            >
-              <span aria-hidden className="size-2 rounded-full border-[1.5px]" style={{ borderColor: k.items[0].ring }} />
-              {k.name}
-              <span className={`tnum ${on ? 'text-white/70' : 'text-ink-2'}`}>{k.items.length}</span>
-            </button>
-          )
-        })}
-        {kinds.length > 3 ? (
-          <button type="button" onClick={() => setMore((m) => !m)} aria-expanded={more} className="min-h-8 rounded-pill px-2 text-[12.5px] text-ink-2 underline underline-offset-2">
-            {more ? 'Fewer' : `+${kinds.length - 3} more`}
-          </button>
-        ) : null}
         {!none ? (
-          <button type="button" onClick={onList} aria-haspopup="dialog" className="ml-auto flex min-h-8 items-center gap-1.5 rounded-pill px-3 text-[12.5px] text-ink shadow-[inset_0_0_0_1px_var(--line-strong)] transition-colors hover:bg-ink/5">
-            <List size={13} strokeWidth={2} aria-hidden />
-            All {total}
+          <button type="button" onClick={onList} aria-haspopup="dialog" className="flex min-h-9 shrink-0 items-center gap-1.5 rounded-pill px-3.5 text-[13px] text-ink shadow-[inset_0_0_0_1px_var(--line-strong)] transition-colors hover:bg-ink/5">
+            <List size={14} strokeWidth={2} aria-hidden />
+            See all {total}
           </button>
         ) : null}
       </div>
-      <p className="m-0 text-[12px] leading-[1.45] text-ink-2">
-        {labelsMissing ? 'AI names weren’t available this time.' : 'Names are AI suggestions, not diagnoses.'} Moles aren’t assessed: {MOLE_NOTE.charAt(0).toLowerCase() + MOLE_NOTE.slice(1)}
+      {kinds.length ? (
+        <div role="group" aria-label="Show one kind of spot" className="flex flex-wrap items-center gap-1.5">
+          {shownKinds.map((k) => {
+            const on = kind === k.name
+            return (
+              <button
+                key={k.name}
+                type="button"
+                aria-pressed={on}
+                onClick={() => onKind(k.name)}
+                title={on ? 'Show every spot' : `Show only ${k.name.toLowerCase()} on the photo`}
+                className={`flex min-h-8 items-center gap-1.5 rounded-pill px-3 text-[12.5px] transition-colors duration-200 ${on ? 'bg-selected text-inverse' : 'bg-sunken text-ink hover:bg-muted'}`}
+              >
+                <span aria-hidden className="size-2 rounded-full border-[1.5px]" style={{ borderColor: k.items[0].ring }} />
+                {k.name}
+                <span className={`tnum ${on ? 'text-white/70' : 'text-ink-2'}`}>{k.items.length}</span>
+              </button>
+            )
+          })}
+          {kinds.length > 3 ? (
+            <button type="button" onClick={() => setMore((m) => !m)} aria-expanded={more} className="min-h-8 rounded-pill px-2.5 text-[12.5px] text-ink-2 underline underline-offset-2">
+              {more ? 'Fewer' : `+${kinds.length - 3} more`}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      <p className="m-0 flex gap-1.5 text-[12px] leading-[1.45] text-ink-2">
+        <span aria-hidden>ⓘ</span>
+        <span>
+          {labelsMissing ? 'AI names weren’t available this time.' : 'Names are AI suggestions, not diagnoses.'} Moles aren’t assessed: {MOLE_NOTE.charAt(0).toLowerCase() + MOLE_NOTE.slice(1)}
+        </span>
       </p>
     </div>
   )
 }
 
-/** The selected spot, on the photo itself: its close-up, what it may be, how many photos saw it, ‹ › to step. */
+/** One spot opened on the photo: its crop, its name and where it is, with the next and previous spots. */
 function SpotCallout({ it, url, top, labelsMissing, index, total, onStep, onClose }: { it: SpotItem; url: string | null; top: string | null; labelsMissing: boolean; index: number; total: number; onStep: (d: 1 | -1) => void; onClose: () => void }) {
   const nav = 'grid size-9 shrink-0 place-items-center rounded-full text-white/85 transition-colors hover:bg-white/12'
   return (

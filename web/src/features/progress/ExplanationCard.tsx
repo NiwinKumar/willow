@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 
 import { AITag } from '../../components/willow/AITag'
 import type { Session } from '../../data/types'
+import { METRIC_META } from '../../lib/metrics'
+import { METRIC_LOOK } from './metricLook'
 
 const SEEN_KEY = 'willow.explained'
 
@@ -22,13 +24,13 @@ function markSeen(id: string) {
   }
 }
 
-const WORD_LIMIT = 40
-
 const reduced = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /**
- * Insights: Gemini's (or the template's) words for this session, revealed word by word once per browser session
- * (whole under reduced motion), a short read first and the rest on request, then the next steps as small buttons.
+ * Insights: the check-in's headline in Gemini's (or the template's) words, revealed word by word once per browser
+ * session (whole under reduced motion), then its next steps, then the day's actions. The reading-by-reading lines sit
+ * beside the photo and the readings they describe (ReadingWords), so this card says the main thing in full, never cut
+ * behind "Read more" (Dec 2 review: text insights first).
  */
 export function InsightsCard({ session, measured, actions, place, switcher }: { session: Session; measured: boolean; actions: ReactNode; place?: string; /** Several places checked in on this day: one card, a switch between their insights. */ switcher?: ReactNode }) {
   const ex = session.explanation
@@ -38,32 +40,17 @@ export function InsightsCard({ session, measured, actions, place, switcher }: { 
   const text = useMemo(() => {
     if (baselineLine) return baselineLine
     if (!ex) return ''
-    // A headline without its own full stop would run into the first item ("…measured Skin tone…").
-    const head = ex.headline && !/[.!?…:]$/.test(ex.headline.trim()) ? `${ex.headline.trim()}.` : ex.headline
-    return [head, ...ex.items.map((i) => i.summary)].filter(Boolean).join(' ')
+    // the headline, ending on a full stop; without one, the first reading's line
+    const head = (ex.headline || ex.items[0]?.summary || '').trim()
+    return head && !/[.!?…]$/.test(head) ? `${head}.` : head
   }, [ex, baselineLine])
-  const allWords = useMemo(() => (text ? text.split(/\s+/) : []), [text])
-  // A long explanation would stretch the hero beside it far past the design's height: the first part shows,
-  // the rest on request (screen readers always get the whole text).
-  const [more, setMore] = useState(false)
-  // The short read ends on a full sentence: as many whole sentences as fit the limit (at least the first).
-  const cut = useMemo(() => {
-    let n = 0
-    for (const sentence of text.split(/(?<=[.!?])\s+/)) {
-      const c = sentence.split(/\s+/).length
-      if (n && n + c > WORD_LIMIT) break
-      n += c
-    }
-    return n
-  }, [text])
-  const long = allWords.length > cut
-  const words = long && !more ? allWords.slice(0, cut) : allWords
+  const words = useMemo(() => (text ? text.split(/\s+/) : []), [text])
   // Reveal once per session per browser session; the parent remounts this card per session (key).
   const [instant] = useState(() => !text || seen(session.id) || reduced())
   const [count, setCount] = useState(0)
-  const shown = instant || more ? words.length : count
+  const shown = instant ? words.length : count
   useEffect(() => {
-    if (instant || more) return
+    if (instant) return
     const t0 = Date.now()
     const timer = window.setInterval(() => {
       const n = Math.floor((Date.now() - t0) / 34)
@@ -74,7 +61,7 @@ export function InsightsCard({ session, measured, actions, place, switcher }: { 
       }
     }, 34)
     return () => window.clearInterval(timer)
-  }, [instant, more, words.length, session.id])
+  }, [instant, words.length, session.id])
 
   const busy = shown < words.length
   const hasActions = Array.isArray(actions) ? actions.length > 0 : Boolean(actions)
@@ -90,7 +77,7 @@ export function InsightsCard({ session, measured, actions, place, switcher }: { 
         <div aria-busy={busy}>
           {/* Screen readers get the whole text at once; the reveal is visual only. */}
           <p className="sr-only">{text}</p>
-          <p aria-hidden className="m-0 text-[14.5px] leading-[1.55]">
+          <p aria-hidden className="m-0 text-[17px] leading-[1.45] tracking-[-0.005em] [text-wrap:pretty]">
             {words.slice(0, shown).map((w, i) => (
               <span key={i} className={instant ? undefined : 'animate-[wWord_.5s_ease-out_both]'}>
                 {w}{' '}
@@ -102,7 +89,7 @@ export function InsightsCard({ session, measured, actions, place, switcher }: { 
       ) : (
         <p className="m-0 text-[14.5px] leading-[1.55] text-ink-2">{measured ? 'No insights were written for this check-in. The numbers below are measured from your photos.' : 'Nothing was measured on this check-in, so there are no insights yet.'}</p>
       )}
-      {ex?.next_steps.length && !baselineLine && (more || !long) ? (
+      {ex?.next_steps.length && !baselineLine ? (
         <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-[13px] leading-[1.45] text-ink-2">
           {ex.next_steps.slice(0, 3).map((s) => (
             <li key={s} className="flex gap-2">
@@ -112,19 +99,7 @@ export function InsightsCard({ session, measured, actions, place, switcher }: { 
           ))}
         </ul>
       ) : null}
-      {/* One footer line: Read more on the left, the next steps on the right (no empty band above them). */}
-      {(long && !busy) || hasActions ? (
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
-        {long && !busy ? (
-          <button type="button" onClick={() => setMore((m) => !m)} aria-expanded={more} className="min-h-9 text-[13px] underline underline-offset-4">
-            {more ? 'Show less' : 'Read more'}
-          </button>
-        ) : (
-          <span />
-        )}
-        {hasActions ? <div className="ml-auto flex flex-wrap justify-end gap-2">{actions}</div> : null}
-      </div>
-      ) : null}
+      {hasActions ? <div className="mt-auto flex flex-wrap justify-end gap-2 pt-1">{actions}</div> : null}
     </section>
   )
 }
@@ -155,4 +130,35 @@ function baselineSummary(s: Session): string {
   const photos = r.frames_used
   const range = photos >= 3 ? 'each with its own normal range' : 'without a normal range yet (that needs 3 or more usable photos)'
   return `Your baseline is set from ${photos} ${photos === 1 ? 'photo' : 'photos'}: ${read} ${read === 1 ? 'reading' : 'readings'}, ${range}. Every later check-in is compared with it, so take the next one in the same light and at the same distance.`
+}
+
+/**
+ * The check-in in words, reading by reading, beside the photo and the tiles it describes: each line under its
+ * reading's name, with the reading's own hue as its marker. Nothing for a baseline (nothing compared yet) or when no
+ * words were written.
+ */
+export function ReadingWords({ session, shown }: { session: Session; /** the readings shown as tiles: only their words */ shown?: string[] }) {
+  const items = session.is_baseline ? [] : (session.explanation?.items ?? []).filter((it) => !shown || shown.includes(it.metric_id))
+  if (!items.length) return null
+  return (
+    <section aria-labelledby={`words-${session.id}`} className="flex flex-col gap-3 rounded-[28px] bg-surface p-4 shadow-[0_30px_70px_-50px_rgba(0,0,0,.35)] squircle">
+      <div className="flex items-center justify-between gap-2">
+        <h3 id={`words-${session.id}`} className="m-0 text-[15px] font-normal">
+          Reading by reading
+        </h3>
+        {session.explanation_source === 'gemini' ? <AITag className="shrink-0" /> : null}
+      </div>
+      <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
+        {items.map((it, i) => (
+          <li key={it.metric_id} className="flex animate-[wRise_.4s_both] gap-3" style={{ animationDelay: `${i * 40}ms` }}>
+            <span aria-hidden className="mt-1 size-3 shrink-0 rounded-full" style={{ background: METRIC_LOOK[it.metric_id]?.bg ?? 'var(--line-strong)' }} />
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span className="text-[12.5px] text-ink-2">{METRIC_META[it.metric_id]?.label ?? it.metric_id}</span>
+              <span className="text-[14px] leading-[1.45] [text-wrap:pretty]">{it.summary}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
 }

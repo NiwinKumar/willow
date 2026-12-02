@@ -200,9 +200,18 @@ export default function Present() {
         <div className="flex flex-wrap items-end justify-between gap-5 pt-[clamp(8px,3vw,32px)]">
           <h1 className="m-0 font-serif text-[clamp(46px,6.4vw,92px)] font-normal leading-[.92]">Ten minutes with Willow</h1>
           <p className="m-0 max-w-[440px] leading-normal text-[#3E3C38]">
-            Each card opens the live app already set up. Press its key to open it, <Kbd>`</Kbd> to come back, <Kbd>]</Kbd> for the next card.
+            Each card opens the live app already set up. On any page, the bar at the bottom right brings you back.
           </p>
         </div>
+
+        <ul aria-label="Keys" className="m-0 flex list-none flex-wrap gap-2 p-0">
+          {KEYS.map(([k, what]) => (
+            <li key={what} className="flex items-center gap-2 rounded-pill bg-white/55 py-1 pr-3.5 pl-1 text-[13.5px]">
+              <Kbd>{k}</Kbd>
+              {what}
+            </li>
+          ))}
+        </ul>
 
         <div className="flex flex-wrap gap-3">
           <section aria-label="Before the jury" className={`flex flex-[1_1_420px] flex-col gap-3 rounded-[30px] px-5 py-[18px] transition-colors duration-[400ms] ${block.bg}`}>
@@ -298,8 +307,21 @@ const PLAN_B: [string, string][] = [
   ['No sponsored card on card 9', 'Press Fresh judge: a new account with its own campaign, outside the 20% holdout.'],
 ]
 
+// The presenter's keys, each said in words beside a readable keycap (a bare ` is too small to see).
+const KEYS: [string, string][] = [
+  ['1–r', 'open a card'],
+  ['`', 'back to this page'],
+  [']', 'next card'],
+  ['[', 'previous card'],
+  ['t', 'start or reset the timer'],
+]
+
 function Kbd({ children }: { children: string }) {
-  return <kbd className="mx-0.5 inline-grid min-w-[22px] place-items-center rounded-[7px] bg-white/80 px-1.5 font-mono text-[12px] text-ink shadow-[inset_0_-1px_0_rgba(0,0,0,.12)]">{children}</kbd>
+  return (
+    <kbd className="inline-grid h-8 min-w-8 place-items-center rounded-[10px] border border-[var(--line-strong)] bg-white px-2 font-mono text-[15px] leading-none text-ink shadow-[inset_0_-2px_0_rgba(0,0,0,.08)]">
+      {children === '`' ? <span className="translate-y-[3px] text-[20px]">`</span> : children}
+    </kbd>
+  )
 }
 
 function CardTile({ card, index, delay, current, shown, onOpen }: { card: PresentCard; index: number; delay: number; current: boolean; shown: boolean; onOpen: () => void }) {

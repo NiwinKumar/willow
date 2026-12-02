@@ -25,7 +25,7 @@ import { readableWarnings } from '../../lib/warnings'
 import { CHANGE_WORDS, VERDICT_WORDS, changeCounts, changeLines, type ChangeWay, type VerdictKind } from '../../lib/verdict'
 import { BaselineDialog } from './BaselineDialog'
 import { ChangesRow } from './ChangesRow'
-import { InsightsCard, NextAction } from './ExplanationCard'
+import { InsightsCard, NextAction, ReadingWords } from './ExplanationCard'
 import { frameFor, photoSize } from './frame'
 import { MetricTile, type Trend } from './MetricCard'
 import { metricSeries } from './series'
@@ -88,6 +88,8 @@ export function DayDetail({ day, byDay, entries }: { day: string; byDay: Map<str
   const prevDay = di > 0 ? daysSorted[di - 1] : null
   const nextDay = di >= 0 && di < daysSorted.length - 1 ? daysSorted[di + 1] : null
   const [asking, setAsking] = useState<Session | null>(null)
+  // The place shown below the day (Face / Cheek close-up): one switch for its insights, photo and readings.
+  const [placeId, setPlaceId] = useState<string | null>(null)
   const date = parseDate(day)
 
   // Still measuring: the DataProvider reads each such session again (backing off) until the api answers; a
@@ -347,6 +349,8 @@ export function DayDetail({ day, byDay, entries }: { day: string; byDay: Map<str
     return []
   }
   const told = states.filter((x) => x.st !== 'pending' && x.st !== 'failed')
+  const place = told.find((x) => x.s.id === placeId)?.s.id ?? told.find((x) => x.s.id === primary.id)?.s.id ?? told[0]?.s.id ?? null
+  const placeSwitch = told.length > 1 ? <SegmentedControl label="Place" options={told.map((x) => ({ value: x.s.id, label: placeOf(x.s) }))} value={place ?? told[0].s.id} onChange={setPlaceId} /> : null
   const describe = (s: Session, st: string) => (st === 'compared' ? [...changeLines(s).map((l) => l.text), `${counts(s).normal} within normal range`].join(', ') : st === 'baseline' ? 'it is my baseline' : st === 'rejected' ? 'the photos could not be measured' : 'it was not compared')
   const askWisp = (
     <button
@@ -415,7 +419,7 @@ export function DayDetail({ day, byDay, entries }: { day: string; byDay: Map<str
             {faceCheckIn ? <ChangesRow session={faceCheckIn} /> : null}
           </section>
           {told.length ? (
-            <DayInsights key={day} items={told.map((x, k) => ({ s: x.s, measured: isMeasured(x.st), place: placeOf(x.s), actions: nextFor(x.s, x.st, k === 0) }))} />
+            <DayInsights key={day} value={place} items={told.map((x, k) => ({ s: x.s, measured: isMeasured(x.st), place: placeOf(x.s), actions: nextFor(x.s, x.st, k === 0) }))} />
           ) : null}
         </div>
 
@@ -480,7 +484,7 @@ export function DayDetail({ day, byDay, entries }: { day: string; byDay: Map<str
           return null
         })}
 
-        {states.map(({ s, st }) => {
+        {states.filter(({ s }) => !multi || !told.length || s.id === place).map(({ s, st }) => {
           const r = readings.find((x) => x.s === s)
           return (
             <PlaceSection
@@ -488,6 +492,7 @@ export function DayDetail({ day, byDay, entries }: { day: string; byDay: Map<str
               session={s}
               st={st}
               title={multi ? placeOf(s) : 'Your readings'}
+              switcher={placeSwitch}
               sessions={seriesOf(s)}
               baseline={baseOf(s)}
               order={ordered.filter((i) => i.s === s).map((i) => i.m.id)}
@@ -552,12 +557,11 @@ export function DayDetail({ day, byDay, entries }: { day: string; byDay: Map<str
  * One Insights card for the day: with several places checked in, a switch between their insights (one card, not one
  * per place stacked); the next steps are the day's, shown once whichever place is picked.
  */
-function DayInsights({ items }: { items: { s: Session; measured: boolean; place: string; actions: ReactNode[] }[] }) {
-  const [pick, setPick] = useState(items[0]?.s.id ?? '')
-  const cur = items.find((x) => x.s.id === pick) ?? items[0]
+function DayInsights({ items, value }: { items: { s: Session; measured: boolean; place: string; actions: ReactNode[] }[]; value: string | null }) {
+  const cur = items.find((x) => x.s.id === value) ?? items[0]
   if (!cur) return null
-  const switcher = items.length > 1 ? <SegmentedControl size="sm" label="Insights for" options={items.map((x) => ({ value: x.s.id, label: x.place }))} value={cur.s.id} onChange={setPick} /> : undefined
-  return <InsightsCard key={cur.s.id} session={cur.s} measured={cur.measured} switcher={switcher} actions={items.flatMap((x) => x.actions)} />
+  // the place is picked once, above the photo and readings; the card names it
+  return <InsightsCard key={cur.s.id} session={cur.s} measured={cur.measured} place={items.length > 1 ? cur.place : undefined} actions={items.flatMap((x) => x.actions)} />
 }
 
 /**
@@ -576,7 +580,7 @@ function tileGrid(n: number): { cols: string; last: string } {
 
 /** One place's part of the day below the readings: its photo (spots, redness, areas; hold to compare with the
  * baseline) with Compare photos and the baseline button, or why nothing was measured. */
-function PlaceSection({ session, st, title, count, readings, sessions, baseline, order, live, withTime, onCheckIn, onBaseline, onOpenMetric }: { session: Session; st: string; title: string; count: number; readings: ((onFocus: (id: MetricId | null) => void) => ReactNode) | null; sessions: Session[]; baseline: Session | null; order: MetricId[]; live: boolean; withTime: boolean; onCheckIn: () => void; onBaseline: () => void; onOpenMetric: (id: MetricId) => void }) {
+function PlaceSection({ session, st, title, switcher, count, readings, sessions, baseline, order, live, withTime, onCheckIn, onBaseline, onOpenMetric }: { session: Session; st: string; title: string; switcher?: ReactNode; count: number; readings: ((onFocus: (id: MetricId | null) => void) => ReactNode) | null; sessions: Session[]; baseline: Session | null; order: MetricId[]; live: boolean; withTime: boolean; onCheckIn: () => void; onBaseline: () => void; onOpenMetric: (id: MetricId) => void }) {
   // The single-session view signs what the list does not: the redness overlay, every frame, the spot crops.
   const view = useSessionView(st !== 'pending' ? session.id : null)
   // The reading tile pointed at: its areas light up on the photo beside it.
@@ -601,14 +605,18 @@ function PlaceSection({ session, st, title, count, readings, sessions, baseline,
   return (
     <section aria-label={SITE_LABEL[session.site]} data-place={session.site} className="flex flex-col gap-3 pt-2">
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-        <h2 className="m-0 flex items-baseline gap-2 text-[20px] font-normal">
-          {title}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          {/* several places on this day: the switch is the heading (one place at a time: photo, readings, words) */}
+          {switcher ?? (
+            <h2 className="m-0 text-[20px] font-normal">{title}</h2>
+          )}
+          {switcher ? <h2 className="sr-only">{title}</h2> : null}
           {count ? (
             <span className="text-[13px] text-ink-2">
               {count} {count === 1 ? 'reading' : 'readings'}
             </span>
           ) : null}
-        </h2>
+        </div>
         <div className="flex flex-wrap gap-2">
           <CompareButton key={session.id} session={session} sessions={sessions} baseline={baseline} />
           {live ? (
@@ -624,7 +632,13 @@ function PlaceSection({ session, st, title, count, readings, sessions, baseline,
         <div className="min-w-0 lg:sticky lg:top-4">
           <PhotoPanel session={session} baseline={st === 'compared' ? baseline : null} view={view} order={order} onOpenMetric={onOpenMetric} focusMetric={focus} />
         </div>
-        {readings ? <div className="order-first flex min-w-0 flex-col gap-3 lg:order-none">{readings(setFocus)}</div> : null}
+        {readings ? (
+          <div className="order-first flex min-w-0 flex-col gap-3 lg:order-none">
+            {readings(setFocus)}
+            {/* the words for these readings, beside them (and filling the column the photo is taller than) */}
+            <ReadingWords session={session} shown={order} />
+          </div>
+        ) : null}
       </div>
     </section>
   )
