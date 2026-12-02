@@ -5,6 +5,7 @@ import { api } from '../../lib/api'
 import { CARDS, clock, PRESENT_EVENT, presenter, type PresentCard } from '../../lib/presenter'
 import { useAuth } from '../../lib/useAuth'
 import { serviceChips, useDemoStatus } from '../../lib/useDemoStatus'
+import { FreshJudge, useSponsoredCheck } from './fresh'
 import { openCard } from './open'
 
 /**
@@ -50,6 +51,7 @@ export default function Present() {
   const navigate = useNavigate()
   const auth = useAuth()
   const { status, gaveUp } = useDemoStatus()
+  const sponsored = useSponsoredCheck()
   const [s, setS] = useState(presenter.state)
   const [now, setNow] = useState(() => Date.now())
   const [checks, setChecks] = useState<Check[]>([])
@@ -90,6 +92,7 @@ export default function Present() {
       { id: 'network', label: 'Network to the api', state: 'running', note: '' },
       { id: 'pages', label: 'Every page’s code loaded', state: 'running', note: '' },
       { id: 'data', label: 'Mei, the trial plan and Proof warmed', state: 'running', note: '' },
+      { id: 'sponsored', label: 'Sponsored card will show (card 9)', state: 'running', note: '' },
       { id: 'mic', label: 'Microphone allowed (card 6)', state: 'running', note: '' },
     ]
     setChecks(list)
@@ -115,7 +118,11 @@ export default function Present() {
       set('mic', m === 'granted' ? { state: 'ok', note: 'allowed' } : m === 'denied' ? { state: 'fail', note: 'Blocked: allow it in the browser’s site settings.' } : { state: 'warn', note: 'Not asked yet: press "Allow microphone" so no prompt appears mid-demo.' }),
     )
     await guest
-    await Promise.all([network, pages, data, mic])
+    const sp = sponsored
+      .check()
+      .then((ok) => set('sponsored', ok ? { state: 'ok', note: 'shows for this account' } : { state: 'warn', note: 'Not for this account: press "Fresh judge".' }))
+      .catch(() => set('sponsored', { state: 'warn', note: 'Could not check: press "Fresh judge".' }))
+    await Promise.all([network, pages, data, mic, sp])
     running.current = false
   }
 
@@ -188,6 +195,7 @@ export default function Present() {
           <button type="button" onClick={() => void allowMic()} className="h-10 rounded-full bg-white/10 px-4 text-[14px] hover:bg-white/15">
             Allow microphone
           </button>
+          <FreshJudge onDone={() => undefined} />
         </div>
       </section>
 
