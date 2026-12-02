@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import { api } from '../../lib/api'
+import { presenter } from '../../lib/presenter'
 import { useAuth } from '../../lib/useAuth'
 import { proofApi } from '../retail/proofApi'
 
@@ -47,6 +48,7 @@ export function FreshJudge({ dark = false }: { dark?: boolean }) {
         const mine = await api.createCampaign(t, { product_id: PROVEN, workspace: 'retailer', goals: CAMPAIGN_GOALS, skin_types: [], days: 14 })
         if ((await api.sponsored(t)).item?.campaign_id === mine.id) {
           setNote('Ready: a fresh account that sees the sponsored card.')
+          presenter.newJury()
           // every screen re-reads for the new account
           window.setTimeout(() => window.location.reload(), 900)
           return
