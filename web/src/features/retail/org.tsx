@@ -70,6 +70,21 @@ function savePick(instance: string, org: string) {
 type InstanceLoad = { status: 'loading' } | { status: 'ready'; v: InstanceView } | { status: 'legacy' }
 
 const instanceCache = new Map<string, Promise<InstanceView>>()
+const LAST_INSTANCE = 'willow.proof.lastInstance'
+function lastInstance(): string | null {
+  try {
+    return localStorage.getItem(LAST_INSTANCE)
+  } catch {
+    return null
+  }
+}
+function rememberInstance(id: string): void {
+  try {
+    localStorage.setItem(LAST_INSTANCE, id)
+  } catch {
+    /* private window: the next visit waits for the lookup, as before */
+  }
+}
 
 function useInstance(): InstanceLoad {
   const [params] = useSearchParams()
@@ -105,7 +120,13 @@ export function OrgProvider({ children }: { children: ReactNode }) {
   const inst = useInstance()
   const uid = auth.user?.uid ?? null
   const instanceId = inst.status === 'ready' ? inst.v.instance.id : null
-  const me = useQuery<MeView>(['proof-me', uid, instanceId], (t) => retrying(() => proofApi.me(t, instanceId!)), { enabled: Boolean(uid && instanceId), staleMs: 5 * 60_000 })
+  // The membership read starts with the instance this host had last time, alongside the instance lookup instead of
+  // after it (Dec 2: the two in a row cost about a second on Proof's first screen). A different answer re-reads.
+  const meFor = instanceId ?? (inst.status === 'loading' ? lastInstance() : null)
+  useEffect(() => {
+    if (instanceId) rememberInstance(instanceId)
+  }, [instanceId])
+  const me = useQuery<MeView>(['proof-me', uid, meFor], (t) => retrying(() => proofApi.me(t, meFor!)), { enabled: Boolean(uid && meFor), staleMs: 5 * 60_000 })
   const [pick, setPick] = useState<string | null>(null)
   useEffect(() => {
     if (instanceId) setPick(readPick(instanceId))
