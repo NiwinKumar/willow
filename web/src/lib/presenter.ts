@@ -83,6 +83,8 @@ export const presenter = {
     const s = read()
     write({ ...s, on: true, at: id, seen: s.seen.includes(id) ? s.seen : [...s.seen, id] })
   },
+  /** A fresh account for the next jury: nothing shown yet, no clock. */
+  newJury: () => write({ ...EMPTY, on: true }),
   /** A new jury: the clock starts and the cards shown so far are cleared. */
   startTimer: () => write({ ...read(), on: true, startedAt: Date.now(), at: null, seen: [] }),
   resetTimer: () => write({ ...read(), startedAt: null }),

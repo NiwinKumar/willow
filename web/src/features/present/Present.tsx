@@ -132,7 +132,7 @@ export default function Present() {
       .then(([, ms]) => set('data', { state: ms < 6000 ? 'ok' : 'warn', note: ms < 6000 ? `warm, ${(ms / 1000).toFixed(1)} s` : `slow (${(ms / 1000).toFixed(1)} s): run the check again` }))
       .catch(() => set('data', { state: 'warn', note: 'not answering yet: run the check again in a minute' }))
     const mic = micState().then((m) =>
-      set('mic', m === 'granted' ? { state: 'ok', note: 'allowed' } : m === 'denied' ? { state: 'fail', note: 'blocked: allow it in the browser’s site settings' } : { state: 'warn', note: 'not asked yet: press Allow microphone' }),
+      set('mic', m === 'granted' ? { state: 'ok', note: 'allowed' } : m === 'denied' ? { state: 'warn', note: 'blocked: allow it in the browser’s site settings (only card 7 needs it)' } : { state: 'warn', note: 'not asked yet: press Allow microphone' }),
     )
     await guest
     const sp = sponsored
@@ -149,7 +149,7 @@ export default function Present() {
       stream.getTracks().forEach((t) => t.stop())
       set('mic', { state: 'ok', note: 'allowed' })
     } catch {
-      set('mic', { state: 'fail', note: 'not allowed: use the browser’s site settings' })
+      set('mic', { state: 'warn', note: 'not allowed: use the browser’s site settings (only card 7 needs it)' })
     }
   }
 
@@ -164,7 +164,9 @@ export default function Present() {
       ? { title: 'Checking…', body: `${done.length} of ${checks.length} done`, bg: 'bg-surface text-ink' }
       : ready
         ? { title: 'Ready for the jury', body: 'Press Start the jury (or t) when the judge sits down.', bg: 'bg-selected text-inverse' }
-        : { title: failed ? 'Not ready yet' : 'Ready, with a note', body: 'Each line below says what to do.', bg: failed ? 'bg-coral text-ink' : 'bg-surface text-ink' }
+        : failed
+          ? { title: 'Not ready yet', body: 'Each line below says what to do.', bg: 'bg-coral text-ink' }
+          : { title: 'Ready, with a note', body: 'The amber line says what it affects.', bg: 'bg-surface text-ink' }
   const timerTone = c?.tone === 'soon' ? 'bg-[var(--aura-apricot)] text-ink' : c?.tone === 'qa' ? 'bg-[var(--aura-ice)] text-ink' : c?.tone === 'over' ? 'bg-[var(--aura-coral)] text-ink' : 'bg-selected text-inverse'
 
   return (
