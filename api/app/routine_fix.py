@@ -59,8 +59,9 @@ products in that conflict. In "changes", "product" is the product's id exactly a
   two products opposite starts so they never meet), "weekdays" with day names, "every_day", or
   "keep".
 Prefer the smallest change: keep retinoids in the evening and sunscreen in the morning. "reason":
-one short, calm sentence (under 140 characters) naming products by brand and name, never by id,
-and no numbers. Cosmetic language only. British spelling. Skip a conflict you cannot fix."""
+one short, calm sentence (under 140 characters) referring to products only by their ids (r_...;
+Willow swaps in the full names, so every screen names them alike), and no numbers. Cosmetic
+language only. British spelling. Skip a conflict you cannot fix."""
 
 
 def _active(entries: list[Entry]) -> list[Entry]:
@@ -165,9 +166,11 @@ def validate(
     if _conflict_key(conflict) in after or not after <= before:
         return None
     names = {e["id"]: routine_check._name(e) for e in by_id.values()}
-    reason = routine_check._readable(proposal.reason.strip(), names)
+    # the length limit is on the sentence as written (ids), before the full names go in
+    written = proposal.reason.strip()
+    reason = routine_check._readable(written, names)
     allowed = numbers.in_text(routine_check._listing(list(by_id.values())))
-    if not reason or len(reason) > REASON_MAX or not numbers.only_known(reason, allowed):
+    if not reason or len(written) > REASON_MAX or not numbers.only_known(reason, allowed):
         return None
     # the wording rules read the sentence without words from the product names ("CeraVe Acne
     # Foaming Cream Cleanser", often shortened by the model)

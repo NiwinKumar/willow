@@ -1,6 +1,17 @@
 # Submission checklist and materials (owner: Niwin, science slide: Harshini)
 
-## Checklist (target Sat Oct 17 night IST)
+## Grand Finale (submission Dec 2, 11:59 PM IST; finale Dec 4, Singapore)
+The October checklist below is the first-round submission, kept as a record. For the finale:
+- [ ] Live links: https://meetwillow.web.app/judge (six stops, no sign-in) and /evidence ("How we know", five-line summary at the top)
+- [ ] Deck numbers checked against /evidence and the live Proof screens; every retail number said as "simulated cohort"
+- [ ] Narration re-recorded where the screens changed; video link updated
+- [ ] Proof data refreshed (`export_bq`), a sample campaign seeded, demo holds in place
+- [ ] Warm instances on `willow-api` and `willow-engine`; warm the trial plan; stop 06 tried on venue Wi-Fi (60 tries per address a day)
+- [ ] Open decisions settled: cohort v2, Model Armor blocking, the Proof headline figure
+
+## First round (October)
+
+### Checklist (target Sat Oct 17 night IST)
 - [ ] Live link works on a fresh phone and laptop (judge mode, no login needed for the demo journey)
 - [ ] Public GitHub repo (history checked: no images, no secrets), README with architecture + setup + attribution
 - [ ] Deck (PDF) on the prescribed template

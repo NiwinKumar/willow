@@ -285,7 +285,15 @@ function RealRooms({ f, s, r }: { f?: FloorCheck; s?: ScleraCheck; r?: RealLight
           {r ? (
             <>
               {' '}
-              In the real dim room, false alarms went from <span className="tnum">{pct(r.all.before, r.all.pairs)}</span> to <span className="tnum">{pct(r.all.after, r.all.pairs)}</span>
+              {pct(r.all.before, r.all.pairs) === pct(r.all.after, r.all.pairs) ? (
+                <>
+                  In the real dim room it did not help: false alarms stayed at <span className="tnum">{pct(r.all.after, r.all.pairs)}</span>, which is why such a room gets a retake rather than a reading
+                </>
+              ) : (
+                <>
+                  In the real dim room, false alarms went from <span className="tnum">{pct(r.all.before, r.all.pairs)}</span> to <span className="tnum">{pct(r.all.after, r.all.pairs)}</span>
+                </>
+              )}
               {s ? (
                 <>
                   ; in the simulated rooms, on people the floors were not learned from, from <span className="tnum">{pct(s.all.before, s.all.pairs)}</span> to <span className="tnum">{pct(s.all.after, s.all.pairs)}</span>
