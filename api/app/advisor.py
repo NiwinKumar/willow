@@ -1015,6 +1015,7 @@ def chat(
         if (
             has_answer
             and all(numbers.only_known(t, allowed) for t in written)
+            and not any(numbers.unknown_fraction(t, allowed) for t in written)
             and not any(explain.BANNED.search(t) for t in unnamed)
             and not bad_ids
             and not bad_metrics

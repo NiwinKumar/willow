@@ -125,6 +125,20 @@ def test_spoken_numbers_values():
     assert live.spoken_numbers("a thousand and twelve") == [1012]
 
 
+def test_guard_holds_fractions_and_multiples_to_the_same_rule():
+    # Dec 2 juror: this line passed stop 06 though neither half nor a third was in the readings
+    g = live.Guard()
+    g.tool_result({"redness": {"value": 15.1, "baseline": 15.0}, "pigment": 0.52})
+    said = "Your dark spots faded by half and your redness is down by a third since week one."
+    assert g.check(said, final=True) == "number"
+    assert g.offending(said) == "by half"
+    assert g.check("Your redness doubled.", final=True) == "number"
+    # a share, not a change, passes; so does a fraction the tools hold
+    assert g.check("Half of your check-ins were in good light.", final=True) is None
+    g.tool_result({"change_pct": 50})
+    assert g.check("Your blemishes fell by half.", final=True) is None
+
+
 def test_guard_comparison_words_must_agree_with_the_tool_numbers():
     g = live.Guard()
     g.tool_result(

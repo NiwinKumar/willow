@@ -62,7 +62,7 @@ function faqs(): Faq[] {
   const e = evidence.evals?.headline
   return [
     { q: 'Is the data real?', a: 'The measurements are: every number is computed from a photo by the engine. Mei’s photos are generated and Proof’s cohort is simulated, and both are labelled wherever they appear.', to: '/evidence#simulated', link: 'What is simulated' },
-    { q: 'How was the measurement validated?', a: 'Against itself. Each reading is judged against the spread of your own baseline photos. It is not clinically validated. An instrument test on real photos across skin tones is done; repeat check-ins on real people over weeks are planned.', to: '/evidence#bands', link: 'The normal range, measured' },
+    { q: 'How was the measurement validated?', a: 'Against itself. Each reading is judged against the spread of your own baseline photos. It is not clinically validated. An instrument test on real photos across skin tones, with simulated retakes, is done; repeat check-ins on real people over weeks are planned.', to: '/evidence#bands', link: 'The normal range, measured' },
     {
       q: 'What does it cost to run?',
       a: checkIn && answer ? `About ${checkIn} for a face check-in and ${answer} for a Wisp answer, from medians in the production logs at list prices.` : 'Cost per check-in and per answer is measured from the production logs.',

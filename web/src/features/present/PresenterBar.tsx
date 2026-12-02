@@ -49,7 +49,9 @@ export function PresenterBar() {
     return () => window.removeEventListener('keydown', onKey)
   }, [shown, navigate])
 
-  if (!shown) return null
+  // the journeys play by themselves with their own controls: the bar would sit on them (Dec 2 juror: it took a
+  // click meant for "Weeks 6 and 7 in the app"); the keys still work there
+  if (!shown || pathname.startsWith('/journey')) return null
   const c = clock(s.startedAt, now)
   const current = CARDS.find((x) => x.id === s.at)
   const tone = c?.tone === 'soon' ? 'bg-[var(--aura-apricot)] text-[#17171A]' : c?.tone === 'qa' ? 'bg-[var(--aura-ice)] text-[#17171A]' : c?.tone === 'over' ? 'bg-[var(--aura-coral)] text-[#17171A]' : 'bg-white/12 text-white'

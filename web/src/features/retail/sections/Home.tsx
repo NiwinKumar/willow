@@ -7,7 +7,7 @@ import { useRetailData } from '../context'
 import { kindOfKey, laneOf, type DecisionCard } from '../decisions'
 import { Board, type Lane, type LaneId } from '../home/Board'
 import { AnswerItem, BriefPanel, CardView, LiveCampaign, ProgressItem, type Brief } from '../home/Cards'
-import { campaignTotals, changeText, demandTrends, pooledRate, portfolio, risingGoal, weekBrief } from '../home/dashboard'
+import { completeMonths, campaignTotals, changeText, demandTrends, pooledRate, portfolio, risingGoal, weekBrief } from '../home/dashboard'
 import { GuideChip, GuidePanel, useGuide } from '../home/Guide'
 import { ProofPanel } from '../home/ProofPanel'
 import { DemandPanel, FunnelPanel, KpiBand, marks, portfolioNote, type Tile } from '../home/Pulse'
@@ -125,8 +125,10 @@ function Body({ d }: { d: Insights }) {
   const market = pooledRate(rows)
   const camp = campaignTotals(own)
   const focusGoals = useMemo(() => new Set(brand ? rows.filter((r) => r.brand === brand).flatMap((r) => r.goal_ids) : []), [rows, brand])
-  const demand = useMemo(() => demandTrends(d.needs_by_month, focusGoals), [d.needs_by_month, focusGoals])
-  const people = d.needs_by_month?.people ?? []
+  // complete months only: a month two days in is not a fall
+  const nbm = useMemo(() => completeMonths(d.needs_by_month), [d.needs_by_month])
+  const demand = useMemo(() => demandTrends(nbm, focusGoals), [nbm, focusGoals])
+  const people = nbm?.people ?? []
   const peopleChange = people.length > 1 && people.at(-2) ? ((people.at(-1) ?? 0) - (people.at(-2) ?? 0)) / (people.at(-2) ?? 1) : null
   const name = org?.kind === 'brand' ? (brand ?? org.name) : (org?.name ?? brand ?? 'Your range')
   const briefLines = weekBrief({ mix, name: mix === 'brand' ? (brand ?? name) : name, p, rate, market, rising: risingGoal(demand.rows), camp })
@@ -172,7 +174,7 @@ function Body({ d }: { d: Insights }) {
           { id: 'coverage', label: scope === 'range' ? 'Range measured' : 'Catalog measured', value: int(p.measured), unit: `of ${int(p.total)}`, note: `${p.total ? pct(p.measured / p.total) : '—'} · ${portfolioNote(p)}`, mark: marks.meter(p.total ? p.measured / p.total : null, `${p.measured} of ${p.total} products measured`), to: `${sectionPath('range')}${carry}` },
           { id: 'proven', label: 'Proven', value: int(p.proven), unit: `of ${int(p.measured)} measured`, note: p.measured ? (p.promising ? `${int(p.promising)} Promising, close behind` : 'None Promising') : 'Nothing measured yet', mark: marks.ring(proofScore, `${p.proven} of ${p.measured} measured products are Proven`), to: `${sectionPath('products')}${carry}` },
           // People, not the least-served group: that group is already a decision card in Needs you.
-          { id: 'people', label: 'People measured', value: int(d.needs_by_month?.people.at(-1) ?? null), unit: 'this month', note: d.needs_by_month && d.needs_by_month.people.length > 1 ? `${changeText(peopleChange)} on the month before` : 'with a reading', mark: d.needs_by_month ? marks.spark(d.needs_by_month.people, `People with a reading per month: ${d.needs_by_month.people.map((n) => int(n)).join(', ')}`, 'ink') : undefined, to: `${sectionPath('customers')}${carry}` },
+          { id: 'people', label: 'People measured', value: int(nbm?.people.at(-1) ?? null), unit: nbm?.months.length ? `in ${new Date(`${nbm.months.at(-1)}-01T12:00:00Z`).toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' })}` : 'per month', note: nbm && nbm.people.length > 1 ? `${changeText(peopleChange)} on the month before` : 'with a reading', mark: nbm ? marks.spark(nbm.people, `People with a reading per month: ${nbm.people.map((n) => int(n)).join(', ')}`, 'ink') : undefined, to: `${sectionPath('customers')}${carry}` },
           campaignTile,
         ]
 
