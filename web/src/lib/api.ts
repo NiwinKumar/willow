@@ -1191,6 +1191,16 @@ export async function retailerGet<T>(path: string): Promise<T> {
   return (await res.json()) as T
 }
 
+/** Willow Proof in the shopper app (api app/proof_shopper.py): public, aggregate evidence only. */
+export type ProofTier = { tier: 'proven' | 'promising'; n: number; evidence: string }
+export type ProofPick = { product_id: string; product: string; brand: string; image_url: string | null; category: string; n: number; goals: string[]; evidence: string }
+export const proofTiers = (ids: string[]) =>
+  retailerGet<{ products: Record<string, ProofTier>; cohort_label: string }>(`/v1/retailer/shopper/tiers?ids=${encodeURIComponent(ids.join(','))}`)
+export const proofPicks = (q: { goals: string[]; exclude: string[]; skinType?: string | null; limit?: number }) =>
+  retailerGet<{ picks: ProofPick[]; cohort_label: string }>(
+    `/v1/retailer/shopper/picks?${new URLSearchParams({ goals: q.goals.join(','), exclude: q.exclude.join(','), limit: String(q.limit ?? 3), ...(q.skinType ? { skin_type: q.skinType } : {}) })}`,
+  )
+
 /** Shelf vs results (api shelf_routes.py): sign-in (guest ok), because the stock upload belongs to the account. */
 export const retailerShelf = (token: string, filters?: RetailerFilters) => request<ShelfView>(token, `/v1/retailer/shelf${retailerQs(filters)}`)
 export const uploadShelfStock = (token: string, filename: string, csv: string) =>

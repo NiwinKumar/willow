@@ -32,6 +32,8 @@ import { StartTest } from './StartTest'
 import { FeelCard } from './FeelCard'
 import { strongActives, verdictDue } from './actives'
 import { CheckForMe, CheckReasons } from './checked'
+import { ProvenChip } from './proven'
+import { useProofTiers } from './proofTiers'
 import { FullFactsComing } from './FullFactsComing'
 import { ReactionSheet, type ReactionTarget } from './ReactionSheet'
 import { StartSlowCard } from './StartSlowCard'
@@ -75,6 +77,7 @@ function Body({ target, onClose, onAdd, surface }: { target: ProductTarget; onCl
   const outcomes = useOutcomes()
   const writes = useRoutineWrites()
   const productId = 'entry' in target ? target.entry.product_id : 'product' in target ? target.product.product_id : target.productId
+  const { tiers: proofTiersOf } = useProofTiers([productId])
   const { demo } = useRoutineReader()
   const fetched = useQuery(['catalog-product', productId, demo], (t) => (demo ? api.demoCatalogProduct(productId!) : api.catalogProduct(t, productId!)), { enabled: Boolean((uid || demo) && productId) && !('product' in target), public: demo, staleMs: 30 * 60_000 })
   const product: Product | null = 'product' in target ? target.product : (fetched.data ?? null)
@@ -115,6 +118,7 @@ function Body({ target, onClose, onAdd, surface }: { target: ProductTarget; onCl
   const strong = strongActives(actives)
   const due = inUse ? verdictDue({ category, key_actives: actives, started_at: entry.started_at }, clock.data) : null
   const cohort = product ? outcomes?.byProduct[product.product_id] : undefined
+  const proof = productId ? proofTiersOf[productId] : undefined
   const outcome: Outcome | null = entry ? outcomeFor(entry, sessions) : null
   const image = { image_url: product?.image_url ?? entry?.image_url ?? null, image_source: product?.image_source ?? entry?.image_source ?? null }
   const credit = imageCredit(image)
@@ -207,6 +211,13 @@ function Body({ target, onClose, onAdd, surface }: { target: ProductTarget; onCl
         ) : null}
       </div>
 
+      {proof ? (
+        // Willow Proof's verdict on it (item 11): the tier and its claim-ready line, before the facts.
+        <div className="flex flex-col gap-1.5 px-1">
+          <ProvenChip tier={proof} />
+          <p className="m-0 text-[13px] leading-[1.5] text-pretty text-ink-2">{proof.evidence}</p>
+        </div>
+      ) : null}
       {product && !hasFullFacts(product) ? <FullFactsComing product={product} /> : null}
       {check ? <CheckReasons check={check} profileComplete={checks.profileComplete} /> : productId ? <CheckForMe className="px-2" /> : null}
 

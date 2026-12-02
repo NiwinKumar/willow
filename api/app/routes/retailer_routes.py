@@ -10,6 +10,7 @@ from app import (
     discover,
     limits,
     proof_ai,
+    proof_shopper,
     retail_intel,
     retailer,
     retailer_ask,
@@ -166,6 +167,31 @@ def proof_products(
 ) -> dict[str, Any]:
     """Every catalog product with its Proof tier, rate, lift and CIs."""
     return _proof(retail_intel.products, cohort, range_)
+
+
+@router.get("/shopper/tiers")
+def proof_shopper_tiers(
+    ids: str = Query("", description="comma-separated product ids (at most 120)"),
+) -> dict[str, Any]:
+    """Proof tier and evidence line of the products a shopper sees (app/proof_shopper.py)."""
+    return _proof(proof_shopper.tiers, [i for i in ids.split(",") if i])
+
+
+@router.get("/shopper/picks")
+def proof_shopper_picks(
+    goals: str = Query("", description="comma-separated goal ids"),
+    exclude: str = Query("", description="comma-separated product ids already in the routine"),
+    skin_type: str | None = Query(None),
+    limit: int = Query(3, ge=1, le=6),
+) -> dict[str, Any]:
+    """ "Proven for your goals": ranked by measured outcomes only, never by a campaign."""
+    return _proof(
+        proof_shopper.picks,
+        [g for g in goals.split(",") if g],
+        [e for e in exclude.split(",") if e],
+        skin_type,
+        limit,
+    )
 
 
 @router.get("/products/{product_id}")
