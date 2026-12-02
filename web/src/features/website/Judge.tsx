@@ -147,6 +147,11 @@ export default function Judge() {
     document.title = 'Judge tour · Willow'
     judge.start()
     leaveDemo()
+    // /judge#guard-try (the presenter console's card 7): straight to stop 06 once the page has drawn
+    if (window.location.hash === '#guard-try') {
+      const t = window.setTimeout(() => document.getElementById('guard-try')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 400)
+      return () => window.clearTimeout(t)
+    }
   }, [])
 
   // Judges never need to sign in: a guest account is made for them.
