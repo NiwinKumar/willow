@@ -1,5 +1,5 @@
-import { Images, StickyNote } from 'lucide-react'
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { CalendarDays, ChevronLeft, ChevronRight, Images, StickyNote } from 'lucide-react'
+import { cloneElement, isValidElement, useEffect, useMemo, useState, type ReactElement, type ReactNode } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
@@ -9,7 +9,6 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { SegmentedControl } from '../../components/ui/SegmentedControl'
 import { Sheet } from '../../components/ui/Sheet'
 import { Disclaimer } from '../../components/willow/Disclaimer'
-import { VerdictGlyph } from '../../components/willow/Verdict'
 import { useOwner } from '../../data/hooks'
 import { useCheckin } from '../../data/useCheckin'
 import { nextScheduled } from '../../lib/schedule'
@@ -17,29 +16,32 @@ import { SITE_ORDER, stalled } from '../../data/live'
 import type { Metric, MetricId, RoutineEntry, Session } from '../../data/types'
 import { enterDemo, useData } from '../../data/useData'
 import { ApiError, api } from '../../lib/api'
-import { clockOf, fmtDate, parseDate } from '../../lib/format'
+import { clockOf, fmtDate, parseDate, plural } from '../../lib/format'
 import { METRIC_META, SITE_LABEL } from '../../lib/metrics'
 import { useAuth } from '../../lib/useAuth'
 import { readableWarnings } from '../../lib/warnings'
-import { CHANGE_WORDS, VERDICT_WORDS, changeCounts, changeLines, type ChangeWay, type VerdictKind } from '../../lib/verdict'
+import { changeLines } from '../../lib/verdict'
 import { BaselineDialog } from './BaselineDialog'
-import { ChangesRow } from './ChangesRow'
 import { EvidenceCompare } from './EvidenceCompare'
 import { evidenceReadings, evidenceRef } from './evidence'
-import { InsightsCard, NextAction, ReadingWords } from './ExplanationCard'
+import { NextAction, ReadingWords } from './ExplanationCard'
+import { NextSteps, ReportCard, Sources, Step } from './CheckinReport'
+import { PatternsCard } from './PatternsCard'
+import { checkinReport, namesLine } from './report'
 import { MadeBy } from './MadeBy'
 import { MetricTile, type Trend } from './MetricCard'
 import { metricSeries } from './series'
 import { MetricSheet } from './MetricSheet'
-import { DAY_HERO, DAY_RANK, baselineFor, referenceFor, canBeBaseline, lightOf, counts, daySession, dayStatus, metricQuestion, optionLabel, orderMetrics, photoExpired, retryable, sessionState, usableLine, usedFrames } from './model'
+import { DAY_HERO, DAY_RANK, baselineFor, dayOf, referenceFor, canBeBaseline, lightOf, counts, daySession, dayStatus, metricQuestion, optionLabel, orderMetrics, photoExpired, retryable, sessionState } from './model'
 import { Page, StatusCard, TomorrowSheet } from './parts'
 import { PhotoPanel } from './PhotoPanel'
 import { RejectedPhotos, UnmeasuredPhotos } from './photos'
 import { SampleNext } from './SampleNext'
 import { useAnyPhotoLoads } from './useImageStatus'
-import { NOTE_DOT, productName, rejectNote, sessionNotes } from './timeline'
+import { NOTE_DOT, productName, rejectNote, routineNotes, sessionNotes } from './timeline'
 import { useSessionView } from './useSessionView'
 import { ShareButton } from './ShareButton'
+import { SpotDiary } from './SpotsPage'
 import { resultShare } from '../../lib/share'
 
 const NONE: Session[] = []
@@ -60,7 +62,7 @@ function unreadLine(s: Session, unread: Metric[]): string {
  * (?session= picks it for its place, else the place's latest analysed one), the insights, the readings grouped by
  * place (tap one for its detail, ?metric= and ?place=), then each place's photo with its spots and areas.
  */
-export function DayDetail({ day, byDay, entries }: { day: string; byDay: Map<string, Session[]>; entries: RoutineEntry[] }) {
+export function DayDetail({ day, byDay, entries, calendar, latest = false }: { day: string; byDay: Map<string, Session[]>; entries: RoutineEntry[]; /** the month grid of every check-in, opened from the header */ calendar: ReactNode; /** /progress without a day: the latest check-in */ latest?: boolean }) {
   const navigate = useNavigate()
   const location = useLocation()
   const [params, setParams] = useSearchParams()
@@ -162,40 +164,49 @@ export function DayDetail({ day, byDay, entries }: { day: string; byDay: Map<str
     }, 1400)
     return () => window.clearTimeout(t)
   }, [fromCheckIn, face, setParams, location.state])
-  // Forearm days have no calendar of their own: their page is the product test.
-  const back = () => ((location.state as { fromCalendar?: boolean } | null)?.fromCalendar ? navigate(-1) : navigate(primary && !multi && primary.site.startsWith('forearm') ? '/test' : '/progress'))
-  const go = (d: string) =>
-    navigate(`/progress/${d}`, {
-      replace: true,
-      state: location.state,
-    })
+  const go = (d: string) => navigate(`/progress/${d}`, { replace: true })
 
-  const nav = (actions?: ReactNode) => (
-    <nav aria-label="Breadcrumb" className="flex flex-wrap items-center justify-between gap-x-3.5 gap-y-2.5">
-      <div className="flex min-w-0 items-center gap-3.5">
-        <button type="button" onClick={back} className="flex min-h-11 items-center gap-2 rounded-pill bg-white/65 pr-[18px] pl-3.5 text-[14px] backdrop-blur-[12px] hover:bg-white">
-          <span aria-hidden>←</span>
-          {date.toLocaleDateString('en-GB', { month: 'long' })}
-        </button>
+  const [calOpen, setCalOpen] = useState(false)
+  const [now] = useState(Date.now)
+  const [calDay, setCalDay] = useState(day)
+  if (calDay !== day) {
+    setCalDay(day)
+    setCalOpen(false)
+  }
+  // ‹ › step from check-in day to check-in day; the calendar jumps further. The tabs sit beside them.
+  const header = (tabs?: ReactNode, sub?: ReactNode) => (
+    <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+      <div className="flex min-w-0 flex-col gap-1">
+        <h1 className="m-0 font-serif text-[clamp(28px,2.6vw,38px)] leading-[.95] font-normal tracking-[-0.01em]">
+          {date.toLocaleDateString('en-GB', { weekday: 'long' })}, <span className="italic">{date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}</span>
+        </h1>
+        {sub ? <p className="m-0 text-[13px] leading-[1.35] text-ink-2">{sub}</p> : null}
       </div>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        {actions}
-        <div className="flex gap-1.5">
-          <button type="button" onClick={() => prevDay && go(prevDay)} disabled={!prevDay} aria-label="Previous check-in day" className="min-h-11 rounded-pill bg-white/65 px-4 text-[13px] disabled:opacity-40">
-            ‹ {prevDay ? fmtDate(prevDay) : 'Earlier'}
+      <div className="flex flex-wrap items-center gap-2">
+        {tabs}
+        <nav aria-label="Check-in days" className="flex items-center gap-1 rounded-pill bg-white/55 p-1 backdrop-blur-[12px]">
+          <button type="button" onClick={() => prevDay && go(prevDay)} disabled={!prevDay} aria-label={prevDay ? `Check-in before: ${fmtDate(prevDay)}` : 'No earlier check-in'} title={prevDay ? fmtDate(prevDay) : undefined} className="grid size-9 place-items-center rounded-full transition-[background,scale] duration-200 hover:bg-white active:scale-90 disabled:opacity-35 disabled:hover:bg-transparent">
+            <ChevronLeft size={17} strokeWidth={1.8} aria-hidden />
           </button>
-          <button type="button" onClick={() => nextDay && go(nextDay)} disabled={!nextDay} aria-label="Next check-in day" className="min-h-11 rounded-pill bg-white/65 px-4 text-[13px] disabled:opacity-40">
-            {nextDay ? fmtDate(nextDay) : 'Later'} ›
+          <button type="button" onClick={() => setCalOpen(true)} aria-label="Open the calendar" title="Calendar" className="grid size-9 place-items-center rounded-full transition-[background,scale] duration-200 hover:bg-white active:scale-90">
+            <CalendarDays size={16} strokeWidth={1.8} aria-hidden />
           </button>
-        </div>
+          <button type="button" onClick={() => nextDay && go(nextDay)} disabled={!nextDay} aria-label={nextDay ? `Check-in after: ${fmtDate(nextDay)}` : 'No later check-in'} title={nextDay ? fmtDate(nextDay) : undefined} className="grid size-9 place-items-center rounded-full transition-[background,scale] duration-200 hover:bg-white active:scale-90 disabled:opacity-35 disabled:hover:bg-transparent">
+            <ChevronRight size={17} strokeWidth={1.8} aria-hidden />
+          </button>
+        </nav>
       </div>
-    </nav>
+      <Sheet open={calOpen} onClose={() => setCalOpen(false)} title="Your check-ins" variant="modal" size="sm">
+        {/* picking a day navigates; the sheet closes with the page change (below) */}
+        {calendar}
+      </Sheet>
+    </header>
   )
 
   if (!primary)
     return (
       <Page label="Day detail">
-        {nav()}
+        {header()}
         {params.get('session') && data.mode !== 'demo' ? (
           // a shared or bookmarked result link opened outside the account (or the demo) it came from (Dec 2 juror)
           <EmptyState
@@ -220,63 +231,10 @@ export function DayDetail({ day, byDay, entries }: { day: string; byDay: Map<str
 
   const placeOf = (s: Session) => SITE_LABEL[s.site]
   const states = shown.map((s) => ({ s, st: sessionState(s) }))
-  const compared = states.filter((x) => x.st === 'compared').map((x) => x.s)
-  const baselines = states.filter((x) => x.st === 'baseline').map((x) => x.s)
   const status = DAY_RANK.find((k) => shown.some((s) => dayStatus(s) === k)) ?? 'other'
   const [heroBg, heroGlow] = DAY_HERO[status]
 
-  // The day's changes over every place, best news first.
-  const ways: Record<ChangeWay, number> = { improved: 0, otherWay: 0, shifted: 0 }
-  const kinds = { changed: 0, normal: 0, notEnough: 0, notCompared: 0 }
-  for (const s of compared) {
-    const w = changeCounts(s)
-    for (const k of ['improved', 'otherWay', 'shifted'] as const) ways[k] += w[k]
-    const c = counts(s)
-    for (const k of ['changed', 'normal', 'notEnough', 'notCompared'] as const) kinds[k] += c[k]
-  }
-  const firstState = states[0].st
-  const oneWayCount = (['improved', 'otherWay', 'shifted'] as const).filter((w) => ways[w]).length
-  const chips: { g: VerdictKind | null; t: string; way?: ChangeWay }[] = compared.length
-    ? [
-        ...(['improved', 'otherWay', 'shifted'] as const).filter((w) => ways[w] && oneWayCount > 1).map((w) => ({ g: 'changed' as const, way: w, t: `${ways[w]} ${CHANGE_WORDS[w].label.toLowerCase()}` })),
-        ...(['normal', 'notEnough', 'notCompared'] as const).filter((k) => kinds[k]).map((k) => ({ g: k, t: `${kinds[k]} ${VERDICT_WORDS[k].label.toLowerCase()}` })),
-        ...baselines.map((s) => ({ g: 'baseline' as const, t: `${placeOf(s)}: your baseline` })),
-      ]
-    : baselines.length
-      ? baselines.every((s) => s.sample_id)
-        ? [
-            // sample photos (someone else's skin): the baseline of the sample runs, never the person's own
-            { g: 'baseline', t: 'Sample baseline: measured, nothing to compare yet' },
-            { g: null, t: 'The second sample is compared with this one' },
-          ]
-        : [
-            { g: 'baseline', t: multi && baselines.length < shown.length ? `${baselines.map(placeOf).join(', ')}: your baseline` : 'Your baseline' },
-            { g: null, t: 'Later days compare with this one' },
-          ]
-      : states.every((x) => x.st === 'rejected')
-        ? [{ g: 'notCompared', t: 'Not measured' }]
-        : [{ g: 'notCompared', t: firstState === 'former' ? 'An earlier baseline, not compared' : firstState === 'pending' ? 'Still measuring' : firstState === 'failed' ? 'Did not finish measuring' : 'Not measured' }]
-  // The count says the changes once: when every change went one way, the label names the way and that chip goes.
-  const oneWay = (['improved', 'otherWay', 'shifted'] as const).filter((w) => ways[w])
-  const soleWay = compared.length && oneWay.length === 1 ? oneWay[0] : null
-  const big = compared.length ? String(kinds.changed) : baselines.length ? String(baselines.reduce((n, s) => n + usedFrames(s), 0)) : states.every((x) => x.st === 'rejected') ? '0' : '—'
-  const bigLabel = compared.length
-    ? soleWay
-      ? `${kinds.changed === 1 ? 'reading' : 'readings'} ${CHANGE_WORDS[soleWay].label.toLowerCase()}, beyond your normal range`
-      : kinds.changed === 1
-        ? 'reading moved beyond your normal range'
-        : 'readings moved beyond your normal range'
-    : baselines.length
-      ? baselines.every((s) => s.sample_id)
-        ? 'photos in the sample baseline'
-        : 'photos in your baseline'
-      : states.every((x) => x.st === 'rejected')
-        ? 'usable photos'
-        : 'not compared'
-
   const started = entries.filter((e) => e.started_at.slice(0, 10) === day)
-  // What else was different (asked at face check-ins): shown on the day of a measured face check-in.
-  const faceCheckIn = shown.find((s) => s.site === 'face_full' && s.live && s.status === 'done' && !s.sample_id) ?? null
   const notes = [
     ...started.map((e) => ({
       text: `Started ${productName(e)}`,
@@ -354,82 +312,110 @@ export function DayDetail({ day, byDay, entries }: { day: string; byDay: Map<str
     return []
   }
   const told = states.filter((x) => x.st !== 'pending' && x.st !== 'failed')
+  // Tabs: the report (Overview) and one per place with readings, where the numbers are (?tab=<site>). A reading's
+  // photo comparison (?compare=) opens its place's tab.
+  const placeTabs = states.filter((x) => isMeasured(x.st) || x.st === 'rejected' || x.st === 'unmeasured').map((x) => x.s)
+  const qTab = compareId ? compareSite : params.get('tab')
+  const tab = placeTabs.find((x) => x.site === qTab)?.site ?? 'overview'
+  const setTab = (t: string) =>
+    setParams(
+      (p) => {
+        const n = new URLSearchParams(p)
+        if (t === 'overview') n.delete('tab')
+        else n.set('tab', t)
+        return n
+      },
+      { replace: true, state: location.state },
+    )
+  const tabs = placeTabs.length ? <SegmentedControl label="Show" frosted className="[&>button]:px-4 [&>button]:text-[14px]" options={[{ value: 'overview', label: 'Overview' }, ...placeTabs.map((x) => ({ value: x.site as string, label: placeOf(x) }))]} value={tab} onChange={setTab} /> : null
+  // The report's place on a day with several: the picked one (a switch in the report), else the first.
   const place = told.find((x) => x.s.id === placeId)?.s.id ?? told.find((x) => x.s.id === primary.id)?.s.id ?? told[0]?.s.id ?? null
+  const cur = told.find((x) => x.s.id === place) ?? null
+  const curBase = cur ? baseOf(cur.s) : null
+  const report = cur ? checkinReport(cur.s, seriesOf(cur.s), cur.s.is_baseline ? cur.s : curBase) : null
   const madeFor = readings.find((x) => x.s.id === place) ?? null
-  const placeSwitch = told.length > 1 ? <SegmentedControl label="Place" options={told.map((x) => ({ value: x.s.id, label: placeOf(x.s) }))} value={place ?? told[0].s.id} onChange={setPlaceId} /> : null
+  const reportSwitch = told.length > 1 ? <SegmentedControl label="Report for" size="sm" options={told.map((x) => ({ value: x.s.id, label: placeOf(x.s) }))} value={place ?? told[0].s.id} onChange={setPlaceId} /> : null
   const describe = (s: Session, st: string) => (st === 'compared' ? [...changeLines(s).map((l) => l.text), `${counts(s).normal} within normal range`].join(', ') : st === 'baseline' ? 'it is my baseline' : st === 'rejected' ? 'the photos could not be measured' : 'it was not compared')
-  const askWisp = (
-    <button
-      type="button"
-      className="flex min-h-9 items-center px-1 text-[13px] underline underline-offset-4"
-      onClick={() =>
-        shell.openAdvisor(
-          `Help me read my check-in from ${fmtDate(primary.created_at, { day: 'numeric', month: 'long' })}: ${states.map((x) => (multi ? `${placeOf(x.s).toLowerCase()}: ${describe(x.s, x.st)}` : describe(x.s, x.st))).join('; ')}${started.length ? `. I started ${started.map(productName).join(' and ')} that day` : ''}.`,
-          `Check-in · ${fmtDate(primary.created_at)}`,
-        )
-      }
-    >
-      Ask Wisp about this day
-    </button>
+  const askDay = () =>
+    shell.openAdvisor(
+      `Help me read my check-in from ${fmtDate(primary.created_at, { day: 'numeric', month: 'long' })}: ${states.map((x) => (multi ? `${placeOf(x.s).toLowerCase()}: ${describe(x.s, x.st)}` : describe(x.s, x.st))).join('; ')}${started.length ? `. I started ${started.map(productName).join(' and ')} that day` : ''}.`,
+      `Check-in · ${fmtDate(primary.created_at)}`,
+    )
+  // What to do next, from code: what this report found, then the day's own next step.
+  const steps: ReactNode[] = []
+  if (cur && report && cur.st === 'compared') {
+    const other = report.changed.filter((r) => r.way === 'otherWay')
+    const better = report.changed.filter((r) => r.way === 'improved')
+    for (const r of other.slice(0, 2)) {
+      const m = cur.s.result?.metrics.find((x) => x.id === r.id)
+      steps.push(
+        <Step key={`o${r.id}`} action={m ? <NextAction onClick={() => shell.openAdvisor(metricQuestion(m, cur.s, curBase), `${METRIC_META[r.id].label} · ${fmtDate(cur.s.created_at)}`)}>Ask Wisp</NextAction> : undefined}>
+          {r.label} moved the other way. Wisp can go through what changed around it.
+        </Step>,
+      )
+    }
+    if (better.length && entries.some((e) => !e.ended_at))
+      steps.push(
+        <Step key="keep" action={<NextAction to="/routine?tab=verdict">Is it working?</NextAction>}>
+          {namesLine(better)} improved. Keep your routine as it is so the next check-in can confirm it.
+        </Step>,
+      )
+  }
+  const used = cur?.s.result?.frames_used ?? 0
+  if (cur && isMeasured(cur.st) && cur.s.n_frames > used && !cur.s.sample_id) steps.push(<Step key="photos">{used} of {cur.s.n_frames} photos were usable. Same light and distance next time keeps more of them.</Step>)
+  const ago = latest && data.mode !== 'demo' ? Math.round((now - new Date(primary.created_at).getTime()) / 86_400_000) : null
+  if (ago !== null && ago > 8) steps.push(<Step key="ago">Your last check-in was {ago} days ago. One this week keeps the trend clear.</Step>)
+  const dayActions = told.flatMap((x, k) => nextFor(x.s, x.st, k === 0))
+  const firstAction = dayActions.findIndex((a) => a !== null)
+  steps.push(
+    <span key="acts" className="flex w-full flex-wrap gap-2 pt-1">
+      {dayActions.map((a, i) => (i === firstAction && isValidElement(a) && a.type === NextAction ? cloneElement(a as ReactElement<{ primary?: boolean }>, { primary: true }) : a))}
+      <NextAction onClick={askDay}>Ask Wisp about this day</NextAction>
+    </span>,
   )
+  // Since the check-in before (or on this day for a first one): routine starts and stops, and what else was different.
+  const sinceDay = report?.previous ? dayOf(report.previous) : null
+  const routineSince = [
+    ...routineNotes(entries).filter((n) => (sinceDay ? n.day > sinceDay : n.day === day) && n.day <= day),
+    ...(cur ? sessionNotes(cur.s).filter((n) => n.kind === 'changes') : []),
+  ]
+  const weeksIn = curBase && cur && !cur.s.is_baseline ? Math.max(1, Math.round((new Date(cur.s.created_at).getTime() - new Date(curBase.created_at).getTime()) / (7 * 86_400_000))) : null
+  const sub = [latest ? 'Your latest check-in' : null, shown.map(placeOf).join(' · '), weeksIn ? `${plural(weeksIn, 'week')} since your baseline` : primary.is_baseline ? 'Your baseline' : null].filter(Boolean).join(' · ')
 
   return (
     <Page label="Day detail">
       <div key={day} className="flex animate-[wInR_.5s_cubic-bezier(.2,.8,.2,1)_both] flex-col gap-4 pt-[clamp(8px,2vw,20px)]">
-        {nav(askWisp)}
+        {header(tabs, sub)}
 
-        {/* The day and its insights side by side on wide screens; stacked on phones. */}
-        <div className={`grid items-stretch gap-3 ${told.length ? 'lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]' : ''}`}>
-          <section
-            aria-label="Day summary"
-            className="relative flex flex-col justify-between gap-4 overflow-hidden rounded-[44px] p-[clamp(20px,2.6vw,32px)] text-ink squircle"
-            style={{
-              background: heroBg,
-              boxShadow: `inset 0 0 0 1px rgba(255,255,255,.5), inset 0 0 90px rgba(255,255,255,.35), 0 40px 80px -50px ${heroGlow}`,
-            }}
-          >
-            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
-              <span className="text-[13px] leading-[1.3] text-ink/80">{multi ? shown.map(placeOf).join(' · ') : `${placeOf(primary)} · ${usableLine(primary)}`}</span>
-              <div className="ml-auto flex flex-wrap justify-end gap-2">
-                <ShareButton card={resultShare(primary, baseOf(primary), data.goals)} />
-                <NotesButton session={primary} notes={notes} />
-              </div>
-            </div>
-            {/* The count sits beside the chips, its foot level with the last one: no row of its own. */}
-            <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+        {tab === 'overview' && cur && report ? (
+          <div key={`overview.${day}`} className="flex animate-[wRise_.4s_cubic-bezier(.2,.8,.2,1)_both] flex-col gap-3">
+            <div className="grid items-stretch gap-3 lg:grid-cols-[minmax(0,1.55fr)_minmax(320px,1fr)]">
+              <ReportCard
+                session={cur.s}
+                report={report}
+                measured={isMeasured(cur.st)}
+                place={placeOf(cur.s)}
+                bg={heroBg}
+                glow={heroGlow}
+                onOpen={(id) => showMetric(cur.s, id)}
+                tools={
+                  <>
+                    {reportSwitch}
+                    <ShareButton card={resultShare(cur.s, curBase, data.goals)} />
+                    <NotesButton session={cur.s} notes={notes} />
+                  </>
+                }
+              />
               <div className="flex min-w-0 flex-col gap-3">
-                <h1 className="m-0 font-serif text-[clamp(30px,3vw,42px)] leading-[.9] font-normal tracking-[-0.01em]">
-                  {date.toLocaleDateString('en-GB', { weekday: 'long' })},
-                  <br />
-                  <span className="italic">
-                    {date.toLocaleDateString('en-GB', {
-                      day: 'numeric',
-                      month: 'long',
-                    })}
-                  </span>
-                </h1>
-                <div className="flex flex-col items-start gap-1.5">
-                  {chips.map((ch) => (
-                    <span key={ch.t} className="flex min-h-[30px] items-center gap-[7px] rounded-pill bg-white/60 px-3 text-[12.5px]">
-                      {ch.g ? <VerdictGlyph kind={ch.g} way={ch.way} /> : <span aria-hidden>○</span>}
-                      {ch.t}
-                    </span>
-                  ))}
-                </div>
-              </div>
-              <div className="ml-auto flex flex-col items-end gap-1.5 text-right">
-                <span key={big} className="animate-[wRise_.5s_.15s_both] font-dot text-[clamp(56px,5.4vw,80px)] leading-[.8] font-extrabold tracking-[-0.02em] tnum">{big}</span>
-                <span className="max-w-[190px] text-[13.5px] leading-[1.3]">{bigLabel}</span>
+                <NextSteps session={cur.s} steps={steps} />
+                <Sources session={cur.s} baseline={cur.s.is_baseline ? null : curBase} report={report} routine={routineSince} />
               </div>
             </div>
-            {faceCheckIn ? <ChangesRow session={faceCheckIn} /> : null}
-          </section>
-          {told.length ? (
-            <DayInsights key={day} value={place} items={told.map((x, k) => ({ s: x.s, measured: isMeasured(x.st), place: placeOf(x.s), actions: nextFor(x.s, x.st, k === 0) }))} />
-          ) : null}
-        </div>
-        {/* how the picked place's result was made: photos, measured by code, words, checked by code */}
-        {madeFor ? <MadeBy key={madeFor.s.id} session={madeFor.s} readings={madeFor.read.length} /> : null}
+            {/* how this result was made: photos, measured by code, words, checked by code */}
+            {madeFor ? <MadeBy key={madeFor.s.id} session={madeFor.s} readings={madeFor.read.length} /> : null}
+            <PatternsCard />
+          </div>
+        ) : null}
 
         {states.map(({ s, st }) => {
           const where = multi ? placeOf(s) : undefined
@@ -492,15 +478,15 @@ export function DayDetail({ day, byDay, entries }: { day: string; byDay: Map<str
           return null
         })}
 
-        {states.filter(({ s }) => !multi || !told.length || s.id === place).map(({ s, st }) => {
+        {states.filter(({ s }) => tab === s.site).map(({ s, st }) => {
           const r = readings.find((x) => x.s === s)
           return (
             <PlaceSection
               key={s.id}
               session={s}
               st={st}
-              title={multi ? placeOf(s) : 'Your readings'}
-              switcher={placeSwitch}
+              title={`${placeOf(s)} readings`}
+              below={s.site === 'face_full' && !s.sample_id && isMeasured(st) ? <SpotDiary current={s.id} /> : null}
               sessions={seriesOf(s)}
               baseline={baseOf(s)}
               order={ordered.filter((i) => i.s === s).map((i) => i.m.id)}
@@ -578,17 +564,6 @@ export function DayDetail({ day, byDay, entries }: { day: string; byDay: Map<str
 }
 
 /**
- * One Insights card for the day: with several places checked in, a switch between their insights (one card, not one
- * per place stacked); the next steps are the day's, shown once whichever place is picked.
- */
-function DayInsights({ items, value }: { items: { s: Session; measured: boolean; place: string; actions: ReactNode[] }[]; value: string | null }) {
-  const cur = items.find((x) => x.s.id === value) ?? items[0]
-  if (!cur) return null
-  // the place is picked once, above the photo and readings; the card names it
-  return <InsightsCard key={cur.s.id} session={cur.s} measured={cur.measured} place={items.length > 1 ? cur.place : undefined} actions={items.flatMap((x) => x.actions)} />
-}
-
-/**
  * The readings grid never leaves a hole: two columns from 460px (an odd last tile spans both), and from 940px four
  * columns, or three when that fills the rows better (9 readings: 3 × 3); a short last row's final tile stretches to
  * the edge. Literal classes, so Tailwind generates them.
@@ -604,7 +579,7 @@ function tileGrid(n: number): { cols: string; last: string } {
 
 /** One place's part of the day below the readings: its photo (spots, redness, areas; hold to compare with the
  * baseline) with Compare photos and the baseline button, or why nothing was measured. */
-function PlaceSection({ session, st, title, switcher, count, readings, sessions, baseline, order, live, withTime, onCheckIn, onBaseline, onOpenMetric, compareWith, onCompareClose }: { session: Session; st: string; title: string; switcher?: ReactNode; count: number; readings: ((onFocus: (id: MetricId | null) => void) => ReactNode) | null; sessions: Session[]; baseline: Session | null; order: MetricId[]; live: boolean; withTime: boolean; onCheckIn: () => void; onBaseline: () => void; onOpenMetric: (id: MetricId) => void; compareWith: MetricId | null; onCompareClose: () => void }) {
+function PlaceSection({ session, st, title, below, count, readings, sessions, baseline, order, live, withTime, onCheckIn, onBaseline, onOpenMetric, compareWith, onCompareClose }: { session: Session; st: string; title: string; /** under the photo (the spot diary on the face) */ below?: ReactNode; count: number; readings: ((onFocus: (id: MetricId | null) => void) => ReactNode) | null; sessions: Session[]; baseline: Session | null; order: MetricId[]; live: boolean; withTime: boolean; onCheckIn: () => void; onBaseline: () => void; onOpenMetric: (id: MetricId) => void; compareWith: MetricId | null; onCompareClose: () => void }) {
   // The single-session view signs what the list does not: the redness overlay, every frame, the spot crops.
   const view = useSessionView(st !== 'pending' ? session.id : null)
   // The reading tile pointed at: its areas light up on the photo beside it.
@@ -627,14 +602,10 @@ function PlaceSection({ session, st, title, switcher, count, readings, sessions,
   if (st === 'unmeasured') return <UnmeasuredPhotos session={session} frameUrls={view?.session.frame_urls} />
   if (!isMeasured(st)) return null
   return (
-    <section aria-label={SITE_LABEL[session.site]} data-place={session.site} className="flex flex-col gap-3 pt-2">
+    <section aria-label={SITE_LABEL[session.site]} data-place={session.site} className="flex animate-[wRise_.4s_cubic-bezier(.2,.8,.2,1)_both] flex-col gap-3">
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          {/* several places on this day: the switch is the heading (one place at a time: photo, readings, words) */}
-          {switcher ?? (
-            <h2 className="m-0 text-[20px] font-normal">{title}</h2>
-          )}
-          {switcher ? <h2 className="sr-only">{title}</h2> : null}
+          <h2 className="m-0 text-[20px] font-normal">{title}</h2>
           {count ? (
             <span className="text-[13px] text-ink-2">
               {count} {count === 1 ? 'reading' : 'readings'}
@@ -652,9 +623,10 @@ function PlaceSection({ session, st, title, switcher, count, readings, sessions,
       </div>
       {/* The photo and the readings side by side on wide screens (the photo stays in view while the readings
           scroll); on phones the readings come first, the photo under them. */}
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)]">
-        <div className="min-w-0 lg:sticky lg:top-4">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,.82fr)_minmax(0,1.18fr)]">
+        <div className="flex min-w-0 flex-col gap-4">
           <PhotoPanel session={session} baseline={st === 'compared' ? baseline : null} view={view} order={order} onOpenMetric={onOpenMetric} focusMetric={focus} />
+          {below}
         </div>
         {readings ? (
           <div className="order-first flex min-w-0 flex-col gap-3 lg:order-none">
