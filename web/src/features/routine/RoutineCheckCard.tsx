@@ -158,7 +158,7 @@ export function RoutineCheckCard({ check, findings, count, onFind, onAlternate, 
                 </span>
               )
               const productList = items.length ? (
-                <ul className={`m-0 flex list-none p-0 text-[12.5px] ${rows ? 'flex-wrap gap-1.5 @min-[700px]:flex-nowrap @min-[700px]:justify-end' : 'flex-wrap gap-1.5'}`}>
+                <ul className={`m-0 flex list-none flex-wrap gap-1.5 p-0 text-[12.5px] ${rows ? 'justify-end' : ''}`}>
                   {items.map((it) => (
                     <li key={it.id} title={it.full} className="flex items-center gap-1.5 rounded-pill bg-white/[.12] py-0.5 pr-2.5 pl-0.5 whitespace-nowrap">
                       {it.image}
@@ -168,10 +168,12 @@ export function RoutineCheckCard({ check, findings, count, onFind, onAlternate, 
                 </ul>
               ) : null
               return (
-                <article key={f.key} className={rows ? 'flex flex-col gap-2.5 rounded-[16px] bg-white/[.07] px-4 py-3 shadow-[inset_0_0_0_1px_rgba(255,255,255,.08)] @min-[700px]:flex-row @min-[700px]:items-center @min-[700px]:gap-5' : 'flex flex-col gap-3 rounded-[20px] bg-white/[.07] p-3.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,.08)] sm:p-4'} style={{ animation: `wRise .45s ${i * 70}ms both` }}>
+                <article key={f.key} className={rows ? 'flex flex-col gap-2 rounded-[16px] bg-white/[.07] px-4 py-3 shadow-[inset_0_0_0_1px_rgba(255,255,255,.08)]' : 'flex flex-col gap-3 rounded-[20px] bg-white/[.07] p-3.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,.08)] sm:p-4'} style={{ animation: `wRise .45s ${i * 70}ms both` }}>
                   <div className={`flex min-w-0 flex-1 flex-col ${rows ? 'gap-1.5' : 'gap-3'}`}>
                     <div className="flex items-start gap-2.5">
                       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                        {/* The products sit on the severity line, so the finding's words get the card's full width. */}
+                        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
                         <span className="flex flex-wrap items-center gap-x-2 text-[11.5px] text-[#C9CFFF]">
                           <span>
                             <span aria-hidden>{sev.glyph} </span>
@@ -185,8 +187,10 @@ export function RoutineCheckCard({ check, findings, count, onFind, onAlternate, 
                             </span>
                           ) : null}
                         </span>
+                        {open && rows ? productList : null}
+                        </div>
                         <h3 className={`text-[15px] leading-[1.5] font-normal ${open ? '' : 'line-clamp-2'}`}>
-                          {f.title} {open ? <mark className="rounded-[4px] bg-[rgba(150,166,255,.34)] px-1 text-inverse [box-decoration-break:clone]">{f.fix}</mark> : null}
+                          {f.title} {open ? <span className="text-[#C9CFFF]">{f.fix}</span> : null}
                         </h3>
                       </div>
                       {phone ? (
@@ -207,10 +211,7 @@ export function RoutineCheckCard({ check, findings, count, onFind, onAlternate, 
                     {open && !rows ? productList : null}
                   </div>
                   {open && rows ? (
-                    <div className="flex flex-col gap-2.5 @min-[700px]:shrink-0 @min-[700px]:items-end @min-[700px]:self-stretch @min-[700px]:justify-between">
-                      {productList}
-                      {actions}
-                    </div>
+                    <div className="flex justify-end">{actions}</div>
                   ) : open ? (
                     actions
                   ) : null}

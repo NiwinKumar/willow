@@ -30,14 +30,18 @@ const reduced = () => typeof window !== 'undefined' && window.matchMedia('(prefe
  * Insights: Gemini's (or the template's) words for this session, revealed word by word once per browser session
  * (whole under reduced motion), a short read first and the rest on request, then the next steps as small buttons.
  */
-export function InsightsCard({ session, measured, actions, place }: { session: Session; measured: boolean; actions: ReactNode; place?: string }) {
+export function InsightsCard({ session, measured, actions, place, switcher }: { session: Session; measured: boolean; actions: ReactNode; place?: string; /** Several places checked in on this day: one card, a switch between their insights. */ switcher?: ReactNode }) {
   const ex = session.explanation
+  // A baseline has nothing to compare yet: the AI text only repeats "this is your first check" per reading.
+  // Said once, by code, with what was set and what happens next.
+  const baselineLine = session.is_baseline && measured ? baselineSummary(session) : null
   const text = useMemo(() => {
+    if (baselineLine) return baselineLine
     if (!ex) return ''
     // A headline without its own full stop would run into the first item ("…measured Skin tone…").
     const head = ex.headline && !/[.!?…:]$/.test(ex.headline.trim()) ? `${ex.headline.trim()}.` : ex.headline
     return [head, ...ex.items.map((i) => i.summary)].filter(Boolean).join(' ')
-  }, [ex])
+  }, [ex, baselineLine])
   const allWords = useMemo(() => (text ? text.split(/\s+/) : []), [text])
   // A long explanation would stretch the hero beside it far past the design's height: the first part shows,
   // the rest on request (screen readers always get the whole text).
@@ -78,9 +82,10 @@ export function InsightsCard({ session, measured, actions, place }: { session: S
     <section aria-label="Insights" className="flex flex-col gap-2.5 rounded-[28px] bg-surface p-4 shadow-[0_30px_70px_-50px_rgba(0,0,0,.35)] squircle">
       <div className="flex items-center gap-2.5">
         <span aria-hidden className="size-7 shrink-0 animate-[wBreathe_5s_ease-in-out_infinite] rounded-full shadow-[0_0_14px_rgba(61,123,255,.4)]" style={{ background: 'radial-gradient(circle at 40% 35%, var(--aura-ice), var(--aura-sky) 55%, #1B1F7A)' }} />
-        <h2 className="m-0 flex-1 text-[16px] font-normal">{place ? `Insights · ${place}` : 'Insights'}</h2>
-        {session.explanation_source === 'gemini' && measured ? <AITag className="shrink-0 whitespace-nowrap" /> : null}
+        <h2 className="m-0 flex-1 text-[16px] font-normal">{place && !switcher ? `Insights · ${place}` : 'Insights'}</h2>
+        {session.explanation_source === 'gemini' && measured && !baselineLine ? <AITag className="shrink-0 whitespace-nowrap" /> : null}
       </div>
+      {switcher ? <div className="-mt-0.5">{switcher}</div> : null}
       {text ? (
         <div aria-busy={busy}>
           {/* Screen readers get the whole text at once; the reveal is visual only. */}
@@ -97,7 +102,7 @@ export function InsightsCard({ session, measured, actions, place }: { session: S
       ) : (
         <p className="m-0 text-[14.5px] leading-[1.55] text-ink-2">{measured ? 'No insights were written for this check-in. The numbers below are measured from your photos.' : 'Nothing was measured on this check-in, so there are no insights yet.'}</p>
       )}
-      {ex?.next_steps.length && (more || !long) ? (
+      {ex?.next_steps.length && !baselineLine && (more || !long) ? (
         <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-[13px] leading-[1.45] text-ink-2">
           {ex.next_steps.slice(0, 3).map((s) => (
             <li key={s} className="flex gap-2">
@@ -140,4 +145,14 @@ export function NextAction({ children, onClick, to, primary }: { children: React
       <span aria-hidden>→</span>
     </button>
   )
+}
+
+/** "Your baseline is set from 5 photos: 9 readings, each with its own normal range. …" */
+function baselineSummary(s: Session): string {
+  const r = s.result
+  if (!r) return ''
+  const read = r.metrics.filter((m) => m.value !== null).length
+  const photos = r.frames_used
+  const range = photos >= 3 ? 'each with its own normal range' : 'without a normal range yet (that needs 3 or more usable photos)'
+  return `Your baseline is set from ${photos} ${photos === 1 ? 'photo' : 'photos'}: ${read} ${read === 1 ? 'reading' : 'readings'}, ${range}. Every later check-in is compared with it, so take the next one in the same light and at the same distance.`
 }
