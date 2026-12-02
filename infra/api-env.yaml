@@ -30,4 +30,4 @@ API_THREADS: "100"
 # The durable engine queue (api/app/tasks_queue.py, infra/README.md "Scale"): on since Nov 29.
 ENGINE_QUEUE: "tasks"
 TASKS_URL: "https://willow-api-hrlt7lqdwa-uc.a.run.app/v1/internal/analyze-task"
-TASKS_CONCURRENCY: "8"
+TASKS_CONCURRENCY: "12"  # = queue max-concurrent-dispatches (Dec 2 finale sizing, infra/README.md)

@@ -58,7 +58,18 @@ Local signed URLs: the api impersonates `sa-api` to sign. Project Owner does not
 
 Judging (Oct 19 - Nov 7) and the Grand Finale (Singapore, Dec 4): kept warm since Oct 19 with `--min-instances 2` on `willow-engine` (both places of one check-in start warm) and `--min-instances 1` on `willow-api`. Idle cost about $3.05/day (about ₹255/day). Nov 2: kept warm through the finale (about ₹8,200 more from Nov 2 to Dec 4, within the ₹10,000 the team set for it). If the team is not shortlisted, set both back to `--min-instances 0` that day (`gcloud run services update <service> --region us-central1 --min-instances 0`); otherwise do it on Dec 5.
 
-Finale day (Dec 3-4), a little more headroom: `gcloud run services update willow-api --region us-central1 --min-instances 2` and `gcloud run services update willow-engine --region us-central1 --min-instances 3`; back to 1 and 2 after. Load test Nov 2: 20 people at once on every public judge page, no errors, every page under 2 s from India (about 0.35 s of it network), so the current maxima (api 3, engine 8) and the 20 vCPU quota are enough for browsing. That test did not measure check-ins; see "Scale" below for 200 at once.
+**Finale configuration, applied Dec 2 (owner approved the cost):** every setting below is live now and stays until
+after Dec 4. `gcloud run deploy --source` keeps these; the commands above are the original first-deploy flags.
+- `willow-api`: 4 vCPU / 8 GiB, `--no-cpu-throttling` (CPU always on, so the startup warm-up keeps building Proof's views
+  after the 150 s startup wait instead of stalling), `--cpu-boost`, min 3 / max 6. Env `TASKS_CONCURRENCY=12`.
+- `willow-engine`: 4 vCPU / 8 GiB, `--cpu-boost`, min 6 / max 30 (the Nov 29 burst showed the first minute of autoscaling,
+  not the quota, was the limit, so 6 are always warm).
+- Queue `engine-analyze`: max 12 concurrent dispatches = 30 engine - 6 api x `ENGINE_SLOTS` 3 (the sizing rule below).
+- At most 6 x 4 + 30 x 4 = 144 vCPU of the 200 vCPU quota (raised from 20, Nov 29). Idle cost about $40 a day.
+- After Dec 4, back to: api `--cpu 1 --memory 2Gi --cpu-throttling --min-instances 1 --max-instances 3`, engine
+  `--cpu 2 --memory 4Gi --min-instances 2 --max-instances 8`, queue `--max-concurrent-dispatches 8`, `TASKS_CONCURRENCY=8`.
+
+Earlier note: Finale day (Dec 3-4), a little more headroom: `gcloud run services update willow-api --region us-central1 --min-instances 2` and `gcloud run services update willow-engine --region us-central1 --min-instances 3`; back to 1 and 2 after. Load test Nov 2: 20 people at once on every public judge page, no errors, every page under 2 s from India (about 0.35 s of it network), so the current maxima (api 3, engine 8) and the 20 vCPU quota are enough for browsing. That test did not measure check-ins; see "Scale" below for 200 at once.
 
 ## Finale caps (environment variables, no code change)
 
