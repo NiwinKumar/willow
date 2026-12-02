@@ -77,7 +77,7 @@ export function ProvenForYou({ goals, exclude, skinType, onView }: { goals: stri
           ))}
         </ul>
       )}
-      <p className="m-0 pt-2 text-[11.5px] leading-[1.45] text-ink-2">
+      <p className="m-0 mt-auto pt-2 text-[11.5px] leading-[1.45] text-ink-2">
         Ranked by how many people with your goals saw a visible change, never by payment. {q.data?.cohort_label ?? ''}.
       </p>
     </section>

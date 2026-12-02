@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 
 import type { ProductTest, RoutineEntry, Session } from '../../data/types'
 import { fmtDate, plural } from '../../lib/format'
-import { readForearm, type ForearmRead } from '../home/forearm'
+import { readForearm } from '../home/forearm'
 import { PlanDotMark } from '../home/Tiles'
 import { VERDICT_AFTER_DAYS, type useProductTests } from './productTests'
 import { ProductImage } from './productUi'
@@ -21,56 +21,6 @@ const OpenTest = ({ onClick, children = 'Open test', className = 'self-start' }:
     </span>
   </button>
 )
-
-/**
- * The product test as a plain strip under the routine: what is running ("day N of M", one dot per day, where it
- * stands) with a way in to the test; with none running, one line on what a forearm test is and a button to the
- * Product tests tab, where a test is started. Neutral on purpose: colour on this page marks what needs a look.
- */
-export function TestStrip({ read, onStart }: { read: ForearmRead | null; onStart: () => void }) {
-  const navigate = useNavigate()
-  return (
-    <section aria-label="Product test" className="card flex flex-wrap items-center gap-x-6 gap-y-4 p-5">
-      <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-full text-willow-900" style={{ background: 'radial-gradient(circle at 34% 28%, #fff 0%, #B8E986 40%, #4FB866 100%)' }}>
-        <FlaskConical size={20} strokeWidth={1.6} />
-      </span>
-      {read ? (
-        <>
-          <div className="flex min-w-0 flex-[1_1_260px] flex-col gap-1">
-            <span className="text-[17px] leading-[1.25] tracking-[-0.01em] text-pretty">{read.name ? `${read.name} on your forearm` : 'Treated arm vs control arm'}</span>
-            <span className="text-[13.5px] leading-[1.4] text-ink-2">
-              <span aria-hidden>{read.standing.g} </span>
-              {read.standing.t}
-            </span>
-          </div>
-          <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-2">
-            <span className="flex items-baseline gap-1.5">
-              <span className="text-[14px]">Day</span>
-              <span className="font-dot text-[30px] leading-[.9]">{read.day}</span>
-              <span className="text-[14px] text-ink-2">{read.of ? `of ${read.of}` : 'since the baseline'}</span>
-            </span>
-            <span aria-hidden className="grid max-w-[420px] gap-[4px]" style={{ gridTemplateColumns: 'repeat(14, minmax(0, 1fr))' }}>
-              {read.dots.map((dot, i) => (
-                <PlanDotMark key={i} dot={dot} ring="var(--bg-surface)" />
-              ))}
-            </span>
-          </div>
-          <OpenTest onClick={() => navigate('/test')} className="ml-auto self-end" />
-        </>
-      ) : (
-        <>
-          <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-1">
-            <span className="text-[17px] leading-[1.25] tracking-[-0.01em] text-pretty">Try a product on your forearm first</span>
-            <span className="text-[13.5px] leading-[1.4] text-ink-2">One square treated, one left untouched on the other arm, photographed together.</span>
-          </div>
-          <OpenTest onClick={onStart} className="ml-auto self-end">
-            Start a test
-          </OpenTest>
-        </>
-      )}
-    </section>
-  )
-}
 
 /**
  * The Product tests tab: where a forearm test is started and followed. Left, the test in progress (or how a test
