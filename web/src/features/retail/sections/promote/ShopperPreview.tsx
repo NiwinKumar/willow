@@ -1,5 +1,7 @@
 import { useId } from 'react'
+import { useNavigate } from 'react-router-dom'
 
+import { enterDemo } from '../../../../data/useData'
 import type { PromoEligibility } from '../../../../lib/api'
 import { SponsoredCardView, WhySeeing } from '../../../routine/SponsoredCard'
 import { exampleWhy, previewItem } from '../../promote'
@@ -14,6 +16,7 @@ const noop = () => undefined
 /** `compact` draws just the card (the campaign page: the "Why am I seeing this?" words are in the create sheet and the shopper app). */
 export function ShopperPreview({ product, extra, goals, skinTypes, compact = false }: { product: PromoEligibility; extra?: { image_url?: string | null; category?: string | null }; goals: string[]; skinTypes: string[]; compact?: boolean }) {
   const id = useId()
+  const navigate = useNavigate()
   const item = previewItem(product, extra)
   const why = exampleWhy(goals.length ? goals : product.goals, skinTypes, product.skin_types)
   return (
@@ -30,6 +33,18 @@ export function ShopperPreview({ product, extra, goals, skinTypes, compact = fal
         )}
       </div>
       {compact ? null : <figcaption className="text-proof-small text-ink-2">On the shopper’s Routine page, under their own routine. “Why am I seeing this?” is shown for an example shopper; each shopper sees their own match.</figcaption>}
+      {/* The other side of the loop: the shopper app itself, as Mei's demo (its Routine shows a sample card and the
+          unpaid "Proven for your goals" list built from the same evidence). */}
+      <button
+        type="button"
+        onClick={() => {
+          enterDemo()
+          navigate('/routine')
+        }}
+        className="self-start text-proof-small text-ink-2 underline underline-offset-4 hover:text-ink"
+      >
+        See it in the Willow app (Mei’s demo) →
+      </button>
     </figure>
   )
 }
