@@ -74,8 +74,8 @@ export function PresenterBar() {
         </span>
       ) : null}
       {next ? (
-        <button type="button" onClick={() => openCard(next, navigate)} title={`Next: ${next.title} ( ] )`} aria-label={`Next card: ${next.title}`} className="group flex h-10 items-center gap-2 rounded-pill py-0 pl-3 pr-1 text-white transition-colors duration-200 hover:bg-white/10">
-          <span className="hidden max-w-[150px] truncate text-white/80 md:group-hover:inline md:group-focus-within:inline">Next · {next.title}</span>
+        <button type="button" onClick={() => openCard(next, navigate)} title={`Next: ${next.title} ( ] )`} aria-label={`Next card: ${next.title}`} className="hidden h-10 items-center gap-2 rounded-pill py-0 pl-3 pr-1 text-white transition-colors duration-200 group-hover:flex group-focus-within:flex hover:bg-white/10">
+          <span className="max-w-[150px] truncate text-white/80">Next · {next.title}</span>
           <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-white/15">→</span>
         </button>
       ) : null}
