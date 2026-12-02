@@ -627,6 +627,11 @@ def sponsored(store: Store, uid: str, guest: bool = False) -> dict[str, Any] | N
             and catalog.is_full(p)
         ):
             eligible.append((cid, d))
+    # A guest who launched a demo campaign themselves (the presenter's account at the finale) is
+    # shown their own first: a preview of what they launched, so the card and the Proof dashboard
+    # are the same campaign.
+    if guest:
+        eligible = [c for c in eligible if c[1].get("owner_uid") == uid] or eligible
     day = at.date().isoformat()
     # The first campaign in today's rotation whose randomised group for this person is
     # `exposed`; a holdout member gets no card for that campaign (the next one is tried).
