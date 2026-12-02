@@ -125,6 +125,22 @@ def test_spoken_numbers_values():
     assert live.spoken_numbers("a thousand and twelve") == [1012]
 
 
+def test_guard_reads_a_decimal_said_in_words_as_one_number():
+    # Dec 2, live: a real reading written "zero point five two" was stopped as "five" and "two"
+    g = live.Guard()
+    g.tool_result(
+        {"metrics": [{"id": "pigment_spots", "value": 0.52}, {"id": "lines", "value": 2.9}]}
+    )
+    assert g.check("Your dark spots are zero point five two percent of area.", final=True) is None
+    assert g.check("Your lines measure two point nine.", final=True) is None
+    assert g.check("Your dark spots are zero point seven one percent.", final=True) == "number"
+    assert live.spoken_numbers("twenty-one point five and point two five") == [21.5, 0.25]
+    # still arriving: neither "zero point" nor "zero point five" is judged before it is finished
+    assert g.check("Your dark spots are zero point", final=False) is None
+    assert g.check("Your dark spots are zero point five", final=False) is None
+    assert g.check("Your dark spots are zero point seven one percent of", final=False) == "number"
+
+
 def test_guard_holds_fractions_and_multiples_to_the_same_rule():
     # Dec 2 juror: this line passed stop 06 though neither half nor a third was in the readings
     g = live.Guard()
@@ -167,6 +183,12 @@ def test_guard_a_reading_is_only_said_to_move_when_it_did_and_the_way_it_did():
         is None
     )
     assert g.check("Did your dark spots get fainter?", final=True) is None
+    # a false direction is not excused by the true one after "but"
+    mixed = "Your blemishes went up a lot, but your latest check-in shows fewer than at your start."
+    assert g.check(mixed, final=True) == "comparison"
+    assert (
+        g.check("Your blemishes went down, while your dark spots held steady.", final=True) is None
+    )
     # while it is still being said, the unfinished sentence waits for its hedge
     assert g.check("Your dark spots are down by 0.1, within", final=False) is None
     assert g.check("Your dark spots faded. Next", final=False) == "comparison"
