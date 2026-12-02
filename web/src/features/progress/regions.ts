@@ -1,6 +1,6 @@
 /** The engine's measured regions (result.rois) in words, and which metrics each one is read on. */
 import type { MetricId, Session } from '../../data/types'
-import { isCloseUp } from '../../lib/metrics'
+import { isCloseUp } from '../../lib/metrics.ts'
 
 /**
  * Region name (face: the whole face in the face map's zones, engine config FACE_ZONES, plus the under-eye

@@ -409,7 +409,7 @@ function SpotList({ groups, multi, selN, crops, labelsMissing, hasHidden, showHi
 }
 
 /** Where a reading is measured, lit while its tile is pointed at (not interactive). */
-function FocusLayer({ regions, box }: { regions: RegionItem[]; box: Box }) {
+export function FocusLayer({ regions, box }: { regions: RegionItem[]; box: Box }) {
   return (
     <svg aria-hidden viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} preserveAspectRatio="xMidYMid slice" className="pointer-events-none absolute inset-0 z-[2] size-full animate-[wFadeIn_.2s_both]">
       {regions.map((r) => (
@@ -423,7 +423,7 @@ function FocusLayer({ regions, box }: { regions: RegionItem[]; box: Box }) {
 }
 
 /** Which photos were used and the engine's notes, as one line (the notes open on request). */
-function QualityLine({ session }: { session: Session }) {
+export function QualityLine({ session }: { session: Session }) {
   const r = session.result
   if (!r) return null
   const left = leftOutPhotos(r)
