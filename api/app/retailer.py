@@ -25,6 +25,7 @@ from functools import lru_cache
 from typing import Any, Literal
 
 from app import catalog, cohort, variants
+from app.explain import NOT_SHOWN
 from app.settings import get_settings
 
 MIN_GROUP = 10
@@ -289,10 +290,23 @@ def _empty(cohort_counts: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+# Shine and glow are not shown to people (explain.NOT_SHOWN, Dec 2), and Proof does not count them
+# either: its rates, tiers and evidence lines say only what the shopper app shows. A goal made only
+# of them ("Shine and glow") is left out of every goal view; a product aimed only at them measures
+# nothing.
+NOT_SHOWN_GOALS = frozenset(g for g, ms in cohort.GOAL_METRICS.items() if set(ms) <= NOT_SHOWN)
+PROOF_GOALS = [g for g in cohort.GOALS if g not in NOT_SHOWN_GOALS]
+
+
+def proof_goals(goals: list[str]) -> list[str]:
+    """Goals without the ones Proof does not count (NOT_SHOWN_GOALS)."""
+    return [g for g in goals if g not in NOT_SHOWN_GOALS]
+
+
 def people(raw: dict[str, list[dict[str, Any]]]) -> dict[str, dict[str, Any]]:
     """user_hash -> the person, goals as the app's 8 ids, in user_hash order."""
     return {
-        u["user_hash"]: {**u, "goals": cohort.goals_of(u.get("goals"))}
+        u["user_hash"]: {**u, "goals": proof_goals(cohort.goals_of(u.get("goals")))}
         for u in sorted(raw["users"], key=lambda u: u["user_hash"])
     }
 
@@ -342,8 +356,8 @@ def outcome_of(first: dict[str, dict[str, int]], uh: str, metrics: list[str]) ->
 
 
 def product_targets(p: dict[str, Any]) -> list[str]:
-    """The metrics a product's concerns map to (empty: nothing Willow measures)."""
-    return cohort.product_metrics(p)
+    """The metrics a product's concerns map to (empty: nothing Willow measures or shows)."""
+    return [m for m in cohort.product_metrics(p) if m not in NOT_SHOWN]
 
 
 def aggregate(raw: dict[str, list[dict[str, Any]]]) -> dict[str, Any]:
@@ -356,7 +370,7 @@ def aggregate(raw: dict[str, list[dict[str, Any]]]) -> dict[str, Any]:
     first = outcome_starts(raw["first"])
     products = {p["product_id"]: p for p in catalog.canonical_products()}
     targets = {pid: product_targets(p) for pid, p in products.items()}
-    pgoals = {pid: cohort.product_goals(p) for pid, p in products.items()}
+    pgoals = {pid: proof_goals(cohort.product_goals(p)) for pid, p in products.items()}
 
     def outcome(uh: str, metrics: list[str]) -> int | None:
         return outcome_of(first, uh, metrics)
@@ -402,7 +416,7 @@ def aggregate(raw: dict[str, list[dict[str, Any]]]) -> dict[str, Any]:
         for g in cohort.goals_of(r["goals"]):
             goal_month[(g, r["month"])].add(r["user_hash"])
     months = sorted(in_month)
-    order = [n["goal_id"] for n in needs] + [g for g in cohort.GOALS if g not in goal_counts]
+    order = [n["goal_id"] for n in needs] + [g for g in PROOF_GOALS if g not in goal_counts]
     counts = {g: [_count(len(goal_month[(g, m)])) for m in months] for g in order}
     peaks = [max((counts[g][i] or 0) for g in order) if order else 0 for i in range(len(months))]
     needs_by_month = {
@@ -434,7 +448,7 @@ def aggregate(raw: dict[str, list[dict[str, Any]]]) -> dict[str, Any]:
     # sets built once: every product does not walk every person.
     everyone_el = [uh for uh in users if eligible(uh)]
     goal_el = {
-        g: frozenset(uh for uh in everyone_el if g in users[uh]["goals"]) for g in cohort.GOALS
+        g: frozenset(uh for uh in everyone_el if g in users[uh]["goals"]) for g in PROOF_GOALS
     }
     pools: dict[tuple[str, ...], frozenset[str]] = {}
     wins_of: dict[tuple[str, ...], frozenset[str]] = {}
@@ -545,7 +559,7 @@ def aggregate(raw: dict[str, list[dict[str, Any]]]) -> dict[str, Any]:
         cat_ids = {pid for pid, p in products.items() if p["category"] == cat}
         c_brands, c_hidden = brand_stats([r for r in routine if r["product_id"] in cat_ids])
         flows = []
-        for goal in cohort.GOALS:
+        for goal in PROOF_GOALS:
             ids = {pid for pid in cat_ids if goal in pgoals[pid]}
             if not ids:
                 continue
@@ -601,7 +615,7 @@ def aggregate(raw: dict[str, list[dict[str, Any]]]) -> dict[str, Any]:
 
     # Assortment gaps: options per price tier for each goal, their outcome rate and users.
     gaps = []
-    for goal in cohort.GOALS:
+    for goal in PROOF_GOALS:
         metrics = cohort.GOAL_METRICS[goal]
         tiers: dict[str, dict[str, Any]] = {}
         for tier_name, _, _ in cohort.TIERS:

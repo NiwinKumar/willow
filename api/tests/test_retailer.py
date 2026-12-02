@@ -113,9 +113,11 @@ def test_goals_shift_by_month_and_skin_type_is_a_fixed_mix():
     nbm = d["needs_by_month"]
     assert nbm["months"] == ["2026-08", "2026-09", "2026-10"]
     spots = next(g for g in nbm["goals"] if g["goal_id"] == "dark_spots")
-    oil = next(g for g in nbm["goals"] if g["goal_id"] == "oil_glow")
+    clear = next(g for g in nbm["goals"] if g["goal_id"] == "blemishes")
     assert spots["share_of_peak"][2] > spots["share_of_peak"][0]  # dark spots grow into October
-    assert oil["share_of_peak"][0] >= oil["share_of_peak"][2]
+    assert clear["share_of_peak"][0] >= clear["share_of_peak"][2]  # blemishes peak in August
+    # "Shine and glow" is not counted in Proof (retailer.NOT_SHOWN_GOALS)
+    assert all(g["goal_id"] != "oil_glow" for g in nbm["goals"])
     skins = {u["skin_type"] for u in _tables()["users_flat"]}
     assert skins == set(cohort.SKIN_TYPES)
 
