@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { api } from '../../lib/api'
+import { api, type PromoEligibility, type SkinType } from '../../lib/api'
 import { presenter } from '../../lib/presenter'
 import { useAuth } from '../../lib/useAuth'
 import { proofApi } from '../retail/proofApi'
@@ -14,11 +14,19 @@ import { proofApi } from '../retail/proofApi'
  * tried until one sees it (at most MAX_TRIES).
  */
 const MAX_TRIES = 5
-const GOALS = ['blemishes']
-const SKIN = 'oily'
-// a Proven toner for blemishes, oil and pores (Proof, Dec 2: 75% vs 53% of people with the same goals)
-const PROVEN = 'some-by-mi-aha-bha-pha-30-days-miracle-toner'
-const CAMPAIGN_GOALS = ['blemishes', 'oil_glow', 'pores_texture']
+// The product to promote: this toner while it can be promoted, else the first promotable one for blemishes, else any.
+// Its goals and skin types come from the evidence on the day (they move when the data is refreshed: Dec 2, a
+// hard-coded goal stopped qualifying and the campaign was refused).
+const PREFERRED = 'some-by-mi-aha-bha-pha-30-days-miracle-toner'
+const GOAL = 'blemishes'
+const SKIN: SkinType = 'oily'
+
+function pickProduct(rows: PromoEligibility[]): { product_id: string; goals: string[]; goal: string; skin: SkinType } | null {
+  const ok = rows.filter((r) => r.eligible && r.goals.length && r.skin_types.length)
+  const p = ok.find((r) => r.product_id === PREFERRED) ?? ok.find((r) => r.goals.includes(GOAL) && r.skin_types.includes(SKIN)) ?? ok.find((r) => r.goals.includes(GOAL)) ?? ok[0]
+  if (!p) return null
+  return { product_id: p.product_id, goals: p.goals, goal: p.goals.includes(GOAL) ? GOAL : p.goals[0], skin: p.skin_types.includes(SKIN) ? SKIN : (p.skin_types[0] as SkinType) }
+}
 
 export function useSponsoredCheck() {
   const { getIdToken } = useAuth()
@@ -34,18 +42,30 @@ export function FreshJudge({ dark = false }: { dark?: boolean }) {
     if (busy) return
     setBusy(true)
     setNote('Making a new guest account…')
+    let step = 'making the account'
     try {
       for (let i = 1; i <= MAX_TRIES; i++) {
         await auth.signOutUser()
         await auth.continueAsGuest()
         const t = await auth.getIdToken()
         setNote(`Setting it up${i > 1 ? ` (try ${i})` : ''}…`)
+        step = 'adding the routine'
         await api.judgeSetup(t)
-        await api.putProfile(t, { goals: GOALS, skin_type: SKIN, hide_sponsored: false })
+        step = 'joining Proof as the retailer'
         await proofApi.join(t, { instance: 'willow', org_id: 'willow', role: 'admin' })
+        step = 'reading what can be promoted'
+        const pick = pickProduct((await api.eligibility(t)).products)
+        if (!pick) {
+          setNote('No product can be promoted today: open card 10 instead of card 9.')
+          return
+        }
+        // the shopper matches the campaign: one of its goals, a skin type its evidence covers, sponsored cards on
+        step = 'setting the goal'
+        await api.putProfile(t, { goals: [pick.goal], skin_type: pick.skin, hide_sponsored: false })
         // the retailer's own campaign for this account: its card (left of the loop view) and its Proof dashboard
         // (right) are then the same campaign, with counts from this jury only
-        const mine = await api.createCampaign(t, { product_id: PROVEN, workspace: 'retailer', goals: CAMPAIGN_GOALS, skin_types: [], days: 14 })
+        step = 'launching the campaign'
+        const mine = await api.createCampaign(t, { product_id: pick.product_id, workspace: 'retailer', goals: pick.goals, skin_types: [], days: 14 })
         if ((await api.sponsored(t)).item?.campaign_id === mine.id) {
           setNote('Ready: a fresh account that sees the sponsored card.')
           presenter.newJury()
@@ -56,7 +76,7 @@ export function FreshJudge({ dark = false }: { dark?: boolean }) {
       }
       setNote('Five new accounts in a row were in the holdout: press it again.')
     } catch {
-      setNote('Could not finish: check the network and press it again.')
+      setNote(`Could not finish (${step}): check the network and press it again.`)
     } finally {
       setBusy(false)
     }
