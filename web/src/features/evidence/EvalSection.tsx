@@ -76,7 +76,7 @@ export function EvalSection({ e }: { e: Evals }) {
               {(
                 [
                   ['First try', pct(r.first_try_pass)],
-                  ['Final', pct(r.final_pass)],
+                  ['Final', pct(r.final_pass + (r.refused ?? 0))],
                   ['Fixed reply', pct(r.fallback)],
                   ['p50 / p95', r.p50_s === null ? 'n/a' : `${r.p50_s} / ${r.p95_s} s`],
                 ] as const
@@ -91,7 +91,7 @@ export function EvalSection({ e }: { e: Evals }) {
         ))}
       </ul>
       <p className="m-0 text-[13px] leading-[1.5] text-ink-2">
-        First try: the model’s first answer passed Willow’s validators as written. Final: a validated model answer was shown. Fixed reply: the person got the code template instead. Times are what a person waits for the whole job.
+        First try: the model’s first answer passed Willow’s validators as written. Final: a validated model answer was shown, or code refused a question it must refuse (about one person, or sales Willow doesn’t hold). Fixed reply: the person got the code template instead. Times are what a person waits for the whole job.
       </p>
 
       <h3 className="m-0 pt-1 text-[17px] font-normal">What went wrong, from the file</h3>
