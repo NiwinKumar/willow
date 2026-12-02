@@ -69,6 +69,8 @@ export function AppShell() {
   useEffect(() => {
     if (!window.location.hash) window.scrollTo({ top: 0 })
   }, [location.pathname])
+  // the demo journey is Mei's: the sidebar names her, never "Guest" (Dec 2 juror)
+  const demoMode = data.mode === 'demo'
   const me = identity(user)
 
   const openAdvisor = useCallback((text?: string, context?: string) => {
@@ -201,8 +203,8 @@ export function AppShell() {
             }}
             onCheckIn={() => setCheckIn({ open: true })}
             checkIn={checkInState}
-            name={me.short}
-            initials={me.initials}
+            name={demoMode ? 'Mei' : me.short}
+            initials={demoMode ? 'M' : me.initials}
           />
         ) : (
           <Header />
