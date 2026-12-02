@@ -12,7 +12,7 @@ import { authErrorText } from '../../lib/authErrors'
 import { syncConsent } from '../../lib/consent'
 import { identity } from '../../lib/identity'
 import type { PhotoTime, ProfilePatch } from '../../lib/api'
-import { GOALS, MAX_GOALS } from '../../lib/metrics'
+import { MAX_GOALS, PICKABLE_GOALS } from '../../lib/metrics'
 import { browserTz, localProfile, PHOTO_TIME_CLOCK, PHOTO_TIMES, placesOf, SKIN_TYPES, WEEKDAYS } from '../../lib/profile'
 import { CHOICE_COPY, choicesOf, minutesFor, TRACK_CHOICES, TRACK_ORDER, trackOf, type TrackPlace } from '../../lib/track'
 import { LANGUAGES, setLanguage, useLanguage } from '../../lib/language'
@@ -258,7 +258,7 @@ function GoalsRows({ demo }: { demo: boolean }) {
     <>
       <Row stack label={`Goals · ${goals.length} of ${MAX_GOALS}`} hint={`Up to ${MAX_GOALS}. Their readings come first in your results${demo ? ', the demo journey included' : ''}.`}>
         <div className="flex flex-wrap gap-1.5">
-          {GOALS.map((g) => {
+          {PICKABLE_GOALS.map((g) => {
             const on = goals.includes(g.id)
             return (
               <button key={g.id} type="button" aria-pressed={on} onClick={() => (on ? save(goals.filter((x) => x !== g.id)) : goals.length >= MAX_GOALS ? setHint(true) : save([...goals, g.id]))} className={chip(on)}>

@@ -283,3 +283,12 @@ def test_areas_and_product_timing_only_compare_the_same_engine():
     chin = f["areas"][0]
     assert chin["area"] == "chin" and "baseline_value" not in chin  # 0.3 vs 0.4: not compared
     assert "previous_value" not in chin
+
+
+def test_a_baseline_story_never_calls_gemini(monkeypatch):
+    """The app writes a baseline's "starting point" itself: no Gemini call, no use of the cap."""
+    store, calls = _world(), []
+    _gemini(monkeypatch, GOOD_POINTS, calls=calls)
+    sid = "s_20261016_aaaaaaaa"
+    s = metric_story.story(store, UID, sid, store.session_get(UID, sid), "tone_evenness")
+    assert s is not None and s["source"] == "facts" and calls == []

@@ -2,8 +2,11 @@ import { useEffect, useState } from 'react'
 
 import type { Session } from '../../data/types'
 import { useData } from '../../data/useData'
-import { api, type MetricStory } from '../../lib/api'
-import { unitOf } from '../../lib/metrics'
+import { api, type MetricStory, type StoryArea } from '../../lib/api'
+import { METRIC_META, unitOf } from '../../lib/metrics'
+import { frameFor, photoSize } from './frame'
+import { PhotoFrame } from './PhotoFrame'
+import { REGION_NAME } from './regions'
 import { useLanguage } from '../../lib/language'
 import { useAuth } from '../../lib/useAuth'
 import { areaStatus, productLine, productStatus, sentence, spotLine, typicalLine, type Status } from './storyParts'
@@ -12,7 +15,9 @@ import { areaStatus, productLine, productStatus, sentence, spotLine, typicalLine
  * "How it moved" for one metric (api GET /v1/sessions/{id}/story/{metric}): a one- or two-sentence intro (how it
  * compares with the start and where, then with last time; Gemini-written and checked, or the same facts written by
  * code), then rows: areas that moved beyond their own range (the rest folded), the busiest areas for spots, and each
- * routine product since it started. Live accounts only (sample data has no stories); hidden when it fails.
+ * routine product since it started, with a small copy of the photo marking the areas that changed. Live accounts
+ * only (sample data has no stories); hidden when it fails. On a baseline it is "Your baseline" instead,
+ * written by code (nothing has moved yet), with the areas where the reading is highest when the story has them.
  */
 export function StoryCard({ session, metricId }: { session: Session; metricId: string }) {
   const { getIdToken } = useAuth()
@@ -38,6 +43,25 @@ export function StoryCard({ session, metricId }: { session: Session; metricId: s
   const m = session.result?.metrics.find((x) => x.id === metricId)
   const unit = m ? unitOf(m) : ''
   const state: 'loading' | 'ready' | 'none' = mode !== 'live' ? 'none' : got?.key !== key ? 'loading' : story ? 'ready' : 'none'
+  const areas = story?.areas ?? []
+  const label = METRIC_META[metricId as keyof typeof METRIC_META]?.label ?? 'This reading'
+  // A baseline has nothing to compare: no "how it moved" (it would only say "this is your first check-in"), but
+  // where on the face the reading sits at the start, said by code, and what happens next.
+  if (session.is_baseline)
+    return (
+      <section aria-label="Your baseline" className="flex flex-col gap-3 rounded-[28px] bg-sunken px-5 py-[18px]">
+        <div className="flex items-start gap-4">
+          <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <span className="text-[17px]">Your baseline</span>
+            <p className="m-0 text-[15.5px] leading-[1.5]">
+              {`${label} from this check-in is your baseline: every later check-in is compared with it. Your next check-in shows how it moves, area by area.`}
+              {highest(areas) ? ` At the start it reads highest on your ${highest(areas)}.` : ''}
+            </p>
+          </span>
+          {areas.length > 1 ? <AreaMap session={session} areas={areas} start /> : null}
+        </div>
+      </section>
+    )
   if (state === 'none') return null
   return (
     <section aria-label="How it moved" aria-busy={state === 'loading'} className="flex flex-col gap-3 rounded-[28px] bg-sunken px-5 py-[18px]">
@@ -49,11 +73,69 @@ export function StoryCard({ session, metricId }: { session: Session; metricId: s
         <span className="text-[14px] text-ink-2">Comparing with your last check-in…</span>
       ) : story ? (
         <>
-          <p className="m-0 text-[16px] leading-[1.5]">{story.points.join(' ')}</p>
+          <div className="flex items-start gap-4">
+            <p className="m-0 min-w-0 flex-1 text-[16px] leading-[1.5]">{story.points.join(' ')}</p>
+            {areas.length > 1 ? <AreaMap session={session} areas={areas} /> : null}
+          </div>
           <StoryDetails story={story} unit={unit} />
         </>
       ) : null}
     </section>
+  )
+}
+
+/** The one or two areas where a baseline reads highest, in words ("forehead and nose"), when they stand out. */
+function highest(areas: StoryArea[]): string | null {
+  if (areas.length < 3) return null
+  const sorted = [...areas].sort((a, b) => b.value - a.value)
+  const median = sorted[Math.floor(sorted.length / 2)].value
+  const top = sorted.filter((a) => a.value > median * 1.25).slice(0, 2)
+  return top.length ? top.map((a) => a.label.toLowerCase()).join(' and ') : null
+}
+
+/** How an area is drawn: what changed beyond its own range stands out; the rest stays quiet. */
+function areaLook(a: StoryArea | undefined, start: boolean, top: Set<string>): { fill: string; stroke: string; dash?: string } {
+  if (!a) return { fill: 'transparent', stroke: 'rgba(255,255,255,.35)', dash: '4 4' }
+  if (start) return top.has(a.area) ? { fill: 'rgba(220,242,75,.42)', stroke: 'var(--signal-baseline)' } : { fill: 'rgba(255,255,255,.08)', stroke: 'rgba(255,255,255,.7)' }
+  if (a.verdict_vs_baseline === 'real_change') {
+    if (a.way === 'other_way') return { fill: 'rgba(255,106,0,.18)', stroke: 'var(--signal-change)', dash: '5 3' }
+    return { fill: a.way === 'improved' ? 'rgba(255,106,0,.42)' : 'rgba(255,106,0,.28)', stroke: 'var(--signal-change)' }
+  }
+  if (a.verdict_vs_baseline === 'no_band') return { fill: 'transparent', stroke: 'rgba(255,255,255,.6)', dash: '4 4' }
+  return { fill: 'rgba(255,255,255,.08)', stroke: 'rgba(255,255,255,.7)' }
+}
+
+/**
+ * A small copy of this check-in's photo with the story's areas drawn on it (story area ids are the engine's zone
+ * names, the same as the photo's regions): which parts of the face moved, at a glance, beside the words.
+ */
+function AreaMap({ session, areas, start = false }: { session: Session; areas: StoryArea[]; start?: boolean }) {
+  const rois = session.result?.rois ?? []
+  if (!session.preview || !rois.some((r) => areas.some((a) => a.area === r.name))) return null
+  const box = frameFor(session.site, session.result, photoSize(session))
+  const byArea = new Map(areas.map((a) => [a.area, a]))
+  const sorted = [...areas].sort((a, b) => b.value - a.value)
+  const median = sorted[Math.floor(sorted.length / 2)]?.value ?? 0
+  const top = new Set(sorted.filter((a) => a.value > median * 1.25).slice(0, 2).map((a) => a.area))
+  const moved = areas.filter((a) => a.verdict_vs_baseline === 'real_change')
+  const caption = start ? (top.size ? 'Highest at your start' : 'Measured areas') : moved.length ? `${moved.length} of ${areas.length} areas changed` : `All ${areas.length} areas within range`
+  return (
+    <figure className="m-0 flex w-[118px] shrink-0 flex-col gap-1.5 max-[420px]:w-[96px]">
+      <div className="overflow-hidden rounded-[18px] shadow-[0_10px_24px_-16px_rgba(0,0,0,.5)]">
+        <PhotoFrame session={session} box={box} alt="" missing="" rounded="rounded-[18px]">
+          <svg aria-hidden viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full">
+            <rect x={box.x} y={box.y} width={box.w} height={box.h} fill="rgba(18,18,18,.22)" />
+            {rois
+              .filter((r) => r.polygon.length >= 3 && REGION_NAME[r.name])
+              .map((r, i) => {
+                const look = areaLook(byArea.get(r.name), start, top)
+                return <polygon key={`${r.name}${i}`} points={r.polygon.map((p) => `${p[0]},${p[1]}`).join(' ')} fill={look.fill} stroke={look.stroke} strokeWidth={1.5} strokeDasharray={look.dash} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+              })}
+          </svg>
+        </PhotoFrame>
+      </div>
+      <figcaption className="text-center text-[11.5px] leading-[1.3] text-ink-2">{caption}</figcaption>
+    </figure>
   )
 }
 

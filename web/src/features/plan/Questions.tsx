@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { GOALS, type GoalId } from '../../lib/metrics'
+import { PICKABLE_GOALS, type GoalId } from '../../lib/metrics'
 import { AVOID_OPTIONS, LIFE_STAGES, MARKETS, budgetCurrency, marketOf, type AvoidId, type LifeStage, type Market } from '../../lib/safety'
 import { PLAN_MAX_GOALS, usePlan } from './draft'
 import { GOAL_LOOK, GOAL_NOTE } from './looks'
@@ -162,7 +162,7 @@ export function GoalsStep() {
       }
     >
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-        {GOALS.map((g, i) => {
+        {PICKABLE_GOALS.map((g, i) => {
           const at = draft.goals.indexOf(g.id)
           const on = at >= 0
           const look = GOAL_LOOK[g.id]
