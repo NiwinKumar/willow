@@ -50,7 +50,7 @@ function why(m: Metric, s: Session, band: number | null, baseline: Session | nul
  * check-in / change / normal range / confidence, the verdict and why, the metric over time in this site and mode,
  * what else moves it. `baseline` is what this metric was compared with; `baselineLabel` names it in the table.
  */
-export function MetricSheet({ metric, session, baseline, baselineLabel = 'Baseline', sessions, onClose, onAsk }: { metric: Metric | null; session: Session; baseline: Session | null; baselineLabel?: string; sessions: Session[]; onClose: () => void; onAsk: (m: Metric) => void }) {
+export function MetricSheet({ metric, session, baseline, baselineLabel = 'Baseline', sessions, onClose, onAsk, onOpenFull }: { metric: Metric | null; session: Session; baseline: Session | null; baselineLabel?: string; sessions: Session[]; onClose: () => void; onAsk: (m: Metric) => void; /** Opened away from the check-in (Routine, Home): a way to the whole check-in. */ onOpenFull?: () => void }) {
   const m = metric
   const open = Boolean(m)
   if (!m) return <Sheet open={false} onClose={onClose} title="Metric detail" variant="bottom" size="lg">{null}</Sheet>
@@ -63,13 +63,20 @@ export function MetricSheet({ metric, session, baseline, baselineLabel = 'Baseli
   const highlight = series.sessions.findIndex((s) => s.id === session.id)
   const unit = unitOf(m).trim()
   const label = METRIC_META[m.id].label
-  const stats: [string, string, boolean][] = [
-    [baselineLabel, session.is_baseline ? valueText(m) : bm ? valueText(bm) : '—', false],
-    ['This check-in', valueText(m), false],
-    ['Change', session.is_baseline || m.delta === null ? '—' : deltaText(m), true],
-    ['Normal range', band !== null ? bandText(m, band) : 'none yet', false],
-    ['Confidence', conf.label.toLowerCase(), false],
-  ]
+  // A baseline is its own reference: no "Change —" or a baseline box repeating this check-in.
+  const stats: [string, string, boolean][] = session.is_baseline
+    ? [
+        ['Baseline value', valueText(m), true],
+        ['Normal range', band !== null ? bandText(m, band) : 'none yet', false],
+        ['Confidence', conf.label.toLowerCase(), false],
+      ]
+    : [
+        [baselineLabel, bm ? valueText(bm) : '—', false],
+        ['This check-in', valueText(m), false],
+        ['Change', m.delta === null ? '—' : deltaText(m), true],
+        ['Normal range', band !== null ? bandText(m, band) : 'none yet', false],
+        ['Confidence', conf.label.toLowerCase(), false],
+      ]
   const numeric = (v: string) => /^[±+−-]?[\d.,]+/.test(v)
   return (
     <Sheet open={open} onClose={onClose} title={`${label} detail`} hideTitle variant="bottom" size="lg">
@@ -92,6 +99,8 @@ export function MetricSheet({ metric, session, baseline, baselineLabel = 'Baseli
             </div>
           ))}
         </div>
+        {/* The "Your baseline" card above already says a baseline is the reference: no second "Baseline" bar. */}
+        {kind === 'baseline' ? null : (
         <div className="flex items-center gap-3.5 rounded-[28px] bg-selected px-5 py-[18px] text-inverse">
           <VerdictGlyph kind={kind} way={changeWay(m)} size={20} onDark />
           <span className="flex flex-col gap-[3px]">
@@ -99,6 +108,7 @@ export function MetricSheet({ metric, session, baseline, baselineLabel = 'Baseli
             <span className="text-[14px] text-white/70">{why(m, session, band, baseline)}</span>
           </span>
         </div>
+        )}
         {series.points.length ? (
           <div className="rounded-[30px] bg-selected p-[18px] text-inverse">
             <TimelineChart
@@ -139,6 +149,11 @@ export function MetricSheet({ metric, session, baseline, baselineLabel = 'Baseli
           <button type="button" onClick={() => onAsk(m)} className="flex min-h-11 items-center text-[15px] underline">
             Ask Wisp about this
           </button>
+          {onOpenFull ? (
+            <button type="button" onClick={onOpenFull} className="ml-auto flex min-h-11 items-center gap-1.5 rounded-pill bg-selected px-4 text-[14px] text-inverse">
+              Open the full check-in <span aria-hidden>→</span>
+            </button>
+          ) : null}
         </div>
       </div>
     </Sheet>

@@ -6,7 +6,7 @@ import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } 
 import type { MetricId, Site } from '../../data/types'
 import type { PhotoTime, SkinType } from '../../lib/api'
 import { consentChoices, setConsentChoices, syncConsent } from '../../lib/consent'
-import { CLOSE_UPS, GOALS, MAX_GOALS, METRIC_META, type GoalId } from '../../lib/metrics'
+import { CLOSE_UPS, MAX_GOALS, METRIC_META, PICKABLE_GOALS, type GoalId } from '../../lib/metrics'
 import { GOAL_LOOK } from '../plan/looks'
 import { browserTz, PHOTO_TIME_CLOCK, PHOTO_TIMES, SKIN_TYPES, WEEKDAYS } from '../../lib/profile'
 import { fmtDate } from '../../lib/format'
@@ -391,7 +391,7 @@ function Goals() {
       }
     >
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-        {GOALS.map((g) => {
+        {PICKABLE_GOALS.map((g) => {
           const on = picked.includes(g.id)
           const look = GOAL_LOOK[g.id]
           return (

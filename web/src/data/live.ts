@@ -1,5 +1,6 @@
 /** SessionView (api) -> Session (what the screens read). */
 import type { SessionView, Site } from '../lib/api'
+import { NOT_SHOWN } from '../lib/metrics.ts'
 import type { Session, SiteSeries } from './types'
 
 export const SITE_ORDER: Site[] = ['face_full', 'cheek_macro', 'left_cheek_macro', 'right_cheek_macro', 'forehead_macro', 'chin_macro', 'nose_macro', 'forearm_treated', 'forearm_control']
@@ -19,7 +20,8 @@ export function toSession(v: SessionView): Session {
     status: v.session.status,
     n_frames: v.session.n_frames,
     is_baseline: v.session.is_baseline,
-    result: v.result,
+    // Shine and glow are measured but not shown (lib/metrics NOT_SHOWN): no tile, chart, goal or count reads them.
+    result: v.result ? { ...v.result, metrics: v.result.metrics.filter((m) => !NOT_SHOWN.has(m.id)) } : v.result,
     labels: v.labels,
     explanation: v.explanation,
     preview: v.session.preview

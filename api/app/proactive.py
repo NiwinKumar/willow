@@ -79,7 +79,8 @@ KEEP_H = 20  # a Gemini answer for the same state is reused this long
 RETRY_H = 1  # a rules-only answer (Gemini failed) is asked again after this
 RECENT_DAYS = 10  # a check-in this old still explains or celebrates
 TRIAL_GAP_DAYS = 6
-EXCLUDED = {"tone_ita"}  # skin tone is never a goal or a celebration
+# skin tone is never a goal or a celebration; shine and glow are not shown (explain.NOT_SHOWN)
+EXCLUDED = {"tone_ita", *explain.NOT_SHOWN}
 
 # The one-tap action per kind: what the button says and where it goes (`checkin` opens the
 # check-in sheet, `wisp` asks the question, a path navigates).
