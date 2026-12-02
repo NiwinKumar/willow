@@ -29,6 +29,12 @@ gcloud scheduler jobs create http willow-proof-warm --location us-central1 --sch
   --http-method POST --uri https://willow-api-hrlt7lqdwa-uc.a.run.app/v1/retailer/internal/warm \
   --oidc-service-account-email sa-scheduler@$PROJECT_ID.iam.gserviceaccount.com \
   --oidc-token-audience https://willow-api-hrlt7lqdwa-uc.a.run.app/v1/internal/reminders --attempt-deadline 300s
+# Nightly AutoCampaign run (Dec 2): POST /v1/internal/autopilot at 00:30 UTC, after the Proof warm-up. The api checks
+# the token against AUTOPILOT_AUDIENCE (set on willow-api Dec 2) and the scheduler service account.
+gcloud scheduler jobs create http willow-autopilot --location us-central1 --schedule "30 0 * * *" --time-zone Etc/UTC \
+  --http-method POST --uri https://willow-api-hrlt7lqdwa-uc.a.run.app/v1/internal/autopilot \
+  --oidc-service-account-email sa-scheduler@$PROJECT_ID.iam.gserviceaccount.com \
+  --oidc-token-audience https://willow-api-hrlt7lqdwa-uc.a.run.app/v1/internal/autopilot --attempt-deadline 600s
 # After every api deploy, run it once by hand (Dec 2). A new instance's startup warm-up stops waiting
 # at 150 s on 1 vCPU with Proof's heaviest views still building, and after startup Cloud Run throttles
 # that CPU, so the first person to open Proof waited ~17 s ("Try as" seeds sample campaigns from those
@@ -66,6 +72,7 @@ after Dec 4. `gcloud run deploy --source` keeps these; the commands above are th
   not the quota, was the limit, so 6 are always warm).
 - `willow-engine` env `ENGINE_FRAME_WORKERS=5` (all of a face check-in's photos at once): a 5-photo face analysis
   went from 25-30 s to 17-24 s. Most of a photo's work holds Python's lock, so more CPU alone did not help.
+- `willow-api` env `DEMO_WISP_DAILY_CAP=2000` (Dec 2, for the finale; default 300) and `AUTOPILOT_AUDIENCE` (the nightly AutoCampaign job above).
 - `willow-api` env `MODEL_ARMOR_MODE=block` (Dec 2): 9 everyday demo questions passed, both injections were refused.
 - Queue `engine-analyze`: max 12 concurrent dispatches = 30 engine - 6 api x `ENGINE_SLOTS` 3 (the sizing rule below).
 - At most 6 x 4 + 30 x 4 = 144 vCPU of the 200 vCPU quota (raised from 20, Nov 29). Idle cost about $40 a day.
