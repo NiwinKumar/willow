@@ -617,6 +617,17 @@ def _evidence(f: Facts, pid: str) -> list[dict[str, Any]]:
     if row["tier"] != "proven":
         return []
     label = cohort_label(f.cohort)
+    # who was measured, said where the number is (Dec 2 juror: "Measured in 352 Willow users"
+    # read as real shoppers; the label at the end was too late)
+    real, synthetic = f.cohort.get("real", 0), f.cohort.get("synthetic", 0)
+    who = (
+        "simulated Willow users"
+        if real == 0
+        else "Willow users"
+        if synthetic == 0
+        else "Willow users, mostly simulated,"
+    )
+    whom = who.rstrip(",")
 
     def item(id_: str, kind: str, text: str, n: int) -> dict[str, Any]:
         return {
@@ -645,7 +656,7 @@ def _evidence(f: Facts, pid: str) -> list[dict[str, Any]]:
         item(
             "efficacy",
             "efficacy",
-            f"Measured in {row['n']} Willow users: {_pct(row['rate'])}% had a visible change in "
+            f"Measured in {row['n']} {whom}: {_pct(row['rate'])}% had a visible change in "
             f"{_metric_words(pid)} held to week 8, against {_pct(row['base_rate'])}% of "
             f"{s['base_n']} people with the same goals who do not use it. {label}.",
             row["n"],
@@ -657,7 +668,7 @@ def _evidence(f: Facts, pid: str) -> list[dict[str, Any]]:
             item(
                 f"efficacy_{g['id']}",
                 "efficacy",
-                f"Measured in {g['n']} Willow users with {_article(goal)} {goal} goal: "
+                f"Measured in {g['n']} {who} with {_article(goal)} {goal} goal: "
                 f"{_pct(g['rate'])}% had a visible change held to week 8, against "
                 f"{_pct(g['base_rate'])}% of {g['base_n']} people with that goal who do not use "
                 f"it. {label}.",
@@ -670,7 +681,7 @@ def _evidence(f: Facts, pid: str) -> list[dict[str, Any]]:
             item(
                 "speed",
                 "speed",
-                f"Among the Willow users with a visible change, half saw it begin by week "
+                f"Among the {whom} with a visible change, half saw it begin by week "
                 f"{row['weeks']:g}. {label}.",
                 wins,
             )
@@ -683,7 +694,7 @@ def _evidence(f: Facts, pid: str) -> list[dict[str, Any]]:
             item(
                 f"segment_{c['id']}",
                 "segment",
-                f"Measured in {c['n']} Willow users with {skin} skin: {_pct(c['rate'])}% had a "
+                f"Measured in {c['n']} {who} with {skin} skin: {_pct(c['rate'])}% had a "
                 f"visible change held to week 8, against {_pct(c['base_rate'])}% of "
                 f"{c['base_n']} people with {skin} skin who do not use it. {label}.",
                 c["n"],
@@ -694,7 +705,7 @@ def _evidence(f: Facts, pid: str) -> list[dict[str, Any]]:
         item(
             "retention",
             "retention",
-            f"Measured in {row['n']} Willow users: {_pct(row['cont8'])}% were still using it at "
+            f"Measured in {row['n']} {whom}: {_pct(row['cont8'])}% were still using it at "
             f"week 8. {label}.",
             row["n"],
         )

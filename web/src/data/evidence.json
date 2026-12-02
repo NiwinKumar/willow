@@ -130,7 +130,7 @@
     ]
   },
   "evals": {
-    "generated_at": "2026-12-02T07:25:12+00:00",
+    "generated_at": "2026-12-02T08:47:39+00:00",
     "source": "api/evals/results/2026-11-27.json",
     "run_started_at": "2026-11-27T10:55:29+00:00",
     "run_finished_at": "2026-11-28T13:19:25+00:00",
@@ -488,7 +488,7 @@
   },
   "armor": {
     "configured": true,
-    "mode": "log",
+    "mode": "block",
     "source": "infra/api-env.yaml"
   },
   "a11y": {

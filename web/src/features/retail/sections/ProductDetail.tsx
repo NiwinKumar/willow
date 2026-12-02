@@ -309,7 +309,7 @@ function Facts({ x, weeksN }: { x: Detail; weeksN: number }) {
               {pct(p.rate)}
             </span>
             {rateTip.node}
-            <span className="truncate text-proof-label text-ink-2 tnum">of {int(p.n)} by week {weeksN}</span>
+            <span className="text-proof-label text-ink-2 tnum">of {int(p.n)} by week {weeksN}, in any reading it targets (non-users scored the same way)</span>
           </dd>
         </div>
         <Stat label="Time to change" value={weeks(p.weeks)} sub="median, of those who changed" />
