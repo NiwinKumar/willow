@@ -56,7 +56,7 @@ export function FreshJudge({ dark = false }: { dark?: boolean }) {
         step = 'reading what can be promoted'
         const pick = pickProduct((await api.eligibility(t)).products)
         if (!pick) {
-          setNote('No product can be promoted today: open card 10 instead of card 9.')
+          setNote('No product can be promoted today: open Retailer home (q) instead of the retail loop.')
           return
         }
         // the shopper matches the campaign: one of its goals, a skin type its evidence covers, sponsored cards on

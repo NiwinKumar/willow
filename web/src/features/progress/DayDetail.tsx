@@ -27,6 +27,7 @@ import { BaselineDialog } from './BaselineDialog'
 import { ChangesRow } from './ChangesRow'
 import { InsightsCard, NextAction, ReadingWords } from './ExplanationCard'
 import { frameFor, photoSize } from './frame'
+import { MadeBy } from './MadeBy'
 import { MetricTile, type Trend } from './MetricCard'
 import { metricSeries } from './series'
 import { MetricSheet } from './MetricSheet'
@@ -350,6 +351,7 @@ export function DayDetail({ day, byDay, entries }: { day: string; byDay: Map<str
   }
   const told = states.filter((x) => x.st !== 'pending' && x.st !== 'failed')
   const place = told.find((x) => x.s.id === placeId)?.s.id ?? told.find((x) => x.s.id === primary.id)?.s.id ?? told[0]?.s.id ?? null
+  const madeFor = readings.find((x) => x.s.id === place) ?? null
   const placeSwitch = told.length > 1 ? <SegmentedControl label="Place" options={told.map((x) => ({ value: x.s.id, label: placeOf(x.s) }))} value={place ?? told[0].s.id} onChange={setPlaceId} /> : null
   const describe = (s: Session, st: string) => (st === 'compared' ? [...changeLines(s).map((l) => l.text), `${counts(s).normal} within normal range`].join(', ') : st === 'baseline' ? 'it is my baseline' : st === 'rejected' ? 'the photos could not be measured' : 'it was not compared')
   const askWisp = (
@@ -422,6 +424,8 @@ export function DayDetail({ day, byDay, entries }: { day: string; byDay: Map<str
             <DayInsights key={day} value={place} items={told.map((x, k) => ({ s: x.s, measured: isMeasured(x.st), place: placeOf(x.s), actions: nextFor(x.s, x.st, k === 0) }))} />
           ) : null}
         </div>
+        {/* how the picked place's result was made: photos, measured by code, words, checked by code */}
+        {madeFor ? <MadeBy key={madeFor.s.id} session={madeFor.s} readings={madeFor.read.length} /> : null}
 
         {states.map(({ s, st }) => {
           const where = multi ? placeOf(s) : undefined

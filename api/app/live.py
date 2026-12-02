@@ -37,7 +37,7 @@ import google.auth
 from google import genai
 from google.genai import types
 
-from app import advisor, armor, glossary, numbers, translate
+from app import advisor, armor, explain, glossary, numbers, translate
 from app.settings import get_settings
 from app.store import Store
 
@@ -179,10 +179,12 @@ class Guard:
         self.allowed: set[str] = set()
         self.names: set[str] = set()
         self.compared: list[dict[str, Any]] = []  # {delta, mdc95} pairs the tools returned
+        self.readings: list[dict[str, Any]] = []  # the person's readings, each with its verdict
 
     def tool_result(self, result: dict[str, Any]) -> None:
         self.allowed |= numbers.collect(result)
         self.compared += numbers.compared(result)
+        self.readings += explain.readings_in(result)
         # outcome rates may be spoken as percents (0.61 -> 61), as the typed Wisp allows
         rates = [v for k, v in _walk(result) if k == "measured_outcomes"]
         self.allowed |= numbers.percents(rates)
@@ -226,6 +228,9 @@ class Guard:
             return "number"
         # "within X" / "beyond X" must be true of the change and band the tools returned
         if numbers.false_comparison(text, self.compared):
+            return "comparison"
+        # "your dark spots faded" must be a real change, and the way the reading moved
+        if explain.false_direction(text, self.readings, final):
             return "comparison"
         for name in sorted(self.names, key=len, reverse=True):
             text = re.sub(re.escape(name), " ", text, flags=re.I)

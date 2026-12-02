@@ -147,7 +147,7 @@ export default function Judge() {
     document.title = 'Judge tour · Willow'
     judge.start()
     leaveDemo()
-    // /judge#guard-try (the presenter console's card 7): straight to stop 06 once the page has drawn
+    // /judge#guard-try (the presenter console's guard card): straight to stop 06 once the page has drawn
     if (window.location.hash === '#guard-try') {
       const t = window.setTimeout(() => document.getElementById('guard-try')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 400)
       return () => window.clearTimeout(t)
@@ -411,7 +411,7 @@ export default function Judge() {
           <li className="flex">
             <Link to="/evidence" className="glass flex min-h-[76px] w-full flex-col justify-center gap-1 rounded-[28px] px-5 py-3.5 text-ink no-underline transition-[scale] duration-200 ease-standard active:scale-[.985]">
               <span className="text-[17px]">How we know <span aria-hidden>→</span></span>
-              <span className="text-[13px] leading-[1.4] text-ink-2">The eval results with their failures, what each check does, cost per use, and four ways to try to break Wisp.</span>
+              <span className="text-[13px] leading-[1.4] text-ink-2">The eval results with their failures, what each check does, cost per use, and five ways to try to break Wisp.</span>
             </Link>
           </li>
         </ul>

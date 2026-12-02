@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 
-import { CARDS, clock, neighbour, PRESENT_EVENT, presenter } from '../../lib/presenter'
+import { CARDS, clock, neighbour, PATH, PRESENT_EVENT, presenter } from '../../lib/presenter'
 import { openCard } from './open'
 
 /**
@@ -55,7 +55,8 @@ export function PresenterBar() {
   const c = clock(s.startedAt, now)
   const current = CARDS.find((x) => x.id === s.at)
   const tone = c?.tone === 'soon' ? 'bg-[var(--aura-apricot)] text-[#17171A]' : c?.tone === 'qa' ? 'bg-[var(--aura-ice)] text-[#17171A]' : c?.tone === 'over' ? 'bg-[var(--aura-coral)] text-[#17171A]' : 'bg-white/12 text-white'
-  const index = current ? CARDS.indexOf(current) + 1 : null
+  // its place on the path (01 to 06); a flow kept for questions shows its key instead
+  const place = current ? (current.time ? String(PATH.indexOf(current) + 1).padStart(2, '0') : current.key.toUpperCase()) : null
   return (
     // bottom right, beside Wisp's button (right 24px, bottom 20px, 64px) and centred on it; compact at rest (Console,
     // timer, next) so it never covers a page's own centred buttons; the card names show on hover or keyboard focus
@@ -66,7 +67,7 @@ export function PresenterBar() {
       </button>
       {current ? (
         <span className="hidden min-w-0 items-center gap-2 pl-2 pr-1 md:group-hover:flex md:group-focus-within:flex">
-          <span aria-hidden className="font-dot text-[17px] leading-none text-white/70">{String(index).padStart(2, '0')}</span>
+          <span aria-hidden className="font-dot text-[17px] leading-none text-white/70">{place}</span>
           <span className="max-w-[150px] truncate">{current.title}</span>
         </span>
       ) : null}

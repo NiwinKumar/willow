@@ -71,7 +71,7 @@ const btnClass = (kind: BtnKind, size: 'sm' | 'md' | 'lg') =>
   `hit44 inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-ctl border font-medium no-underline transition-[background,border-color,opacity,transform] duration-150 active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50 ${size === 'sm' ? 'h-8 px-2.5 text-proof-small' : size === 'lg' ? 'h-10 px-4 text-proof-body' : 'h-9 px-3 text-proof-small'} ${BTN[kind]}`
 
 /** A Geist button: primary (filled ink), secondary (bordered), ghost. `to` renders a router link. */
-export function Button({ children, onClick, to, kind = 'secondary', size = 'md', disabled, label, type = 'button', title }: { children: ReactNode; onClick?: () => void; to?: string; kind?: BtnKind; size?: 'sm' | 'md' | 'lg'; disabled?: boolean; label?: string; type?: 'button' | 'submit'; title?: string }) {
+export function Button({ children, onClick, to, kind = 'secondary', size = 'md', disabled, label, type = 'button', title, expanded, controls }: { children: ReactNode; onClick?: () => void; to?: string; kind?: BtnKind; size?: 'sm' | 'md' | 'lg'; disabled?: boolean; label?: string; type?: 'button' | 'submit'; title?: string; expanded?: boolean; controls?: string }) {
   if (to && !disabled)
     return (
       <Link to={to} aria-label={label} title={title} className={btnClass(kind, size)}>
@@ -79,7 +79,7 @@ export function Button({ children, onClick, to, kind = 'secondary', size = 'md',
       </Link>
     )
   return (
-    <button type={type} onClick={onClick} disabled={disabled} aria-label={label} title={title} className={btnClass(kind, size)}>
+    <button type={type} onClick={onClick} disabled={disabled} aria-label={label} title={title} aria-expanded={expanded} aria-controls={controls} className={btnClass(kind, size)}>
       {children}
     </button>
   )

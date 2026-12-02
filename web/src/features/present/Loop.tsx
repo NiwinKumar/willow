@@ -7,7 +7,7 @@ import { useAuth } from '../../lib/useAuth'
 import { SoftBackdrop } from '../website/Decor'
 
 /**
- * /present/loop (card 9): the retail loop on one screen. Left, the shopper's Routine with the one sponsored card
+ * /present/loop (the path's last card): the retail loop on one screen. Left, the shopper's Routine with the one sponsored card
  * (only a Proven product can be promoted); right, the retailer's dashboard for that campaign. The strip on top reads
  * the campaign's real counts every few seconds, so "Added" moves the moment the shopper adds it. Both sides are the
  * real app in frames (same account, same origin); the presenter bar stays out of them.

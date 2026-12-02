@@ -8,6 +8,8 @@ The October checklist below is the first-round submission, kept as a record. For
 - [ ] Proof data refreshed (`export_bq`), a sample campaign seeded, demo holds in place
 - [ ] Warm instances on `willow-api` and `willow-engine`; warm the trial plan; stop 06 tried on venue Wi-Fi (60 tries per address a day)
 - [ ] Open decisions settled: cohort v2, Model Armor blocking, the Proof headline figure
+- [ ] Jury table (Dec 4): `/present` shows the six-card, ten-minute path (same face two photos, a real check-in, Mei's result, Wisp grounded, try to make it lie, the retail loop); every other flow is under "More flows" for questions. Press Fresh judge, then Check before the jury, before each jury
+- [ ] Pilot: send https://meetwillow.web.app/pilot to people who agree to try it (sharing switched on, one check-in). Real-only Proof numbers need 10 opted-in people; run `export_bq` afterwards so they appear (`/retail?cohort=real`)
 
 ## First round (October)
 

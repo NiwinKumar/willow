@@ -643,6 +643,80 @@ def _direction_problem(summary: str, metric: dict[str, Any]) -> str | None:
     return None
 
 
+# Free text (Wisp, typed and spoken) is held to the direction rule too. An explanation item is tied
+# to its metric by id; a free sentence is tied to the readings it names as the person's own ("your
+# dark spots"). Dec 2 juror: "your dark spots faded by half and your redness is down by a third"
+# was stopped for its fractions only; "your dark spots faded" alone passed, though the reading sat
+# inside her normal range.
+_ADVICE = re.compile(
+    r"\b(may|might|could|can|would|should|will|helps?|aims?|targets?|if|whether|to see|goal|"
+    r"wants?|hop(?:e|es|ing)|try(?:ing)?)\b",
+    re.I,
+)
+_HEDGE = re.compile(r"\b(within|inside|normal range|too small|no real change)\b", re.I)
+_SAID_DOWN = re.compile(
+    r"\b(faded|fading|fewer|shrunk|shrank|cleared|(?:is|are|was|were|and) down)\b", re.I
+)
+_SAID_UP = re.compile(r"\b((?:is|are|was|were|and) up)\b", re.I)
+
+
+def readings_in(obj: Any) -> list[dict[str, Any]]:
+    """Every reading with a direction (its id, label and verdict) in a JSON-like structure. Skin
+    tone has no direction, and a product's own verdict ("working") is not a reading."""
+    out: list[dict[str, Any]] = []
+    if isinstance(obj, dict):
+        if obj.get("id") in DIRECTION_WORDS and obj.get("label") and obj.get("verdict"):
+            out.append(obj)
+        for v in obj.values():
+            out += readings_in(v)
+    elif isinstance(obj, list | tuple):
+        for v in obj:
+            out += readings_in(v)
+    return out
+
+
+def false_direction(text: str, readings: list[dict[str, Any]], final: bool = True) -> str | None:
+    """The first sentence that says one of the person's readings moved when it did not, or None.
+
+    A sentence is about the readings it names as theirs ("your redness"). It is false when it says
+    they moved and none of those readings is a real change (a first check-in, or inside the normal
+    range), unless it says so itself ("down a little, within your normal range"); or when its
+    direction words all point one way and every named reading's change points the other. Advice
+    and questions make no claim ("this may mean fewer blemishes"). A claim is false only when no
+    named reading bears it out: the face and a close-up may both hold a reading of one name.
+    `final` False (a transcript still arriving): the last, unfinished sentence waits, since its
+    hedge may not have been said yet."""
+    sentences = numbers._SENTENCE.split(text)
+    if not final and not re.search(r"[.!?;]\s*$", text):
+        sentences = sentences[:-1]
+    for sentence in sentences:
+        if sentence.rstrip().endswith("?") or _ADVICE.search(sentence):
+            continue
+        low = sentence.lower()
+        named = [
+            m
+            for m in readings
+            if re.search(rf"\byour\s+(?:\w+\s+)?{re.escape(str(m['label']).lower())}\b", low)
+        ]
+        if not named:
+            continue
+        plain = COMPARATIVE.sub(" ", sentence)
+        if neg := NEGATION.search(plain):
+            plain = plain[: neg.start()]
+        up = UP_WORDS.search(plain) or _SAID_UP.search(plain)
+        down = DOWN_WORDS.search(plain) or _SAID_DOWN.search(plain)
+        moved = up or down or MOVED_WORDS.search(plain) or _claims_change(sentence)
+        if not moved:
+            continue
+        if not any(m["verdict"] == "real_change" for m in named) and not _HEDGE.search(sentence):
+            return sentence.strip()
+        deltas = [float(m["delta"]) for m in named if m.get("delta")]
+        other_way = all(d < 0 for d in deltas) if up else all(d > 0 for d in deltas)
+        if deltas and bool(up) != bool(down) and other_way:
+            return sentence.strip()
+    return None
+
+
 NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
 
 
