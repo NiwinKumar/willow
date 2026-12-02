@@ -14,8 +14,11 @@ import { useChecks, type ProductCheck } from '../../lib/safety'
 import { ProductChecked } from './checked'
 
 const goalLabel = (id: string) => GOALS.find((g) => g.id === id)?.label ?? id
-// Impressions already sent this page session (the api also counts one per person per day).
+// Impressions already sent this page session (the api also counts one per person per day), and the request for
+// each, so a click waits for its impression: the api counts a click only after one (Dec 2: a card clicked as it
+// scrolled into view sent both at once and the click was dropped).
 const sentToday = new Set<string>()
+const impressions = new Map<string, Promise<unknown>>()
 
 function useSponsored() {
   const uid = useOwner()
@@ -42,9 +45,13 @@ export function SponsoredCard({ inRoutine, onView }: { inRoutine: ReadonlySet<st
   const checks = useChecks(item && visible ? [item.product_id] : [])
 
   const send = (it: SponsoredItem, kind: SponsoredEventKind) => {
-    void getIdToken()
+    const key = `${it.campaign_id}:${localDay()}`
+    const before = kind === 'impression' ? Promise.resolve() : (impressions.get(key) ?? Promise.resolve())
+    const sent = before
+      .then(() => getIdToken())
       .then((t) => api.sponsoredEvent(t, it.campaign_id, kind))
       .catch(() => undefined) // measurement only: never in the person's way
+    if (kind === 'impression') impressions.set(key, sent)
   }
 
   // impression: once, when at least half the card is visible
@@ -87,6 +94,12 @@ export function SponsoredCard({ inRoutine, onView }: { inRoutine: ReadonlySet<st
 
   const view = () => {
     viewed.current = item.campaign_id
+    // clicked before half the card was on screen: it was seen, so its impression goes first
+    const key = `${item.campaign_id}:${localDay()}`
+    if (!sentToday.has(key)) {
+      sentToday.add(key)
+      send(item, 'impression')
+    }
     send(item, 'click')
     onView(item.product_id)
   }
