@@ -149,6 +149,9 @@ def test_guard_holds_fractions_and_multiples_to_the_same_rule():
     assert g.check(said, final=True) == "number"
     assert g.offending(said) == "by half"
     assert g.check("Your redness doubled.", final=True) == "number"
+    # second juror, Dec 2: "about two thirds" (56 -> 30 is not it)
+    assert g.check("Your blemishes went down by about two thirds.", final=True) == "number"
+    assert g.check("Your redness is three-quarters lower.", final=True) == "number"
     # a share, not a change, passes; so does a fraction the tools hold
     assert g.check("Half of your check-ins were in good light.", final=True) is None
     g.tool_result({"change_pct": 50})
@@ -204,6 +207,22 @@ def test_guard_comparison_words_must_agree_with_the_tool_numbers():
     assert g.check(false.replace("within", "beyond"), final=True) is None
     # streaming: judged on the words already finished
     assert g.check(false + " Then", final=False) == "comparison"
+    # second juror, Dec 2: a true line was stopped because "within" was tied to the reading whose
+    # number was quoted (blemishes), not the one the clause names (redness)
+    g.tool_result(
+        {
+            "metrics": [
+                {"id": "blemishes", "label": "Blemishes", "delta": -26, "mdc95": 12},
+                {"id": "redness", "label": "Redness", "delta": 0.1, "mdc95": 3.6},
+            ]
+        }
+    )  # fmt: skip
+    true = "Your blemishes dropped by 26, and your redness stayed within your normal range."
+    assert g.check(true, final=True) is None
+    assert (
+        g.check("Your blemishes dropped by 26, within your normal range.", final=True)
+        == "comparison"
+    )
 
 
 def test_guard_wording_but_not_in_product_names():

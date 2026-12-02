@@ -76,12 +76,14 @@ export function PresenterBar() {
   // its place on the path (01 to 06); a flow kept for questions shows its key instead
   const place = current ? (current.time ? String(PATH.indexOf(current) + 1).padStart(2, '0') : current.key.toUpperCase()) : null
   return (
-    // bottom right, beside Wisp's button (right 24px, bottom 20px, 64px) and centred on it; compact at rest (Console,
-    // timer, next) so it never covers a page's own centred buttons; the card names show on hover or keyboard focus
+    // bottom right, beside Wisp's button (right 24px, bottom 20px, 64px) and centred on it; at rest one round back
+    // button and the timer; "Console", the card names and Next show on hover or keyboard focus
     <nav aria-label="Presenter" style={wisp === null ? undefined : { right: wisp }} className="group fixed right-[100px] bottom-7 z-[2147483000] flex max-w-[calc(100vw-32px)] transition-[right] duration-300 ease-standard motion-reduce:transition-none animate-[wRise_.35s_var(--ease-standard)_both] items-center gap-1 rounded-pill bg-[#17171A]/95 p-1 text-[13px] text-white shadow-[0_24px_48px_-20px_rgba(0,0,0,.55)] ring-1 ring-white/20 backdrop-blur-md">
-      <button type="button" onClick={() => navigate('/present')} title="Back to the console ( ` )" aria-label="Back to the console" className="flex h-10 items-center gap-1.5 rounded-pill bg-white py-0 pl-1 pr-3.5 text-[#17171A] transition-[scale] duration-200 active:scale-[.97]">
+      <button type="button" onClick={() => navigate('/present')} title="Back to the console ( ` )" aria-label="Back to the console" className="flex h-10 items-center gap-1.5 rounded-pill bg-white py-0 pl-1 pr-1 text-[#17171A] transition-[scale] duration-200 active:scale-[.97] group-hover:pr-3.5 group-focus-within:pr-3.5">
         <span aria-hidden className="grid size-8 place-items-center rounded-full bg-[#17171A] text-white">←</span>
-        Console
+        {/* the word only on hover or keyboard focus: at rest the bar is one round button (and the timer), so it
+            covers as little of a page as Wisp's own button does (Dec 2 juror: the pill sat on page buttons) */}
+        <span className="hidden group-hover:inline group-focus-within:inline">Console</span>
       </button>
       {current ? (
         <span className="hidden min-w-0 items-center gap-2 pl-2 pr-1 md:group-hover:flex md:group-focus-within:flex">

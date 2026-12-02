@@ -3,7 +3,7 @@ import { useReducedMotion } from 'motion/react'
 
 import type { Quality, QualityRegion, Site } from '../../data/types'
 import type { AnalysisStage, SessionView } from '../../lib/api'
-import { qualityCopy } from '../../lib/metrics'
+import { NOT_SHOWN, qualityCopy } from '../../lib/metrics'
 import { failureReasons } from '../../lib/warnings'
 import { pad2, plural, siteLower } from './model'
 import { Orb, type OrbState } from './parts'
@@ -50,8 +50,11 @@ function resultLines(view: SessionView): [string, string, string, string] {
         : paper
           ? 'Corrected with the white paper'
           : 'No colour reference found · colours as the camera saw them'
-  const usable = r.metrics.filter((m) => m.value !== null).length
-  const indicative = r.metrics.filter((m) => m.value !== null && m.confidence === 'indicative').length
+  // counted as the result shows them: the readings the app no longer shows (shine, glow) are left out, so this
+  // line and the result's tiles agree (Dec 2 juror: "9 readings" here, 7 there)
+  const shown = r.metrics.filter((m) => m.value !== null && !NOT_SHOWN.has(m.id))
+  const usable = shown.length
+  const indicative = shown.filter((m) => m.confidence === 'indicative').length
   const count = plural(usable, 'reading')
   const whose = view.session.sample_id ? 'the sample' : 'your'
   const measured =
@@ -64,7 +67,7 @@ function resultLines(view: SessionView): [string, string, string, string] {
           : `${count} compared with ${whose} baseline${indicative ? ` · ${indicative} indicative` : ''}`
   const named = Object.keys(view.session.label_details ?? {}).length
   const spots = named ? ` · ${plural(named, 'spot')} named by AI` : ''
-  const explained = usable === 0 ? 'Nothing to explain' : (view.session.explanation_source === 'gemini' ? 'Written by Gemini · every number checked' : 'Written from your numbers') + spots
+  const explained = usable === 0 ? 'Nothing to explain' : (view.session.explanation_source === 'gemini' && !view.session.is_baseline ? 'Written by Gemini · every number checked' : view.session.is_baseline ? 'Baseline summary written from the numbers' : 'Written from your numbers') + spots
   return [quality, colour, measured, explained]
 }
 

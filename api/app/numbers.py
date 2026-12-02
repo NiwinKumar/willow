@@ -150,9 +150,21 @@ def _literal(text: str) -> set[str]:
     return out
 
 
+def _label(metric: dict[str, Any]) -> str:
+    return str(metric.get("label") or str(metric.get("id") or "").replace("_", " ")).lower()
+
+
 def _names(sentence: str, metric: dict[str, Any]) -> bool:
-    label = str(metric.get("label") or str(metric.get("id") or "").replace("_", " ")).lower()
+    label = _label(metric)
     return bool(label) and label in sentence.lower()
+
+
+def _nearest_named(before: str, metrics: list[dict[str, Any]]) -> str | None:
+    """The label of the reading named last in `before` (the words ahead of a claim), if any."""
+    low = before.lower()
+    at = {label: low.rfind(label) for label in {_label(m) for m in metrics} if label}
+    found = {label: i for label, i in at.items() if i >= 0}
+    return max(found, key=lambda k: found[k]) if found else None
 
 
 def false_comparison(
@@ -182,6 +194,14 @@ def false_comparison(
             # Two metrics with the same shown change: the one the sentence names
             named = [m for m in tied if _names(sentence, m)]
             tied = named or tied
+            # "blemishes dropped by 26, and your redness stayed within your normal range": the
+            # claim is about the reading named nearest before it, not the one whose number was
+            # quoted (Dec 2, second juror: this true line was stopped). A reading with no band
+            # yet cannot be judged.
+            if nearest := _nearest_named(sentence[: match.start()], metrics):
+                tied = [m for m in usable if _label(m) == nearest]
+                if not tied:
+                    continue
             within = bool(re.fullmatch(_WITHIN, match["kw"], re.I))
             if _NEGATED.search(sentence[: match.start()]):
                 within = not within
@@ -224,10 +244,19 @@ _FRACTION_VALUES = {
     "twice": (100,),
     "double": (100,),
     "triple": (200,),
+    # "down by about two thirds" passed the first version (Dec 2, second juror): 56 -> 30 is not it
+    "two thirds": (66, 67),
+    "three quarters": (75,),
+    "two fifths": (40,),
+    "three fifths": (60,),
+    "four fifths": (80,),
 }
+_APPROX = r"(?:(?:about|around|roughly|nearly|almost|approximately|over|more\s+than)\s+)?"
+_MULTI = r"(?:two|three|four)[\s-]+(?:thirds|quarters|fifths)"
 _FRACTION = re.compile(
     r"\b(?:"
-    r"by\s+(?:a\s+|one\s+)?(?P<by>half|third|quarter|fifth|tenth)"
+    rf"by\s+{_APPROX}(?:(?P<multi>{_MULTI})|(?:a\s+|one\s+)?(?P<by>half|third|quarter|fifth|tenth))"
+    rf"|(?P<multi2>{_MULTI})\s+(?:less|more|lower|higher|fewer|smaller|bigger|down|up|of\s+what\b)"
     r"|(?P<done>halved|doubled|tripled|quadrupled)"
     r"|(?P<times>twice|double|triple)\s+(?:as\b|the\b|what\b|that\b|your\b)"
     r"|(?:a|one)\s+(?P<part>third|quarter|fifth|tenth)\s+"
@@ -242,7 +271,7 @@ def unknown_fraction(text: str, allowed: set[str]) -> str | None:
     """The first change said as a fraction or multiple whose value is not in `allowed` (half: a
     50% change), as written; None when every such phrase is backed or there is none."""
     for m in _FRACTION.finditer(text):
-        word = next(g for g in m.groups() if g).lower()
+        word = re.sub(r"[\s-]+", " ", next(g for g in m.groups() if g).lower())
         if not any(str(v) in allowed for v in _FRACTION_VALUES[word]):
             return m.group(0)
     return None
