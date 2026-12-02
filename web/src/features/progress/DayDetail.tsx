@@ -3,7 +3,6 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
-import { CompareSplit } from '../../components/charts'
 import { useShell } from '../../components/shell/ShellContext'
 import { Button, ButtonLink } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
@@ -25,15 +24,15 @@ import { readableWarnings } from '../../lib/warnings'
 import { CHANGE_WORDS, VERDICT_WORDS, changeCounts, changeLines, type ChangeWay, type VerdictKind } from '../../lib/verdict'
 import { BaselineDialog } from './BaselineDialog'
 import { ChangesRow } from './ChangesRow'
+import { EvidenceCompare } from './EvidenceCompare'
+import { evidenceReadings, evidenceRef } from './evidence'
 import { InsightsCard, NextAction, ReadingWords } from './ExplanationCard'
-import { frameFor, photoSize } from './frame'
 import { MadeBy } from './MadeBy'
 import { MetricTile, type Trend } from './MetricCard'
 import { metricSeries } from './series'
 import { MetricSheet } from './MetricSheet'
 import { DAY_HERO, DAY_RANK, baselineFor, referenceFor, canBeBaseline, lightOf, counts, daySession, dayStatus, metricQuestion, optionLabel, orderMetrics, photoExpired, retryable, sessionState, usableLine, usedFrames } from './model'
 import { Page, StatusCard, TomorrowSheet } from './parts'
-import { PhotoFrame } from './PhotoFrame'
 import { PhotoPanel } from './PhotoPanel'
 import { RejectedPhotos, UnmeasuredPhotos } from './photos'
 import { SampleNext } from './SampleNext'
@@ -109,19 +108,24 @@ export function DayDetail({ day, byDay, entries }: { day: string; byDay: Map<str
       },
       { state: { ...(location.state as object | null), sheet: true } },
     )
-  const closeMetric = () => {
+  const closeSheet = (key: 'metric' | 'compare') => {
     if ((location.state as { sheet?: boolean } | null)?.sheet) navigate(-1)
     else
       setParams(
         (p) => {
           const n = new URLSearchParams(p)
-          n.delete('metric')
+          n.delete(key)
           n.delete('place')
           return n
         },
         { replace: true, state: location.state },
       )
   }
+  const closeMetric = () => closeSheet('metric')
+  // Compare photos on a reading in the URL (?compare= and ?place=). Only the metric sheet's "See it on your photos"
+  // sets it, replacing that sheet's ?metric= (one history entry, the sheet's own), so closing it returns to the day.
+  const compareId = params.get('compare') as MetricId | null
+  const compareSite = params.get('place') ?? picked?.site ?? null
 
   // "Same time next week?" once after a face check-in of the person's own (the check-in flow lands on
   // ?from=check-in). Never after a sample run: those are someone else's photos, with no next check-in.
@@ -505,6 +509,8 @@ export function DayDetail({ day, byDay, entries }: { day: string; byDay: Map<str
               onCheckIn={checkIn}
               onBaseline={() => setAsking(s)}
               onOpenMetric={(id) => showMetric(s, id)}
+              compareWith={compareId && s.site === compareSite ? compareId : null}
+              onCompareClose={() => closeSheet('compare')}
               count={r?.read.length ?? 0}
               readings={
                 r
@@ -546,6 +552,20 @@ export function DayDetail({ day, byDay, entries }: { day: string; byDay: Map<str
         baselineLabel={sheetRefLabel}
         sessions={seriesOf(sheetSession)}
         onClose={closeMetric}
+        // One history entry: the metric param becomes the compare param, so Back from compare lands on the day.
+        onCompare={(m) =>
+          setParams(
+            (p) => {
+              const n = new URLSearchParams(p)
+              n.delete('metric')
+              n.set('compare', m.id)
+              n.set('place', sheetSession.site)
+              return n
+            },
+            // the sheet's own history state as is: a sheet opened from a direct link pushed nothing, so close must not go back
+            { replace: true, state: location.state },
+          )
+        }
         onAsk={(m) => {
           // The sheet is a modal <dialog> (top layer): close it, or the advisor opens hidden behind it.
           closeMetric()
@@ -584,7 +604,7 @@ function tileGrid(n: number): { cols: string; last: string } {
 
 /** One place's part of the day below the readings: its photo (spots, redness, areas; hold to compare with the
  * baseline) with Compare photos and the baseline button, or why nothing was measured. */
-function PlaceSection({ session, st, title, switcher, count, readings, sessions, baseline, order, live, withTime, onCheckIn, onBaseline, onOpenMetric }: { session: Session; st: string; title: string; switcher?: ReactNode; count: number; readings: ((onFocus: (id: MetricId | null) => void) => ReactNode) | null; sessions: Session[]; baseline: Session | null; order: MetricId[]; live: boolean; withTime: boolean; onCheckIn: () => void; onBaseline: () => void; onOpenMetric: (id: MetricId) => void }) {
+function PlaceSection({ session, st, title, switcher, count, readings, sessions, baseline, order, live, withTime, onCheckIn, onBaseline, onOpenMetric, compareWith, onCompareClose }: { session: Session; st: string; title: string; switcher?: ReactNode; count: number; readings: ((onFocus: (id: MetricId | null) => void) => ReactNode) | null; sessions: Session[]; baseline: Session | null; order: MetricId[]; live: boolean; withTime: boolean; onCheckIn: () => void; onBaseline: () => void; onOpenMetric: (id: MetricId) => void; compareWith: MetricId | null; onCompareClose: () => void }) {
   // The single-session view signs what the list does not: the redness overlay, every frame, the spot crops.
   const view = useSessionView(st !== 'pending' ? session.id : null)
   // The reading tile pointed at: its areas light up on the photo beside it.
@@ -622,7 +642,7 @@ function PlaceSection({ session, st, title, switcher, count, readings, sessions,
           ) : null}
         </div>
         <div className="flex flex-wrap gap-2">
-          <CompareButton key={session.id} session={session} sessions={sessions} baseline={baseline} />
+          <CompareButton key={session.id} session={session} sessions={sessions} baseline={baseline} order={order} openWith={compareWith} onClose={onCompareClose} />
           {live ? (
             <Button variant="outline" size="sm" disabled={!canBeBaseline(session)} onClick={onBaseline}>
               {session.is_baseline ? 'This is your baseline' : canBeBaseline(session) ? `Use ${fmtDate(session.created_at)}${withTime ? `, ${clockOf(session.created_at)}` : ''} as baseline` : 'Not eligible as a baseline'}
@@ -648,19 +668,21 @@ function PlaceSection({ session, st, title, switcher, count, readings, sessions,
   )
 }
 
-/** "Compare photos" button and its popup: Earlier / Later photo comparison over this place's check-ins (design split slider). */
-function CompareButton({ session, sessions, baseline }: { session: Session; sessions: Session[]; baseline: Session | null }) {
+/**
+ * "Compare photos" button and its popup: Earlier / Later photo comparison over this place's check-ins (design split
+ * slider), with a reading's evidence on both photos when one is picked (EvidenceCompare). `openWith` opens it on a
+ * reading, what it was compared with against this check-in; `onClose` says it closed.
+ */
+function CompareButton({ session, sessions, baseline, order, openWith = null, onClose }: { session: Session; sessions: Session[]; baseline: Session | null; order: MetricId[]; openWith?: MetricId | null; onClose?: () => void }) {
   const pool = sessions.filter((s) => s.status === 'done' && s.measured !== false)
-  const [a, setA] = useState<string>(baseline && baseline.id !== session.id ? baseline.id : (pool[0]?.id ?? session.id))
+  const first = baseline && baseline.id !== session.id ? baseline.id : (pool[0]?.id ?? session.id)
+  const [a, setA] = useState<string>(first)
   const [b, setB] = useState<string>(session.id)
+  const [metricId, setMetricId] = useState<MetricId | null>(null)
   const A = pool.find((s) => s.id === a) ?? session
   const B = pool.find((s) => s.id === b) ?? session
-  // Two check-ins on one day are told apart by their time.
-  const label = (s: Session) =>
-    optionLabel(s, pool)
-      .replace(/ · .*$/, '')
-      .toUpperCase()
-  const layer = (s: Session) => <PhotoFrame session={s} box={frameFor(s.site, s.result, photoSize(s))} alt={`Photo from ${fmtDate(s.created_at, { day: 'numeric', month: 'long' })}`} missing={photoExpired(s) ? 'Photo deleted after 30 days' : 'No photo preview'} rounded="rounded-none" />
+  const readings = evidenceReadings(B, order)
+  const shown = metricId && readings.includes(metricId) ? metricId : null
   const select = (lbl: string, value: string, set: (v: string) => void) => (
     <label className="flex min-w-[150px] flex-1 flex-col gap-1 text-[12px] text-ink-2">
       {lbl}
@@ -677,19 +699,42 @@ function CompareButton({ session, sessions, baseline }: { session: Session; sess
   const urls = pool.flatMap((s) => (s.preview?.url ? [s.preview.url] : []))
   const hasPhotos = useAnyPhotoLoads(urls) !== 'no'
   const [open, setOpen] = useState(false)
+  // Asked to open on a reading: that reading, what it was compared with against this check-in.
+  const [asked, setAsked] = useState<MetricId | null>(null)
+  if (openWith !== asked) {
+    setAsked(openWith)
+    if (openWith) {
+      // Earlier: what this reading was compared with (as its metric sheet says: counts may compare with a check-in taken the same way)
+      const ref = evidenceRef(openWith, session, sessions)
+      setMetricId(openWith)
+      setA(ref && ref.id !== session.id && pool.some((s) => s.id === ref.id) ? ref.id : first)
+      setB(session.id)
+      setOpen(true)
+    } else {
+      // the URL dropped ?compare= (Back): close with it
+      setOpen(false)
+      setMetricId(null)
+    }
+  }
+  const close = () => {
+    setOpen(false)
+    setMetricId(null) // the plain button opens on photos only next time
+    onClose?.()
+  }
   return (
     <>
       <Button variant="glass" size="sm" icon={Images} disabled={!hasPhotos} title={hasPhotos ? undefined : `No photos to compare${pool.some(photoExpired) ? ' (photos are deleted after 30 days)' : ''}`} onClick={() => setOpen(true)}>
         Compare photos
         {hasPhotos ? null : <span className="text-ink-2"> · no photos</span>}
       </Button>
-      <Sheet open={open && hasPhotos} onClose={() => setOpen(false)} title="Compare photos" variant="modal" size="md">
+      {/* Opened from a reading (?compare=) it opens even when no photo loads, showing each photo's own fallback. */}
+      <Sheet open={open && (hasPhotos || openWith !== null)} onClose={close} title={shown ? `${METRIC_META[shown].label} · same spot, two photos` : 'Compare photos'} variant="modal" size="md">
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap gap-2">
             {select('Earlier', a, setA)}
             {select('Later', b, setB)}
           </div>
-          <CompareSplit className="mx-auto w-full max-w-[min(100%,calc((100dvh-300px)*.8))]" left={layer(A)} right={layer(B)} leftLabel={label(A)} rightLabel={label(B)} />
+          <EvidenceCompare a={A} b={B} sessions={sessions} metricId={shown} readings={readings} onMetric={setMetricId} />
         </div>
       </Sheet>
     </>
