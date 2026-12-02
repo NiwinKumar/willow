@@ -89,7 +89,7 @@ export default function Terms() {
 
         <Section title="What Willow is, and is not">
           <p>
-            Willow measures the appearance of your skin in photos you take (tone, dark spots, redness, blemishes, pores, texture, lines, under-eye, shine and glow) and tells you whether a change since your own baseline is larger than your normal range. It helps you see whether a skincare product made a visible difference.
+            Willow measures the appearance of your skin in photos you take (tone, dark spots, redness, blemishes, pores, texture, lines and under-eye) and tells you whether a change since your own baseline is larger than your normal range. It helps you see whether a skincare product made a visible difference.
           </p>
           <p>
             <strong className="font-medium">Willow is intended only for general wellbeing and cosmetic appearance tracking.</strong> It is not intended for the detection, diagnosis, monitoring, management or treatment of any medical condition or disease, and what it tells you is not medical advice. It does not name conditions, estimate skin age or rank anyone by skin tone; skin tone is shown as a description only, and no tone is better than another. Moles are never assessed, counted or compared. If a mole changes, a product causes a reaction, or anything about your skin worries you, see a doctor or dermatologist.
