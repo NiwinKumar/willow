@@ -89,6 +89,17 @@ export type GoalTrend = { goal: string; goalId: string; counts: (number | null)[
  * as a share of the earlier month (null when either side is suppressed). `focus`: goals a brand's products
  * target (their rows lead). Sorted: focus first, then by the latest month's people.
  */
+/**
+ * The months that are over: the current calendar month is dropped while it is still running (Dec 2 juror: two days
+ * of December read as "People measured −72%" and every goal "down 72%"). Kept when it is the only month.
+ */
+export function completeMonths(nbm: Insights['needs_by_month'] | null | undefined, today: Date = new Date()): Insights['needs_by_month'] | null {
+  if (!nbm || nbm.months.length < 2) return nbm ?? null
+  const now = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`
+  if (nbm.months.at(-1) !== now) return nbm
+  return { ...nbm, months: nbm.months.slice(0, -1), people: nbm.people.slice(0, -1), goals: nbm.goals.map((g) => ({ ...g, counts: g.counts.slice(0, -1), share_of_peak: g.share_of_peak.slice(0, -1) })) }
+}
+
 export function demandTrends(nbm: Insights['needs_by_month'] | null | undefined, focus: Set<string> = new Set()): { months: string[]; rows: GoalTrend[] } {
   if (!nbm || !nbm.months.length) return { months: [], rows: [] }
   const rows = nbm.goals.map((g) => {

@@ -999,6 +999,8 @@ def chat(
     rate_percents = numbers.percents([(r or {}).get("by_product") for r in rates])
     # the changes and bands a comparison ("within the 0.25 your photos usually vary") must match
     compared = numbers.compared(ctx) + numbers.compared(tool_outputs)
+    # the person's readings with their verdicts: what "your redness dropped" must agree with
+    readings = explain.readings_in(ctx) + explain.readings_in(tool_outputs)
     asked_currencies: set[str] = set()
     for m in messages:
         if m["role"] == "user":
@@ -1049,6 +1051,8 @@ def chat(
             and not numbers.false_comparison(q, compared)
         ]
         false_claims = [c for t in written if (c := numbers.false_comparison(t, compared))]
+        # a reading inside its normal range is never said to have faded, dropped or improved
+        false_claims += [c for t in written if (c := explain.false_direction(t, readings))]
         # English only: the validators read English, and the route translates afterwards
         not_english = not_in_english(written)
         follow_ups = [q for q in follow_ups if not not_in_english([q])]
@@ -1056,6 +1060,7 @@ def chat(
         if (
             has_answer
             and all(numbers.only_known(t, allowed) for t in written)
+            and not any(numbers.unknown_fraction(t, allowed) for t in written)
             and not any(explain.BANNED.search(t) for t in unnamed)
             and not bad_ids
             and not bad_metrics

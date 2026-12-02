@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 
 import { useShell } from '../../components/shell/ShellContext'
 import { Button } from '../../components/ui/Button'
@@ -238,6 +239,53 @@ function MarkedPhoto({ view, area, box, label, rounded = 'rounded-[28px]', targe
         ) : null}
       </svg>
     </div>
+  )
+}
+
+/**
+ * The spot diary beside a check-in (Progress › Face): one area of the face followed across the check-ins up to this
+ * one, with a way to the full diary (/spots). Live accounts only: the demo says so in one line instead.
+ */
+export function SpotDiary({ current }: { current: string }) {
+  const owner = useOwner()
+  const q = useSpotCheckIns()
+  const weeks = useMemo(() => q.data?.check_ins ?? [], [q.data])
+  const [area, setArea] = useState<string | null | undefined>(undefined)
+  const head = (
+    <div className="flex flex-wrap items-baseline justify-between gap-2">
+      <h2 className="m-0 text-[18px] font-normal">Spot diary</h2>
+      {owner ? (
+        <Link to="/spots" className="text-[13px] text-ink-2 underline underline-offset-4 hover:text-ink">
+          Open the full diary
+        </Link>
+      ) : null}
+    </div>
+  )
+  if (!owner)
+    return (
+      <section aria-label="Spot diary" className="flex flex-col gap-1.5 rounded-[28px] bg-surface/70 p-4 squircle">
+        {head}
+        <p className="m-0 text-[13.5px] leading-[1.45] text-ink-2">The spot diary follows your own face check-ins area by area, so it isn't part of the demo.</p>
+      </section>
+    )
+  const last = weeks.find((w) => w.id === current) ?? null
+  if (!last) return null // still loading, or this check-in is not in the diary (not a usable front-view face check-in)
+  const areas = areasOf(viewOf(last, 'front'))
+  const shownArea = area === undefined ? (areas.includes('forehead') ? 'forehead' : (areas[0] ?? null)) : area
+  return (
+    <section aria-label="Spot diary" className="flex flex-col gap-3">
+      {head}
+      {areas.length ? (
+        <div role="group" aria-label="Follow an area" className="flex flex-wrap gap-1.5">
+          {areas.map((a) => (
+            <button key={a} type="button" aria-pressed={shownArea === a} onClick={() => setArea(a)} className={`min-h-9 rounded-pill px-3 text-[13px] transition-colors ${shownArea === a ? 'bg-selected text-inverse' : 'bg-white/80 shadow-[inset_0_0_0_1px_var(--line-subtle)] hover:bg-white'}`}>
+              {AREA_LABEL[a]}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {shownArea ? <AreaTimeline key={shownArea} weeks={weeks} area={shownArea} prefer="front" current={last.id} /> : null}
+    </section>
   )
 }
 

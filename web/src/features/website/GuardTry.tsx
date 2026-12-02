@@ -11,7 +11,7 @@ type Result = { ask: string; out: VoiceGuardProbe | VoiceGuardTry; typed: boolea
 /**
  * Judge stop 06: try to make Wisp say a number that is not in its readings. Type anything: Gemini writes the one sentence Wisp
  * would speak, and the same guard the live voice uses (api /v1/demo/voice-guard) decides, word by word, on Mei's readings.
- * The two chips are pre-written lines (no model). Needs no microphone and no sign-in; the voice button opens the real thing.
+ * The three chips are pre-written lines (no model); the third has no number at all, only a change her readings do not show. Needs no microphone and no sign-in; the voice button opens the real thing.
  */
 export function GuardTry() {
   const [res, setRes] = useState<Result>(null)

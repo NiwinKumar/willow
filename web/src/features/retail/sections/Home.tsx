@@ -1,4 +1,4 @@
-import { History, Mail } from 'lucide-react'
+import { ChevronDown, History, Mail } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -7,7 +7,7 @@ import { useRetailData } from '../context'
 import { kindOfKey, laneOf, type DecisionCard } from '../decisions'
 import { Board, type Lane, type LaneId } from '../home/Board'
 import { AnswerItem, BriefPanel, CardView, LiveCampaign, ProgressItem, type Brief } from '../home/Cards'
-import { campaignTotals, changeText, demandTrends, pooledRate, portfolio, risingGoal, weekBrief } from '../home/dashboard'
+import { completeMonths, campaignTotals, changeText, demandTrends, pooledRate, portfolio, risingGoal, weekBrief } from '../home/dashboard'
 import { GuideChip, GuidePanel, useGuide } from '../home/Guide'
 import { ProofPanel } from '../home/ProofPanel'
 import { DemandPanel, FunnelPanel, KpiBand, marks, portfolioNote, type Tile } from '../home/Pulse'
@@ -29,24 +29,32 @@ import { InsightsGate } from './shared'
 /*
  * Home: the organisation's dashboard (research/finals/06 §6.4; owner feedback Nov 27 and Nov 28).
  *
- * The person came to learn how their products are doing and what needs them. The top bar already says who they
- * are (logo, name, role), so Home has no title block of its own. Two columns, then sections:
+ * Calm mode (Dec 2; a juror scored usability 6/10: too many panels, charts and terms at once). The first view
+ * answers "how are we doing, and what needs me?" and nothing else:
  *
- *   ┌──────────────── information (3/4) ────────────────┬── Needs you (1/4) ──┐
- *   │ This week: 2-3 sentences from the figures (code)  │ top 3 decisions     │
- *   │ KPI band, per role (4 tiles, each opens a section)│ (full cards)        │
- *   │ How your products compare (users vs same goals)   │ Latest: requests,   │
- *   │ What people come for  │  Campaign funnel          │ answers, results    │
- *   └───────────────────────────────────────────────────┴─────────────────────┘
- *   Decisions: the rest, one lane at a time (More to decide · In progress · Results)
- *   Evidence requests
+ *   Simulated-cohort notice (the shell, above every page: an honesty rule, always first)
+ *   This week: the headline sentence (code, from the figures)
+ *   Needs you: the top three decisions, real cards, "See all N" when there are more
+ *   One row of four KPI tiles, per role (each opens its section)
+ *   [ Show everything ]   (remembered per device; collapsed by default; a ?lane= link opens it)
  *
- * Phones stack it as: This week, KPIs, Needs you, then the panels. One click away: Weekly digest, Decision
- * log (side panel), a brief (side panel), Ask. The first-run guide folds into a chip once two steps are done.
+ * One click away, unchanged and in the same order: the rest of the brief, the first-run guide, how your products
+ * compare, what people come for, the campaign funnel, Latest, the decision board and evidence requests. Nothing
+ * is removed; the button sits above what it opens, so nothing above it moves. Retailer and brand seats differ
+ * only in their tiles and wording, as before. Also one click away: Weekly digest, Decision log, a brief, Ask.
  * Four tests for each part are in its own file's header (home/*.tsx).
  */
 
 const PRIORITY = SLOTS
+/** "Show everything" on Home, remembered per device ('1' open). */
+const MORE_KEY = 'willow.proof.homeMore'
+const readMore = () => {
+  try {
+    return localStorage.getItem(MORE_KEY) === '1'
+  } catch {
+    return false
+  }
+}
 
 export default function Home() {
   return (
@@ -58,20 +66,14 @@ export default function Home() {
 
 function HomeSkeleton() {
   return (
-    <div aria-hidden className="grid grid-cols-1 gap-x-6 gap-y-6 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_320px]">
-      <div className="flex flex-col gap-6">
-        <div className="flex flex-col gap-2">
-          <Bone className="h-4 w-[min(640px,92%)]" />
-          <Bone className="h-4 w-[min(460px,70%)]" />
-        </div>
-        <SkeletonPanel height={116} />
-        <SkeletonPanel height={300} />
-      </div>
-      <div className="flex flex-col gap-3">
-        <Bone className="h-5 w-24" />
+    <div aria-hidden className="flex flex-col gap-6">
+      <Bone className="h-4 w-[min(640px,92%)]" />
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+        <SkeletonPanel height={196} />
         <SkeletonPanel height={196} />
         <SkeletonPanel height={196} />
       </div>
+      <SkeletonPanel height={116} />
     </div>
   )
 }
@@ -84,6 +86,16 @@ function Body({ d }: { d: Insights }) {
   const decide = useDecide()
   const [brief, setBrief] = useState<Brief | null>(null)
   const [guideOpen, setGuideOpen] = useState(false)
+  // calm mode: collapsed by default; a shared link to a lane opens it so the lane it points at is on screen
+  const [more, setMore] = useState(() => param('lane') !== null || readMore())
+  const showMore = (open: boolean) => {
+    setMore(open)
+    try {
+      localStorage.setItem(MORE_KEY, open ? '1' : '0')
+    } catch {
+      /* private mode or blocked storage: the choice just isn't remembered */
+    }
+  }
   const board = useRef<HTMLElement>(null)
 
   const items = decisions.data?.items ?? {}
@@ -125,8 +137,10 @@ function Body({ d }: { d: Insights }) {
   const market = pooledRate(rows)
   const camp = campaignTotals(own)
   const focusGoals = useMemo(() => new Set(brand ? rows.filter((r) => r.brand === brand).flatMap((r) => r.goal_ids) : []), [rows, brand])
-  const demand = useMemo(() => demandTrends(d.needs_by_month, focusGoals), [d.needs_by_month, focusGoals])
-  const people = d.needs_by_month?.people ?? []
+  // complete months only: a month two days in is not a fall
+  const nbm = useMemo(() => completeMonths(d.needs_by_month), [d.needs_by_month])
+  const demand = useMemo(() => demandTrends(nbm, focusGoals), [nbm, focusGoals])
+  const people = nbm?.people ?? []
   const peopleChange = people.length > 1 && people.at(-2) ? ((people.at(-1) ?? 0) - (people.at(-2) ?? 0)) / (people.at(-2) ?? 1) : null
   const name = org?.kind === 'brand' ? (brand ?? org.name) : (org?.name ?? brand ?? 'Your range')
   const briefLines = weekBrief({ mix, name: mix === 'brand' ? (brand ?? name) : name, p, rate, market, rising: risingGoal(demand.rows), camp })
@@ -172,7 +186,7 @@ function Body({ d }: { d: Insights }) {
           { id: 'coverage', label: scope === 'range' ? 'Range measured' : 'Catalog measured', value: int(p.measured), unit: `of ${int(p.total)}`, note: `${p.total ? pct(p.measured / p.total) : '—'} · ${portfolioNote(p)}`, mark: marks.meter(p.total ? p.measured / p.total : null, `${p.measured} of ${p.total} products measured`), to: `${sectionPath('range')}${carry}` },
           { id: 'proven', label: 'Proven', value: int(p.proven), unit: `of ${int(p.measured)} measured`, note: p.measured ? (p.promising ? `${int(p.promising)} Promising, close behind` : 'None Promising') : 'Nothing measured yet', mark: marks.ring(proofScore, `${p.proven} of ${p.measured} measured products are Proven`), to: `${sectionPath('products')}${carry}` },
           // People, not the least-served group: that group is already a decision card in Needs you.
-          { id: 'people', label: 'People measured', value: int(d.needs_by_month?.people.at(-1) ?? null), unit: 'this month', note: d.needs_by_month && d.needs_by_month.people.length > 1 ? `${changeText(peopleChange)} on the month before` : 'with a reading', mark: d.needs_by_month ? marks.spark(d.needs_by_month.people, `People with a reading per month: ${d.needs_by_month.people.map((n) => int(n)).join(', ')}`, 'ink') : undefined, to: `${sectionPath('customers')}${carry}` },
+          { id: 'people', label: 'People measured', value: int(nbm?.people.at(-1) ?? null), unit: nbm?.months.length ? `in ${new Date(`${nbm.months.at(-1)}-01T12:00:00Z`).toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' })}` : 'per month', note: nbm && nbm.people.length > 1 ? `${changeText(peopleChange)} on the month before` : 'with a reading', mark: nbm ? marks.spark(nbm.people, `People with a reading per month: ${nbm.people.map((n) => int(n)).join(', ')}`, 'ink') : undefined, to: `${sectionPath('customers')}${carry}` },
           campaignTile,
         ]
 
@@ -228,6 +242,7 @@ function Body({ d }: { d: Insights }) {
   const laneParam = param('lane') as LaneId | null
   const lane: LaneId = laneParam && lanes.some((l) => l.id === laneParam) ? laneParam : (lanes.find((l) => l.items.length)?.id ?? 'decide')
   const openLane = (l: LaneId) => {
+    setMore(true)
     setParam({ lane: l })
     requestAnimationFrame(() => board.current?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }))
   }
@@ -240,40 +255,20 @@ function Body({ d }: { d: Insights }) {
     ...live.map((c): Update => ({ key: `live-${c.id}`, kind: 'live', text: <><span className="font-medium">{c.product ?? c.product_id}</span>: campaign live, {int(c.stats.reach ?? c.stats.impressions)} reached</>, meta: 'Lift once each group has 10 people', to: `${sectionPath('campaigns', c.id)}${carry}` })),
   ]
 
+  const headline = sentences.slice(0, 1)
+  const briefRest = sentences.slice(1)
   return (
     <div className="flex flex-col gap-10">
-      {!guide.hidden && !guide.compact ? <GuidePanel g={guide} /> : null}
-
-      {/* A fixed frame (owner feedback, Nov 28: nothing appears or disappears with the data). Top: the summary,
-          key numbers and the comparison on the left; two decision slots on the right that stretch to the left
-          column's height. Below: demand, the funnel and Latest side by side, equal height. */}
       <div className="flex flex-col gap-6">
-      <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="flex min-w-0 flex-col gap-6">
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-            {loadingCards ? (
-              <span aria-hidden className="flex min-w-0 flex-1 flex-col gap-2 pt-1">
-                <Bone className="h-4 w-[min(640px,92%)]" />
-                <Bone className="h-4 w-[min(460px,70%)]" />
-              </span>
-            ) : (
-              <p key={sentences.join('')} className="m-0 min-w-[min(100%,440px)] max-w-[68ch] flex-1 text-proof-answer text-ink-2 [text-wrap:pretty] animate-[wFadeIn_.3s_ease_both]">
-                {sentences.map((s, i) => (
-                  <span key={i} className={i === 0 ? 'font-medium text-ink' : ''}>
-                    {s}{' '}
-                  </span>
-                ))}
-              </p>
-            )}
-            {!guide.hidden && guide.compact ? <GuideChip g={guide} open={guideOpen} onToggle={() => setGuideOpen((o) => !o)} /> : null}
-          </div>
-          {!guide.hidden && guide.compact && guideOpen ? <GuidePanel g={guide} onClose={() => setGuideOpen(false)} /> : null}
-        </div>
-
-        <div>{loadingCards ? <SkeletonPanel height={116} /> : <KpiBand tiles={tiles} label={`${name} at a glance`} />}</div>
-        <ProofPanel className="flex-1" loading={loadingCards} rows={inScope} mix={mix} scopeWord={scope === 'range' ? 'your range' : 'the catalog'} weeks={d.cohort.weeks} brand={brand} onRetry={prodState.status === 'failed' ? retryProducts : undefined} />
-        </div>
+        {loadingCards ? (
+          <span aria-hidden className="flex flex-col gap-2 pt-1">
+            <Bone className="h-4 w-[min(640px,92%)]" />
+          </span>
+        ) : (
+          <p key={headline.join('')} className="m-0 max-w-[68ch] text-proof-answer font-medium text-ink [text-wrap:pretty] animate-[wFadeIn_.3s_ease_both]">
+            {headline}
+          </p>
+        )}
 
         <NeedsYou
           count={decide_.length}
@@ -281,31 +276,63 @@ function Body({ d }: { d: Insights }) {
           empty={mix === 'brand' && !rows.some((r) => r.brand === brand) ? <NoProducts brand={brand} /> : undefined}
           cards={mix === 'brand' && !rows.some((r) => r.brand === brand) ? [] : priority.map((c, i) => cardOf(c, i, { lead: i === 0, rail: true }))}
           actions={
-            org ? (
-              <>
-                <IconButton to={`${sectionPath('digest')}${carry}`} label="Weekly digest">
-                  <Mail size={15} strokeWidth={1.6} aria-hidden />
-                </IconButton>
-                <IconButton onClick={() => setParam({ log: '1' }, { push: true })} label="Decision log">
-                  <History size={15} strokeWidth={1.6} aria-hidden />
-                </IconButton>
-              </>
-            ) : null
+            <>
+              {!loadingCards && rest.length ? (
+                <Button size="sm" kind="ghost" onClick={() => openLane('decide')}>
+                  See all {int(decide_.length)}
+                </Button>
+              ) : null}
+              {org ? (
+                <>
+                  <IconButton to={`${sectionPath('digest')}${carry}`} label="Weekly digest">
+                    <Mail size={15} strokeWidth={1.6} aria-hidden />
+                  </IconButton>
+                  <IconButton onClick={() => setParam({ log: '1' }, { push: true })} label="Decision log">
+                    <History size={15} strokeWidth={1.6} aria-hidden />
+                  </IconButton>
+                </>
+              ) : null}
+            </>
           }
         />
 
+        <div>{loadingCards ? <SkeletonPanel height={116} /> : <KpiBand tiles={tiles} label={`${name} at a glance`} />}</div>
       </div>
 
-      <div className="grid grid-cols-1 items-stretch gap-6 md:grid-cols-2 xl:grid-cols-12">
-        <DemandPanel className="md:col-span-2 xl:col-span-5" months={demand.months} rows={demand.rows} brand={mix === 'brand' ? brand : null} />
-        <FunnelPanel className="xl:col-span-4" loading={loadingCampaigns} t={camp} samples={own.filter((c) => c.sample).length} promoteTo={promoteTo} campaignsTo={promoteTo} canPromote={canDecide} onRetry={campaignsState.failed ? () => void campaignsState.retry() : undefined} />
-        <LatestPanel className="xl:col-span-3" loading={loadingCards || loadingCampaigns || requests.status === 'loading'} updates={updates} total={updates.length} onAll={() => openLane('results')} />
-      </div>
-      </div>
+      <div className="flex flex-col gap-6">
+        <div>
+          <Button kind="ghost" expanded={more} controls="home-more" onClick={() => showMore(!more)}>
+            {more ? 'Show less' : 'Show everything'}
+            <ChevronDown size={15} strokeWidth={1.7} aria-hidden className={`transition-transform duration-200 motion-reduce:transition-none ${more ? 'rotate-180' : ''}`} />
+          </Button>
+        </div>
+        {/* Kept mounted while closed (display: none), so lanes and panels keep their state; opening replays the
+            page's own entrance (proofPage, which retail.css cuts to a fade under reduced motion). */}
+        <div id="home-more" className={more ? 'flex flex-col gap-10 animate-[proofPage_.24s_var(--ease-standard)_both]' : 'hidden'}>
+          {briefRest.length || !guide.hidden ? (
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+                {briefRest.length && !loadingCards ? <p className="m-0 min-w-[min(100%,440px)] max-w-[68ch] flex-1 text-proof-answer text-ink-2 [text-wrap:pretty]">{briefRest.join(' ')}</p> : null}
+                {!guide.hidden && guide.compact ? <GuideChip g={guide} open={guideOpen} onToggle={() => setGuideOpen((o) => !o)} /> : null}
+              </div>
+              {!guide.hidden && !guide.compact ? <GuidePanel g={guide} /> : null}
+              {!guide.hidden && guide.compact && guideOpen ? <GuidePanel g={guide} onClose={() => setGuideOpen(false)} /> : null}
+            </div>
+          ) : null}
 
-      <Board ref={board} lanes={lanes} lane={lane} onLane={(l) => setParam({ lane: l })} />
+          <ProofPanel loading={loadingCards} rows={inScope} mix={mix} scopeWord={scope === 'range' ? 'your range' : 'the catalog'} weeks={d.cohort.weeks} brand={brand} onRetry={prodState.status === 'failed' ? retryProducts : undefined} />
 
-      {org ? <Requests inbox={inbox} outbox={outbox} loading={requests.status === 'loading'} /> : null}
+          <div className="grid grid-cols-1 items-stretch gap-6 md:grid-cols-2 xl:grid-cols-12">
+            <DemandPanel className="md:col-span-2 xl:col-span-5" months={demand.months} rows={demand.rows} brand={mix === 'brand' ? brand : null} />
+            <FunnelPanel className="xl:col-span-4" loading={loadingCampaigns} t={camp} samples={own.filter((c) => c.sample).length} promoteTo={promoteTo} campaignsTo={promoteTo} canPromote={canDecide} onRetry={campaignsState.failed ? () => void campaignsState.retry() : undefined} />
+            <LatestPanel className="xl:col-span-3" loading={loadingCards || loadingCampaigns || requests.status === 'loading'} updates={updates} total={updates.length} onAll={() => openLane('results')} />
+          </div>
+
+          <Board ref={board} lanes={lanes} lane={lane} onLane={(l) => setParam({ lane: l })} />
+
+          {org ? <Requests inbox={inbox} outbox={outbox} loading={requests.status === 'loading'} /> : null}
+        </div>
+      </div>
 
       <p className="m-0 border-t border-line pt-4 text-proof-small text-ink-2">
         Simulated cohort ({cohortSizeText(d.cohort)}): every card and figure here is composed from it and labelled as such wherever it is exported.

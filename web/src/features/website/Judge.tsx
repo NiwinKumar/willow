@@ -62,7 +62,7 @@ function faqs(): Faq[] {
   const e = evidence.evals?.headline
   return [
     { q: 'Is the data real?', a: 'The measurements are: every number is computed from a photo by the engine. Mei’s photos are generated and Proof’s cohort is simulated, and both are labelled wherever they appear.', to: '/evidence#simulated', link: 'What is simulated' },
-    { q: 'How was the measurement validated?', a: 'Against itself. Each reading is judged against the spread of your own baseline photos. It is not clinically validated. An instrument test on real photos across skin tones is done; repeat check-ins on real people over weeks are planned.', to: '/evidence#bands', link: 'The normal range, measured' },
+    { q: 'How was the measurement validated?', a: 'Against itself. Each reading is judged against the spread of your own baseline photos. It is not clinically validated. An instrument test on real photos across skin tones, with simulated retakes, is done; repeat check-ins on real people over weeks are planned.', to: '/evidence#bands', link: 'The normal range, measured' },
     {
       q: 'What does it cost to run?',
       a: checkIn && answer ? `About ${checkIn} for a face check-in and ${answer} for a Wisp answer, from medians in the production logs at list prices.` : 'Cost per check-in and per answer is measured from the production logs.',
@@ -147,7 +147,7 @@ export default function Judge() {
     document.title = 'Judge tour · Willow'
     judge.start()
     leaveDemo()
-    // /judge#guard-try (the presenter console's card 7): straight to stop 06 once the page has drawn
+    // /judge#guard-try (the presenter console's guard card): straight to stop 06 once the page has drawn
     if (window.location.hash === '#guard-try') {
       const t = window.setTimeout(() => document.getElementById('guard-try')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 400)
       return () => window.clearTimeout(t)
@@ -411,7 +411,7 @@ export default function Judge() {
           <li className="flex">
             <Link to="/evidence" className="glass flex min-h-[76px] w-full flex-col justify-center gap-1 rounded-[28px] px-5 py-3.5 text-ink no-underline transition-[scale] duration-200 ease-standard active:scale-[.985]">
               <span className="text-[17px]">How we know <span aria-hidden>→</span></span>
-              <span className="text-[13px] leading-[1.4] text-ink-2">The eval results with their failures, what each check does, cost per use, and four ways to try to break Wisp.</span>
+              <span className="text-[13px] leading-[1.4] text-ink-2">The eval results with their failures, what each check does, cost per use, and five ways to try to break Wisp.</span>
             </Link>
           </li>
         </ul>

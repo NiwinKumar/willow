@@ -22,7 +22,7 @@ import { WhyAblation } from './WhyAblation'
 const BACKDROP = 'radial-gradient(42% 42% at 88% 12%, rgba(156,211,255,.5), transparent 70%), radial-gradient(42% 44% at 8% 82%, rgba(216,184,255,.42), transparent 70%), var(--bg-canvas)'
 
 /** What is tested and what is not yet, said plainly (docs/METRICS.md "Validation" lists the planned work). */
-const INSTRUMENT_DONE = 'Instrument test on real photos across skin tones: done (see “Same photo, retaken” below).'
+const INSTRUMENT_DONE = 'Instrument test on real photos across skin tones, with simulated retakes: done (see “Same photo, retaken” below).'
 const NOT_YET = [
   'Repeat check-ins on real people over weeks: planned, not done.',
   'A noise band per skin-tone group: planned, not done.',

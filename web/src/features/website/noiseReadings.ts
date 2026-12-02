@@ -1,5 +1,5 @@
 import type { MetricId, Unit } from '../../data/types'
-import { decimalsFor, fmtValue, METRIC_META, unitOf } from '../../lib/metrics.ts'
+import { decimalsFor, fmtValue, METRIC_META, NOT_SHOWN, unitOf } from '../../lib/metrics.ts'
 
 /**
  * "Same face, two photos" on the judge tour (NoiseDemo.tsx): each of Mei's five week-one face photos measured on its
@@ -34,7 +34,8 @@ export const NOISE_READINGS = {
 } satisfies Partial<Record<MetricId, Reading>>
 
 export type NoiseMetric = keyof typeof NOISE_READINGS
-export const NOISE_METRICS = Object.keys(NOISE_READINGS) as NoiseMetric[]
+// the measures offered: those the app shows (shine and glow were measured in that run, but the app no longer shows them)
+export const NOISE_METRICS = (Object.keys(NOISE_READINGS) as NoiseMetric[]).filter((m) => !NOT_SHOWN.has(m))
 /** Photo numbers as people count them (1-5). */
 export const PHOTOS = [1, 2, 3, 4, 5] as const
 export type Photo = (typeof PHOTOS)[number]

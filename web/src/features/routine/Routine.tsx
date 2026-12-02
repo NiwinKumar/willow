@@ -11,7 +11,6 @@ import { useData } from '../../data/useData'
 import { localDay } from '../../lib/api'
 import { fmtDate, plural } from '../../lib/format'
 import { AddProductSheet, type AddPreset } from './AddProductSheet'
-import { readForearm } from '../home/forearm'
 import { CategoryOrb } from './productUi'
 import { ProductSheet, type ProductTarget } from './ProductSheet'
 import { useProductTests } from './productTests'
@@ -23,7 +22,7 @@ import { SlotCard } from './SlotCard'
 import { LAST_USED_DAYS, lastUse, lastUsedShort } from './lastUsed'
 import { SponsoredCard } from './SponsoredCard'
 import { ProvenForYou, SampleSponsored } from './proven'
-import { ProductTests, TestStrip } from './TestsTab'
+import { ProductTests } from './TestsTab'
 import { RoutineHistory } from './RoutineHistory'
 import { Suggestions } from './Suggestions'
 import { suggestionsOf } from './suggestedToday'
@@ -152,7 +151,6 @@ export default function Routine() {
     }
   }
 
-  const testRead = readForearm(treated, controls, tests.running)
   const suggested = suggestionsOf(findings, current, usedLastNight)
   const showTests = tab === 'tests' && !loading && !failed
   const showVerdict = tab === 'verdict' && !loading && !failed
@@ -236,11 +234,12 @@ export default function Routine() {
 
       {attention && !showTests && !showVerdict && current.length ? (
         <div className="@container">
-          {/* The side card keeps its own height: a short test or suggestion card never stretches to the check beside it. */}
-          <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 @min-[1020px]:grid-cols-[minmax(0,1fr)_360px]">
+          {/* The check and the side column share one height: the last side card grows to the check's foot, so no gap opens below either. */}
+          <div className="grid grid-cols-[minmax(0,1fr)] items-stretch gap-3 @min-[1020px]:grid-cols-[minmax(0,1fr)_360px]">
             <RoutineCheckCard check={check} findings={findings} count={current.length} onFind={find} onAlternate={alternateFinding} fixes={fixes.data} onApplyFix={applyFix} onSee={setChecking} />
-            <div className="flex min-w-0 flex-col gap-3 empty:hidden">
-              {suggested.any ? <Suggestions findings={findings} entries={current} usedLastNight={usedLastNight} onFind={find} onAlternate={alternate} /> : <TestStrip read={testRead} onStart={() => setTab('tests')} />}
+            {/* Beside the check only the unpaid picks; today's suggestions sit with Morning and Evening below, and
+                product tests have their own tab. */}
+            <div className="flex min-w-0 flex-col gap-3 empty:hidden @min-[1020px]:[&>*:last-child]:flex-1">
               {/* Unpaid picks from Willow Proof for the person's goals, beside today's suggestions (proven.tsx). */}
               <ProvenForYou goals={data.goals} exclude={[...everAdded]} skinType={data.profile.skin_type} onView={(productId) => setInfo({ productId })} />
             </div>
@@ -351,7 +350,7 @@ export default function Routine() {
               />
             ))}
             <div className="side flex min-w-0 flex-col gap-3 empty:hidden @min-[620px]:col-span-2 @min-[1020px]:col-span-1">
-              {suggested.any ? <TestStrip read={testRead} onStart={() => setTab('tests')} /> : null}
+              {suggested.any ? <Suggestions findings={findings} entries={current} usedLastNight={usedLastNight} onFind={find} onAlternate={alternate} /> : null}
               <SponsoredCard
                 inRoutine={everAdded}
                 onView={(productId) => {

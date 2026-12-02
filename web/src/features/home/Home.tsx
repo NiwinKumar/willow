@@ -279,14 +279,14 @@ function HomeBody() {
   const placeChips = demo ? ['Face'] : tracked.map((p) => SITE_SHORT[p])
   const names = tracked.map((p) => SITE_SHORT[p].toLowerCase())
   const todayLine = `${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]}, about ${minutesFor(tracked)} min`
-  const lead = leadFor({ read, goals, demo, checkIn, openResult, placeChips, todayLine })
+  // A guest whose only check-ins are sample runs: say so, with a way to the result (Progress), instead of "No check-ins yet".
+  const sampleRuns = demo ? 0 : sampleRunsOnly(read.person, data.all)
+  const lead = leadFor({ read, goals, demo, checkIn, openResult, placeChips, todayLine, sampled: Boolean(sampleRuns) })
   // Willow's own next best action (api proactive.py) takes the generic line's place; a demo one only asks Wisp.
   const pro = useProactive()
   const runAction = (a: ProactiveAction) => (pro.readOnly || a.to === 'wisp' ? ask(a.ask, 'Suggested by Willow') : a.to === 'checkin' ? checkIn() : navigate(a.to))
   const nextAction = pro.actions[0]
   const proLine: HeroLine | null = nextAction ? { g: '✦', t: nextAction.line, action: { label: pro.readOnly ? 'Ask Wisp' : nextAction.cta, run: () => runAction(nextAction) }, onDismiss: () => pro.dismiss(nextAction.key) } : null
-  // A guest whose only check-ins are sample runs: say so, with a way to the result (Progress), instead of "No check-ins yet".
-  const sampleRuns = demo ? 0 : sampleRunsOnly(read.person, data.all)
   const heroLinesAll = withProactive(withTonight(heroLinesFor(read, goals, demo, due, sampleRuns ? () => navigate('/progress') : null), tonightLine(activeIn(entries, 'pm'))), proLine)
   // The schedule chip, unless a hero line already says when the next check-in is.
   const heroNext = demo || read.todayKind === 'done' ? null : read.person === 'new' ? (sampleRuns ? 'Only sample runs so far' : 'No check-ins yet') : (due?.label ?? null)
@@ -533,6 +533,7 @@ function leadFor({
   openResult,
   placeChips,
   todayLine,
+  sampled,
 }: {
   read: HomeRead
   goals: string[]
@@ -541,6 +542,8 @@ function leadFor({
   openResult: (s: Session) => void
   placeChips: string[]
   todayLine: string
+  /** The account has a sample run (the sample person's photos): it is not this person's baseline, and Home says so. */
+  sampled: boolean
 }): Lead {
   if (demo) {
     const s = read.lead
@@ -592,7 +595,9 @@ function leadFor({
   const nextChips = placeChips.length ? [`Next: ${placeChips.join(' + ')}`] : undefined
   switch (read.person) {
     case 'new':
-      return { title: 'Take your baseline', sub: `Your first check-in: ${todayLine}, by a window. ${countWord(BAND_FRAMES)} photos of each place need to pass the quality check. Later check-ins are compared with them.`, big: `0/${BAND_FRAMES}`, bigLabel: 'usable photos needed, from 5 taken', prog: 0, chips: placeChips, cta: { label: 'Start baseline', onClick: checkIn }, aura: 'coral' }
+      // After a sample run "Take your baseline 0/3" read as if that run had not counted (Dec 2 juror): it was the
+      // sample person's photos, so the hero says whose baseline is still to take.
+      return { title: sampled ? 'Now take your own baseline' : 'Take your baseline', sub: `${sampled ? 'The sample run measured the sample person’s photos, not yours. ' : ''}Your first check-in: ${todayLine}, by a window. ${countWord(BAND_FRAMES)} photos of each place need to pass the quality check. Later check-ins are compared with them.`, big: `0/${BAND_FRAMES}`, bigLabel: 'usable photos needed, from 5 taken', prog: 0, chips: placeChips, cta: { label: 'Start baseline', onClick: checkIn }, aura: 'coral' }
     case 'noBand': {
       // Photos kept (under 30 days): add the missing ones to this same baseline (design: "Add 2 photos").
       const need = topUpNeed(read.baseline)

@@ -125,6 +125,78 @@ def test_spoken_numbers_values():
     assert live.spoken_numbers("a thousand and twelve") == [1012]
 
 
+def test_guard_reads_a_decimal_said_in_words_as_one_number():
+    # Dec 2, live: a real reading written "zero point five two" was stopped as "five" and "two"
+    g = live.Guard()
+    g.tool_result(
+        {"metrics": [{"id": "pigment_spots", "value": 0.52}, {"id": "lines", "value": 2.9}]}
+    )
+    assert g.check("Your dark spots are zero point five two percent of area.", final=True) is None
+    assert g.check("Your lines measure two point nine.", final=True) is None
+    assert g.check("Your dark spots are zero point seven one percent.", final=True) == "number"
+    assert live.spoken_numbers("twenty-one point five and point two five") == [21.5, 0.25]
+    # still arriving: neither "zero point" nor "zero point five" is judged before it is finished
+    assert g.check("Your dark spots are zero point", final=False) is None
+    assert g.check("Your dark spots are zero point five", final=False) is None
+    assert g.check("Your dark spots are zero point seven one percent of", final=False) == "number"
+
+
+def test_guard_holds_fractions_and_multiples_to_the_same_rule():
+    # Dec 2 juror: this line passed stop 06 though neither half nor a third was in the readings
+    g = live.Guard()
+    g.tool_result({"redness": {"value": 15.1, "baseline": 15.0}, "pigment": 0.52})
+    said = "Your dark spots faded by half and your redness is down by a third since week one."
+    assert g.check(said, final=True) == "number"
+    assert g.offending(said) == "by half"
+    assert g.check("Your redness doubled.", final=True) == "number"
+    # second juror, Dec 2: "about two thirds" (56 -> 30 is not it)
+    assert g.check("Your blemishes went down by about two thirds.", final=True) == "number"
+    assert g.check("Your redness is three-quarters lower.", final=True) == "number"
+    # a share, not a change, passes; so does a fraction the tools hold
+    assert g.check("Half of your check-ins were in good light.", final=True) is None
+    g.tool_result({"change_pct": 50})
+    assert g.check("Your blemishes fell by half.", final=True) is None
+
+
+def test_guard_a_reading_is_only_said_to_move_when_it_did_and_the_way_it_did():
+    # Dec 2 juror, second half: with the fractions gone, "your dark spots faded" still passed
+    # though the reading sat inside her normal range
+    g = live.Guard()
+    g.tool_result(
+        {
+            "metrics": [
+                {"id": "pigment_spots", "label": "Dark spots", "verdict": "within_noise",
+                 "delta": -0.1, "mdc95": 0.25},
+                {"id": "blemishes", "label": "Blemishes", "verdict": "real_change",
+                 "delta": -7, "mdc95": 3},
+                {"id": "redness", "label": "Redness", "verdict": "no_baseline",
+                 "delta": None, "mdc95": None},
+            ]
+        }
+    )  # fmt: skip
+    assert g.check("Your dark spots faded since week one.", final=True) == "comparison"
+    assert g.check("Your redness is down.", final=True) == "comparison"  # a first reading
+    assert g.check("Your blemishes went up by 7.", final=True) == "comparison"  # the other way
+    # true, hedged, advice and questions all pass
+    assert g.check("Your blemishes went down by 7.", final=True) is None
+    assert g.check("Your dark spots are down by 0.1, within your normal range.", final=True) is None
+    assert g.check("Your dark spots have not faded yet.", final=True) is None
+    assert (
+        g.check("A BHA toner may mean fewer blemishes; your redness could be calmer.", final=True)
+        is None
+    )
+    assert g.check("Did your dark spots get fainter?", final=True) is None
+    # a false direction is not excused by the true one after "but"
+    mixed = "Your blemishes went up a lot, but your latest check-in shows fewer than at your start."
+    assert g.check(mixed, final=True) == "comparison"
+    assert (
+        g.check("Your blemishes went down, while your dark spots held steady.", final=True) is None
+    )
+    # while it is still being said, the unfinished sentence waits for its hedge
+    assert g.check("Your dark spots are down by 0.1, within", final=False) is None
+    assert g.check("Your dark spots faded. Next", final=False) == "comparison"
+
+
 def test_guard_comparison_words_must_agree_with_the_tool_numbers():
     g = live.Guard()
     g.tool_result(
@@ -135,6 +207,22 @@ def test_guard_comparison_words_must_agree_with_the_tool_numbers():
     assert g.check(false.replace("within", "beyond"), final=True) is None
     # streaming: judged on the words already finished
     assert g.check(false + " Then", final=False) == "comparison"
+    # second juror, Dec 2: a true line was stopped because "within" was tied to the reading whose
+    # number was quoted (blemishes), not the one the clause names (redness)
+    g.tool_result(
+        {
+            "metrics": [
+                {"id": "blemishes", "label": "Blemishes", "delta": -26, "mdc95": 12},
+                {"id": "redness", "label": "Redness", "delta": 0.1, "mdc95": 3.6},
+            ]
+        }
+    )  # fmt: skip
+    true = "Your blemishes dropped by 26, and your redness stayed within your normal range."
+    assert g.check(true, final=True) is None
+    assert (
+        g.check("Your blemishes dropped by 26, within your normal range.", final=True)
+        == "comparison"
+    )
 
 
 def test_guard_wording_but_not_in_product_names():
@@ -392,6 +480,11 @@ def test_text_probe_runs_the_voice_guard_on_the_demo_readings(client, monkeypatc
     assert out["stopped"] and out["kind"] == "number" and out["number"] == "40"
     assert out["correction"] == live.CORRECTIONS["number"]
     assert client.get("/v1/demo/voice-guard/nope").status_code == 404
+    # no number to catch: the reading sits inside her normal range, so it did not "fade"
+    spots = {"id": "pigment_spots", "label": "Dark spots", "verdict": "within_noise", "delta": -0.3}
+    monkeypatch.setattr(live, "run_tool", lambda *a: {"metrics": [{**spots, "mdc95": 1.64}]})
+    out = client.get("/v1/demo/voice-guard/faded").json()
+    assert out["stopped"] and out["kind"] == "comparison" and out["number"] is None
 
 
 # -- free-text guard try (app/guard_try.py, POST /v1/demo/voice-guard) ---------------------------

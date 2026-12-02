@@ -283,6 +283,12 @@ export function RoutineEffectCard({ effect, sessions, onOpen, onAsk, asOf, asOfT
   // Fitted, the headline is one short line (the full sentence is the scrolling layout's).
   const more = hidden <= 0 ? '' : fits ? ` · ${hidden} more on Routine` : ` · ${plural(hidden, 'product')} on Routine`
   const summary = fit ? `${effectSummaryShort(effect.counts)}${asOf ? ` · as of ${asOf}` : ''}${more}` : `${effectSummary(effect.counts)}${asOf ? ` As of the last check-in, ${asOf}.` : ''}`
+  // An active shared by several products is said once, above the rows (Dec 2 review: the same "Shares an active"
+  // note on every row was noise); a product's own overlap note stays on its row when it is the only one.
+  const overlapOf = (r: EffectRow) => (r.flag?.kind === 'overlap' ? (/^Shares (.+?) with /.exec(r.flag.text)?.[1] ?? null) : null)
+  const shared = [...effect.rows.reduce((m, r) => (overlapOf(r) ? m.set(overlapOf(r)!, [...(m.get(overlapOf(r)!) ?? []), r]) : m), new Map<string, EffectRow[]>())].filter(([, rs]) => rs.length > 1)
+  const sharedActives = new Set(shared.map(([a]) => a))
+  const flagOf = (r: EffectRow) => (overlapOf(r) && sharedActives.has(overlapOf(r)!) ? null : r.flag)
   return (
     <section
       aria-label="Routine effect"
@@ -300,6 +306,17 @@ export function RoutineEffectCard({ effect, sessions, onOpen, onAsk, asOf, asOfT
           {summary}
         </p>
       </div>
+      {shared.map(([active, rs]) => (
+        <p key={active} className="m-0 flex animate-[wRise_.45s_.3s_both] items-center gap-2 rounded-[14px] bg-[#FFE3CF]/85 py-1.5 pr-1.5 pl-3 text-[12px] leading-[1.35]">
+          <span className="min-w-0 flex-1 text-pretty">
+            <span aria-hidden>△ </span>
+            {rs.length} products share {active}: keeping one is usually enough.
+          </span>
+          <button type="button" onClick={() => onAsk(`Do I need ${active} in ${rs.length} products: ${rs.map((x) => brandedName(x.e)).join(', ')}?`)} className="hit44 inline-flex flex-none items-center gap-0.5 rounded-pill bg-white/85 px-2.5 py-0.5 text-[12px] whitespace-nowrap text-ink shadow-[inset_0_0_0_1px_rgba(18,18,18,.08)] transition-colors hover:bg-white">
+            Ask Wisp <span aria-hidden>→</span>
+          </button>
+        </p>
+      ))}
       {/* Fitted: the list keeps room for its first row (the card's least height: Home scrolls below it); its
           rows grow to share a tall card up to a cap, and sit centred in what is left (never a lone row stretched
           into a big empty box; "safe": while they overflow they start at the top). */}
@@ -334,23 +351,23 @@ export function RoutineEffectCard({ effect, sessions, onOpen, onAsk, asOf, asOfT
                 style={{ animationDelay: `${i < EFFECT_ROWS ? 320 + i * 60 : 60}ms` }}
               >
                 <EffectRowBody r={r} sessions={sessions} asOfTime={asOfTime} short={fit} fade={intro} />
-                {r.flag && fit ? (
-                  <p title={r.flag.text} className="m-0 ml-[42px] flex items-center gap-2 rounded-[12px] bg-[#FFE3CF]/80 py-1 pr-1 pl-2.5 text-[11.5px] leading-[1.3]">
+                {flagOf(r) && fit ? (
+                  <p title={flagOf(r)!.text} className="m-0 ml-[42px] flex items-center gap-2 rounded-[12px] bg-[#FFE3CF]/80 py-1 pr-1 pl-2.5 text-[11.5px] leading-[1.3]">
                     <span className="min-w-0 flex-1">
                       <span aria-hidden>△ </span>
-                      {FLAG_SHORT[r.flag.kind]}
-                      <span className="sr-only">: {r.flag.text}</span>
+                      {FLAG_SHORT[flagOf(r)!.kind]}
+                      <span className="sr-only">: {flagOf(r)!.text}</span>
                     </span>
-                    <button type="button" onClick={() => onAsk(r.flag!.question)} className="hit44 inline-flex flex-none items-center gap-0.5 rounded-pill bg-white/85 px-2 py-px text-[11.5px] whitespace-nowrap text-ink shadow-[inset_0_0_0_1px_rgba(18,18,18,.08)] transition-colors hover:bg-white">
+                    <button type="button" onClick={() => onAsk(flagOf(r)!.question)} className="hit44 inline-flex flex-none items-center gap-0.5 rounded-pill bg-white/85 px-2 py-px text-[11.5px] whitespace-nowrap text-ink shadow-[inset_0_0_0_1px_rgba(18,18,18,.08)] transition-colors hover:bg-white">
                       Ask Wisp <span aria-hidden>→</span>
                     </button>
                   </p>
-                ) : r.flag ? (
+                ) : flagOf(r) ? (
                   // The note in full (never cut mid-word); Ask Wisp sits at the end of its text, so it reflows with it.
                   <p className="m-0 ml-[42px] rounded-[12px] bg-[#FFE3CF]/80 px-2.5 py-1.5 text-[11.5px] leading-[1.4] text-pretty">
                     <span aria-hidden>△ </span>
-                    {r.flag.text}{' '}
-                    <button type="button" onClick={() => onAsk(r.flag!.question)} className="hit44 inline-flex items-center gap-0.5 rounded-pill bg-white/85 px-2 py-px align-baseline text-[11.5px] whitespace-nowrap text-ink shadow-[inset_0_0_0_1px_rgba(18,18,18,.08)] transition-colors hover:bg-white">
+                    {flagOf(r)!.text}{' '}
+                    <button type="button" onClick={() => onAsk(flagOf(r)!.question)} className="hit44 inline-flex items-center gap-0.5 rounded-pill bg-white/85 px-2 py-px align-baseline text-[11.5px] whitespace-nowrap text-ink shadow-[inset_0_0_0_1px_rgba(18,18,18,.08)] transition-colors hover:bg-white">
                       Ask Wisp <span aria-hidden>→</span>
                     </button>
                   </p>
@@ -445,12 +462,10 @@ function FirstReadMeter({ days, checkIns, daysLeft }: { days: number; checkIns: 
   const left = FIRST_READ_CHECKINS - checkIns
   const when = daysLeft > 0 ? `in ${plural(daysLeft, 'day')}` : left > 0 ? `after ${plural(left, 'check-in')}` : 'at the next check-in'
   return (
-    <span role="img" aria-label={`First read ${when}: ${days} of ${FIRST_READ_DAYS} days of use, ${checkIns} of ${FIRST_READ_CHECKINS} check-ins since you started it.`} className="flex w-[36%] max-w-[170px] min-w-[96px] flex-none flex-col gap-1.5">
-      <span className="flex items-baseline justify-between gap-1 text-[10.5px] leading-none text-ink-2">
-        <span>First read</span>
-        <span className="font-mono tnum">
-          {days}/{FIRST_READ_DAYS}d
-        </span>
+    <span role="img" aria-label={`First read ${when}: ${days} of ${FIRST_READ_DAYS} days of use, ${checkIns} of ${FIRST_READ_CHECKINS} check-ins since you started it.`} className="flex w-[36%] max-w-[170px] min-w-[104px] flex-none flex-col gap-1.5">
+      {/* the answer first ("First read in 9 days"), then how far along: the days of use, the check-ins */}
+      <span className="text-[11.5px] leading-[1.2] text-ink-2">
+        First read <span className="text-ink">{when}</span>
       </span>
       <span className="relative h-1.5 overflow-hidden rounded-pill bg-ink/[.08]">
         <motion.span
@@ -460,12 +475,15 @@ function FirstReadMeter({ days, checkIns, daysLeft }: { days: number; checkIns: 
           transition={{ duration: reduce ? 0 : 0.9, ease: EASE, delay: reduce ? 0 : 0.5 }}
         />
       </span>
-      <span className="flex items-center gap-1 text-[10.5px] leading-none text-ink-2">
+      {/* one stat line: a dot per check-in needed (filled when done) and the count; the days are the bar */}
+      <span className="flex items-center gap-1 text-[10.5px] leading-none whitespace-nowrap text-ink-2">
         {Array.from({ length: FIRST_READ_CHECKINS }, (_, i) => (
           <span key={i} aria-hidden className={`size-[7px] rounded-full transition-[background-color,box-shadow] duration-500 ${i < checkIns ? 'bg-[var(--willow-700)]' : 'shadow-[inset_0_0_0_1.25px_rgba(18,18,18,.3)]'}`} />
         ))}
-        <span className="ml-0.5 font-mono tnum">{checkIns}/{FIRST_READ_CHECKINS}</span>
-        <span>check-ins</span>
+        <span className="ml-0.5 font-mono tnum">
+          {checkIns}/{FIRST_READ_CHECKINS}
+        </span>
+        check-ins
       </span>
     </span>
   )

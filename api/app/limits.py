@@ -70,7 +70,7 @@ MESSAGES = {
     "product_request": "That is {n} product requests for today.",
     "shelf_scan": "That is {n} shelf photos for today. You can still add products by search.",
     "voice_live": "That is {n} voice chats for today. You can still type to Wisp.",
-    "demo_guard_try": "That is {n} tries for today. The two example lines still work.",
+    "demo_guard_try": "That is {n} tries for today. The example lines still work.",
     "demo_voice_live": "The demo's voice chats for today are used up. You can still type to Wisp.",
 }
 

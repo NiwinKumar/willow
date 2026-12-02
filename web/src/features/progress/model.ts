@@ -3,11 +3,13 @@
  * is derived from the api's sessions; verdict words only come from lib/verdict.ts.
  */
 import { baselineFor, referenceFor } from '../../data/live'
-import type { CaptureMode, Metric, MetricId, Session, Site } from '../../data/types'
+import type { CaptureMode, Metric, Session, Site } from '../../data/types'
 import { localDay } from '../../lib/api'
 import { fmtDate } from '../../lib/format'
-import { METRIC_META, VERDICT_RANK, byGoalOrder, fmtSigned, fmtValue, isCloseUp, unitOf, fmtReading } from '../../lib/metrics'
+import { METRIC_META, VERDICT_RANK, byGoalOrder, isCloseUp } from '../../lib/metrics'
 import { CHANGE_WORDS, VERDICT_WORDS, changeCounts, verdictKind, wordsFor, type VerdictKind } from '../../lib/verdict'
+import { bandOf, bandText, deltaText, metricOf, valueText } from './readingText'
+export { bandOf, bandText, deltaText, metricOf, valueText }
 import { chartable, currentBaseline, lightOf, type Light } from './lights'
 
 export { chartable, currentBaseline, lightOf, type Light }
@@ -52,15 +54,6 @@ export function usableLine(s: Session): string {
 
 export const usedFrames = (s: Session | null | undefined) => (s?.result?.quality.passed ? s.result.frames_used : 0)
 
-/** The baseline's normal range for a metric: the BASELINE session's mdc95 (a later session's own spread is not it). */
-/** The band a verdict was judged with: the baseline's, or for skin tone and glow read against the white of the eye
- * (engine 0.5.0) the band the engine used for this check-in (result.light_reference.bands). */
-export function bandOf(baseline: Session | null, id: MetricId, session?: Session | null): number | null {
-  return session?.result?.light_reference?.bands?.[id] ?? baseline?.result?.metrics.find((m) => m.id === id)?.mdc95 ?? null
-}
-
-export const metricOf = (s: Session | null | undefined, id: MetricId): Metric | null => s?.result?.metrics.find((m) => m.id === id) ?? null
-
 /** True when this session is compared with a baseline that has no normal range (fewer than 3 usable photos). */
 export function noBand(s: Session): boolean {
   return Boolean(!s.is_baseline && s.baseline_ref && !s.baseline_ref.has_noise_band)
@@ -71,28 +64,6 @@ export function noBand(s: Session): boolean {
 export function orderMetrics(metrics: Metric[], goals: string[]): Metric[] {
   const cmp = byGoalOrder(goals)
   return [...metrics].sort((a, b) => cmp(a.id, b.id) || VERDICT_RANK[a.verdict] - VERDICT_RANK[b.verdict])
-}
-
-/** Value with its unit, as written on cards ("3.1 %", "21.4°"). */
-export function valueText(m: Metric, v: number | null = m.value): string {
-  if (v === null) return '–'
-  const u = unitOf(m)
-  return `${fmtReading(v, m)}${u === '°' ? '°' : u ? ` ${u.trim()}` : ''}`
-}
-
-export function deltaText(m: Metric, d: number | null = m.delta): string {
-  if (d === null) return '–'
-  const u = unitOf(m)
-  return `${fmtSigned(d, m)}${u === '°' ? '°' : u === '%' ? ' pts' : u ? ` ${u.trim()}` : ''}`
-}
-
-/**
- * The baseline's band, rounded like this session's own numbers (lib/metrics decimalsFor on its own mdc95):
- * the explanation quotes it that way too (api explain.decimals), so card and text never disagree.
- */
-export function bandText(m: Metric, band: number): string {
-  const u = unitOf(m)
-  return `±${fmtValue(band, m)}${u === '°' ? '°' : u === '%' ? ' pts' : u ? ` ${u.trim()}` : ''}`
 }
 
 /** The metric to put on the hero ruler: the first changed one in goal order, else the first with a change. */

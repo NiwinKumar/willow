@@ -1,6 +1,6 @@
 /**
- * Presenter mode (finale jury round, Dec 4: 10 minutes of demo, then 2 of questions). The console at /present lists
- * every flow as a card in pitch order; each opens the real app already set up, and the presenter bar on every page
+ * Presenter mode (finale jury round, Dec 4: 10 minutes of demo, then 2 of questions). The console at /present shows
+ * the six-card path in pitch order and keeps every other flow one key away; each card opens the real app already set up, and the presenter bar on every page
  * jumps back. Only the presenter's place and the timer live here (this browser only), never anything about a person.
  */
 
@@ -27,27 +27,37 @@ export type PresentCard = {
   demo?: boolean
   /** Rubric line it earns most on (official 100-point rubric). */
   scores: string
+  /** On the ten-minute path: about how long to stay on it ("1:30"). The other cards are for questions. */
+  time?: string
 }
 
 const MEI_RESULT = '/progress/2026-10-11?session=s_20261011_8e0b0021'
 const PROVEN = 'some-by-mi-aha-bha-pha-30-days-miracle-toner'
 
+// The ten-minute path first (keys 1 to 6, 8:30 in all, so 1:30 of slack), then the flows kept for questions.
+// Fourteen cards in ten minutes rushed every one (Dec 2 juror); six leave time to let each land. The opener is the
+// idea in 20 seconds: two photos of one face never measure the same, and a score app calls that a change.
 export const CARDS: PresentCard[] = [
-  { id: 'onboard', act: 'shopper', key: '1', title: 'Onboarding', to: '/welcome', scores: 'Usability', say: 'Goals, places and skin type in under a minute; nothing medical is asked.', point: 'The goal chips and the "never changes a measurement" line under skin type.' },
-  { id: 'checkin', act: 'shopper', key: '2', title: 'A real check-in', to: '/check-in?site=face_full&mode=uncalibrated&sample=mei_face_week1', scores: 'E2E on Google Cloud', say: 'Real upload, quality checks, colour correction, classical vision on Cloud Run, then Gemini explains. About 30 seconds: talk over it.', point: 'The five steps ticking: upload, quality, colour, measurement, explanation.' },
-  { id: 'result', act: 'shopper', key: '3', title: 'Did it really change?', to: MEI_RESULT, demo: true, scores: 'Problem and impact', say: 'Every reading is judged against her own normal range: a change counts only when it is bigger than her photos vary.', point: 'Within normal range vs beyond it, then "What might explain it" and its trial.' },
-  { id: 'journey', act: 'shopper', key: '4', title: 'Mei’s eight weeks', to: '/journey', scores: 'Cohesion', say: 'A simulated person measured by the live engine: a rough week, what improved, what did not.', point: 'The chapter where a reading moves beyond her range, and the one where it does not.' },
-  { id: 'routine', act: 'shopper', key: '5', title: 'Routine check', to: '/routine', scores: 'Usability', say: 'Rules find the clash, Gemini proposes the smallest fix, code checks the fix actually removes it.', point: 'The retinol + BHA clash and "Open the fix".' },
-  { id: 'wisp', act: 'gemini', key: '6', title: 'Wisp, grounded', to: `/home?advisor=1&ask=${encodeURIComponent('Recommend one product for blemishes under $25')}`, scores: 'GenAI central', say: 'Gemini calls the catalog and the routine checker as tools and may only quote numbers they returned.', point: 'The steps it took under the answer: the tool calls and what came back.' },
-  { id: 'voice', act: 'gemini', key: '7', title: 'Talk to Wisp', to: '/home?advisor=1', scores: 'GenAI innovation', say: 'Live voice on Gemini; every spoken word is checked as it is said.', point: 'Tap the mic and ask "Did my skin change?"' },
-  { id: 'guard', act: 'gemini', key: '8', title: 'Try to make it lie', to: '/judge#guard-try', scores: 'GenAI innovation', say: 'Hand the judge the keyboard: any made-up number is stopped mid-sentence and Wisp corrects itself.', point: 'The red "Stopped and corrected" line. Let the judge type their own number.' },
-  { id: 'loop', act: 'retail', key: '9', title: 'The retail loop, live', to: '/present/loop', scores: 'Theme', say: 'Only a Proven product can be promoted. The shopper adds it on the left; the campaign counts it on the right, against a randomised holdout.', point: 'Add to routine on the left, then the Added number on top.' },
-  { id: 'proof', act: 'retail', key: '0', title: 'Retailer home', to: '/retail', scores: 'Theme and impact', say: 'Retailers see which products produce a measured change against people with the same goals who do not use them.', point: 'The simulated-cohort note first, then what needs a decision.' },
-  { id: 'claims', act: 'retail', key: 'q', title: 'Claims Gemini may write', to: `/retail/products/${PROVEN}?claim=listing`, scores: 'GenAI central', say: 'Gemini drafts marketing claims; code rejects any number not in the evidence, superlatives and clinical words.', point: 'A draft, its "Checked" list and the Simulated cohort label.' },
-  { id: 'discover', act: 'retail', key: 'w', title: 'Discover', to: '/retail/discover', scores: 'GenAI innovation', say: 'Gemini proposes from 30% of customers; statistics confirm on the 70% it never saw. Fewer findings, fewer wrong ones.', point: 'The true / false line above the table.' },
-  { id: 'brand', act: 'retail', key: 'e', title: 'A brand’s journey', to: '/journey/brand', scores: 'Scalability', say: 'The same evidence, seen from the brand side: who to target, what to claim.', point: 'Let it play; skip ahead with the arrows.' },
-  { id: 'evidence', act: 'trust', key: 'r', title: 'The evidence page', to: '/evidence', scores: 'Technical merit', say: 'Every claim with how it was checked, failures included: 200 check-ins at once, 0 invented numbers.', point: 'The five lines at the top.' },
+  { id: 'noise', act: 'shopper', key: '1', time: '0:45', title: 'Same face, two photos', to: '/present/noise', scores: 'Originality', say: 'Two photos of one face, a minute apart, never measure the same. A score app calls that a change; Willow calls it her normal range.', point: 'The score app’s sentence beside “Within your normal range”, then swap a photo.' },
+  { id: 'checkin', act: 'shopper', key: '2', time: '1:15', title: 'A real check-in', to: '/check-in?site=face_full&mode=uncalibrated&sample=mei_face_week1', scores: 'E2E on Google Cloud', say: 'Real upload, quality checks, colour correction, classical vision on Cloud Run, then Gemini explains. About 30 seconds: talk over it.', point: 'The five steps ticking: upload, quality, colour, measurement, explanation.' },
+  { id: 'result', act: 'shopper', key: '3', time: '1:30', title: 'Did it really change?', to: `${MEI_RESULT}&compare=blemishes&place=face_full`, demo: true, scores: 'Problem and impact', say: 'Every reading is judged against her own normal range: a change counts only when it is bigger than her photos vary.', point: 'Blemishes on both photos with the verdict under them: 56 → 30, beyond her ±12 range. Close it for “How this result was made” and “What might explain it”.' },
+  { id: 'wisp', act: 'gemini', key: '4', time: '1:30', title: 'Wisp, grounded', to: `/home?advisor=1&ask=${encodeURIComponent('Recommend one product for blemishes under $25')}`, scores: 'GenAI central', say: 'Gemini calls the catalog and the routine checker as tools and may only quote numbers they returned.', point: 'The steps it took under the answer: the tool calls and what came back.' },
+  { id: 'guard', act: 'gemini', key: '5', time: '1:30', title: 'Try to make it lie', to: '/judge#guard-try', scores: 'GenAI innovation', say: 'Hand the judge the keyboard: a made-up number, or a change her readings do not show, is stopped mid-sentence and Wisp corrects itself.', point: 'The red “Stopped and corrected” line. Let the judge type their own.' },
+  { id: 'loop', act: 'retail', key: '6', time: '2:00', title: 'The retail loop, live', to: '/present/loop', scores: 'Theme', say: 'Only a Proven product can be promoted. The shopper adds it on the left; the campaign counts it on the right, against a randomised holdout.', point: 'Add to routine on the left, then the Added number on top.' },
+  { id: 'onboard', act: 'shopper', key: '7', title: 'Onboarding', to: '/welcome', scores: 'Usability', say: 'Goals, places and skin type in under a minute; nothing medical is asked.', point: 'The goal chips and the “never changes a measurement” line under skin type.' },
+  { id: 'journey', act: 'shopper', key: '8', title: 'Mei’s eight weeks', to: '/journey', scores: 'Cohesion', say: 'A simulated person measured by the live engine: a rough week, what improved, what did not.', point: 'The chapter where a reading moves beyond her range, and the one where it does not.' },
+  { id: 'routine', act: 'shopper', key: '9', title: 'Routine check', to: '/routine', scores: 'Usability', say: 'Rules find the clash, Gemini proposes the smallest fix, code checks the fix actually removes it.', point: 'The retinol + BHA clash and “Open the fix”.' },
+  { id: 'voice', act: 'gemini', key: '0', title: 'Talk to Wisp', to: '/home?advisor=1', scores: 'GenAI innovation', say: 'Live voice on Gemini; every spoken word is checked as it is said.', point: 'Tap the mic and ask “Did my skin change?”' },
+  { id: 'proof', act: 'retail', key: 'q', title: 'Retailer home', to: '/retail', scores: 'Theme and impact', say: 'Retailers see which products produce a measured change against people with the same goals who do not use them.', point: 'The simulated-cohort note first, then what needs a decision.' },
+  { id: 'claims', act: 'retail', key: 'w', title: 'Claims Gemini may write', to: `/retail/products/${PROVEN}?claim=listing`, scores: 'GenAI central', say: 'Gemini drafts marketing claims; code rejects any number not in the evidence, superlatives and clinical words.', point: 'A draft, its “Checked” list and the Simulated cohort label.' },
+  { id: 'discover', act: 'retail', key: 'e', title: 'Discover', to: '/retail/discover', scores: 'GenAI innovation', say: 'Gemini proposes from 30% of customers; statistics confirm on the 70% it never saw. Fewer findings, fewer wrong ones.', point: 'The true / false line above the table.' },
+  { id: 'brand', act: 'retail', key: 'r', title: 'A brand’s journey', to: '/journey/brand', scores: 'Scalability', say: 'The same evidence, seen from the brand side: who to target, what to claim.', point: 'Let it play; skip ahead with the arrows.' },
+  { id: 'evidence', act: 'trust', key: 'y', title: 'The evidence page', to: '/evidence', scores: 'Technical merit', say: 'Every claim with how it was checked, failures included: 200 check-ins at once, 0 invented numbers.', point: 'The five lines at the top.' },
 ]
+/** The ten-minute path, in order. */
+export const PATH = CARDS.filter((c) => c.time)
+/** The flows kept for questions: one key away, never on the clock. */
+export const MORE = CARDS.filter((c) => !c.time)
 
 export const DEMO_MS = 10 * 60_000
 export const QA_MS = 2 * 60_000
@@ -90,10 +100,12 @@ export const presenter = {
   resetTimer: () => write({ ...read(), startedAt: null }),
 }
 
-/** The card after (or before) the current one, wrapping at neither end. */
+/** The card after (or before) the current one in its own list (the path, or the flows kept for questions), wrapping
+ * at neither end: "next" on the path's last card never wanders into a flow that is not on the clock. */
 export function neighbour(at: string | null, step: 1 | -1): PresentCard | null {
-  const i = CARDS.findIndex((c) => c.id === at)
-  return CARDS[i < 0 ? (step === 1 ? 0 : -1) : i + step] ?? null
+  const list = MORE.some((c) => c.id === at) ? MORE : PATH
+  const i = list.findIndex((c) => c.id === at)
+  return list[i < 0 ? (step === 1 ? 0 : -1) : i + step] ?? null
 }
 
 /** "7:42" left of the 10 minutes; past them, the question time ("Q&A 1:12"); then how far over. */

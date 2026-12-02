@@ -50,7 +50,7 @@ function why(m: Metric, s: Session, band: number | null, baseline: Session | nul
  * check-in / change / normal range / confidence, the verdict and why, the metric over time in this site and mode,
  * what else moves it. `baseline` is what this metric was compared with; `baselineLabel` names it in the table.
  */
-export function MetricSheet({ metric, session, baseline, baselineLabel = 'Baseline', sessions, onClose, onAsk, onOpenFull }: { metric: Metric | null; session: Session; baseline: Session | null; baselineLabel?: string; sessions: Session[]; onClose: () => void; onAsk: (m: Metric) => void; /** Opened away from the check-in (Routine, Home): a way to the whole check-in. */ onOpenFull?: () => void }) {
+export function MetricSheet({ metric, session, baseline, baselineLabel = 'Baseline', sessions, onClose, onAsk, onCompare, onOpenFull }: { metric: Metric | null; session: Session; baseline: Session | null; baselineLabel?: string; sessions: Session[]; onClose: () => void; onAsk: (m: Metric) => void; /** The reading on both photos (Compare photos, opened on this reading). */ onCompare?: (m: Metric) => void; /** Opened away from the check-in (Routine, Home): a way to the whole check-in. */ onOpenFull?: () => void }) {
   const m = metric
   const open = Boolean(m)
   if (!m) return <Sheet open={false} onClose={onClose} title="Metric detail" variant="bottom" size="lg">{null}</Sheet>
@@ -101,12 +101,17 @@ export function MetricSheet({ metric, session, baseline, baselineLabel = 'Baseli
         </div>
         {/* The "Your baseline" card above already says a baseline is the reference: no second "Baseline" bar. */}
         {kind === 'baseline' ? null : (
-        <div className="flex items-center gap-3.5 rounded-[28px] bg-selected px-5 py-[18px] text-inverse">
+        <div className="flex flex-wrap items-center gap-3.5 rounded-[28px] bg-selected px-5 py-[18px] text-inverse">
           <VerdictGlyph kind={kind} way={changeWay(m)} size={20} onDark />
           <span className="flex flex-col gap-[3px]">
             <span className="text-[17px]">{wordsFor(m, session).label}</span>
             <span className="text-[14px] text-white/70">{why(m, session, band, baseline)}</span>
           </span>
+          {onCompare && !session.is_baseline && session.preview ? (
+            <button type="button" onClick={() => onCompare(m)} className="ml-auto min-h-11 rounded-pill bg-white/15 px-3.5 text-[13px] text-inverse hover:bg-white/25">
+              See it on your photos
+            </button>
+          ) : null}
         </div>
         )}
         {series.points.length ? (
