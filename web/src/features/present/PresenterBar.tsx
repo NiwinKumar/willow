@@ -10,6 +10,9 @@ import { openCard } from './open'
  * same on every page. Keys, outside text fields: ` back to the console, ] next card, [ previous card. Esc is left alone (it closes
  * Wisp and sheets). Never inside the console's own frames (the loop view), and never on the console itself.
  */
+// the bar needs about this much of the page left of Wisp's panel to stand beside it
+const BESIDE_MIN = 280
+
 export function PresenterBar() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
@@ -31,6 +34,21 @@ export function PresenterBar() {
   }, [s.on, s.startedAt])
   const framed = typeof window !== 'undefined' && window.self !== window.top
   const shown = s.on && !framed && pathname !== '/present'
+  // Wisp's panel opens over the bar's corner (Dec 2: the bar sat on Wisp's send button). While it is open the bar
+  // stands just left of it; when Wisp fills the screen (a phone, or Expand) the bar steps aside, and Esc brings it back.
+  const [wisp, setWisp] = useState<number | 'covered' | null>(null)
+  useEffect(() => {
+    if (!shown) return
+    const read = () => {
+      const panel = document.querySelector<HTMLElement>('[role="dialog"][aria-label="Wisp"]:not([aria-hidden="true"])')
+      if (!panel) return setWisp(null)
+      const left = panel.getBoundingClientRect().left
+      setWisp(left >= BESIDE_MIN ? Math.round(window.innerWidth - left + 12) : 'covered')
+    }
+    read()
+    const t = window.setInterval(read, 300)
+    return () => window.clearInterval(t)
+  }, [shown])
   const next = neighbour(s.at, 1)
 
   useEffect(() => {
@@ -51,7 +69,7 @@ export function PresenterBar() {
 
   // the journeys play by themselves with their own controls: the bar would sit on them (Dec 2 juror: it took a
   // click meant for "Weeks 6 and 7 in the app"); the keys still work there
-  if (!shown || pathname.startsWith('/journey')) return null
+  if (!shown || pathname.startsWith('/journey') || wisp === 'covered') return null
   const c = clock(s.startedAt, now)
   const current = CARDS.find((x) => x.id === s.at)
   const tone = c?.tone === 'soon' ? 'bg-[var(--aura-apricot)] text-[#17171A]' : c?.tone === 'qa' ? 'bg-[var(--aura-ice)] text-[#17171A]' : c?.tone === 'over' ? 'bg-[var(--aura-coral)] text-[#17171A]' : 'bg-white/12 text-white'
@@ -60,7 +78,7 @@ export function PresenterBar() {
   return (
     // bottom right, beside Wisp's button (right 24px, bottom 20px, 64px) and centred on it; compact at rest (Console,
     // timer, next) so it never covers a page's own centred buttons; the card names show on hover or keyboard focus
-    <nav aria-label="Presenter" className="group fixed right-[100px] bottom-7 z-[2147483000] flex max-w-[calc(100vw-32px)] animate-[wRise_.35s_var(--ease-standard)_both] items-center gap-1 rounded-pill bg-[#17171A]/95 p-1 text-[13px] text-white shadow-[0_24px_48px_-20px_rgba(0,0,0,.55)] ring-1 ring-white/20 backdrop-blur-md">
+    <nav aria-label="Presenter" style={wisp === null ? undefined : { right: wisp }} className="group fixed right-[100px] bottom-7 z-[2147483000] flex max-w-[calc(100vw-32px)] transition-[right] duration-300 ease-standard motion-reduce:transition-none animate-[wRise_.35s_var(--ease-standard)_both] items-center gap-1 rounded-pill bg-[#17171A]/95 p-1 text-[13px] text-white shadow-[0_24px_48px_-20px_rgba(0,0,0,.55)] ring-1 ring-white/20 backdrop-blur-md">
       <button type="button" onClick={() => navigate('/present')} title="Back to the console ( ` )" aria-label="Back to the console" className="flex h-10 items-center gap-1.5 rounded-pill bg-white py-0 pl-1 pr-3.5 text-[#17171A] transition-[scale] duration-200 active:scale-[.97]">
         <span aria-hidden className="grid size-8 place-items-center rounded-full bg-[#17171A] text-white">←</span>
         Console

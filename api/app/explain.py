@@ -675,13 +675,36 @@ def readings_in(obj: Any) -> list[dict[str, Any]]:
     return out
 
 
+_CLAUSE = re.compile(r"\s*(?:;|,?\s+\b(?:but|while|though|although|yet|whereas)\b)\s*", re.I)
+
+
+def _named(text: str, readings: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The readings `text` names as the person's own ("your dark spots", "your overall redness")."""
+    low = text.lower()
+    return [
+        m
+        for m in readings
+        if re.search(rf"\byour\s+(?:\w+\s+)?{re.escape(str(m['label']).lower())}\b", low)
+    ]
+
+
+def _moved(text: str) -> tuple[bool, bool, bool]:
+    """(says up, says down, says it moved at all), outside comparisons and negations."""
+    plain = COMPARATIVE.sub(" ", text)
+    if neg := NEGATION.search(plain):
+        plain = plain[: neg.start()]
+    up = bool(UP_WORDS.search(plain) or _SAID_UP.search(plain))
+    down = bool(DOWN_WORDS.search(plain) or _SAID_DOWN.search(plain))
+    return up, down, bool(up or down or MOVED_WORDS.search(plain) or _claims_change(text))
+
+
 def false_direction(text: str, readings: list[dict[str, Any]], final: bool = True) -> str | None:
     """The first sentence that says one of the person's readings moved when it did not, or None.
 
     A sentence is about the readings it names as theirs ("your redness"). It is false when it says
     they moved and none of those readings is a real change (a first check-in, or inside the normal
-    range), unless it says so itself ("down a little, within your normal range"); or when its
-    direction words all point one way and every named reading's change points the other. Advice
+    range), unless it says so itself ("down a little, within your normal range"); or when a
+    clause's direction words all point one way and every reading it names moved the other. Advice
     and questions make no claim ("this may mean fewer blemishes"). A claim is false only when no
     named reading bears it out: the face and a close-up may both hold a reading of one name.
     `final` False (a transcript still arriving): the last, unfinished sentence waits, since its
@@ -692,28 +715,18 @@ def false_direction(text: str, readings: list[dict[str, Any]], final: bool = Tru
     for sentence in sentences:
         if sentence.rstrip().endswith("?") or _ADVICE.search(sentence):
             continue
-        low = sentence.lower()
-        named = [
-            m
-            for m in readings
-            if re.search(rf"\byour\s+(?:\w+\s+)?{re.escape(str(m['label']).lower())}\b", low)
-        ]
-        if not named:
-            continue
-        plain = COMPARATIVE.sub(" ", sentence)
-        if neg := NEGATION.search(plain):
-            plain = plain[: neg.start()]
-        up = UP_WORDS.search(plain) or _SAID_UP.search(plain)
-        down = DOWN_WORDS.search(plain) or _SAID_DOWN.search(plain)
-        moved = up or down or MOVED_WORDS.search(plain) or _claims_change(sentence)
-        if not moved:
+        named = _named(sentence, readings)
+        if not named or not _moved(sentence)[2]:
             continue
         if not any(m["verdict"] == "real_change" for m in named) and not _HEDGE.search(sentence):
             return sentence.strip()
-        deltas = [float(m["delta"]) for m in named if m.get("delta")]
-        other_way = all(d < 0 for d in deltas) if up else all(d > 0 for d in deltas)
-        if deltas and bool(up) != bool(down) and other_way:
-            return sentence.strip()
+        # the direction, clause by clause: "your blemishes went up a lot, but ... fewer" says up
+        for clause in _CLAUSE.split(sentence):
+            up, down, _ = _moved(clause)
+            deltas = [float(m["delta"]) for m in _named(clause, named) if m.get("delta")]
+            other_way = all(d < 0 for d in deltas) if up else all(d > 0 for d in deltas)
+            if deltas and up != down and other_way:
+                return sentence.strip()
     return None
 
 

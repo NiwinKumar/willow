@@ -199,6 +199,13 @@ class Guard:
         for value in spoken_numbers(text):
             self.allowed |= numbers.collect(value)
 
+    def _known(self, value: float) -> bool:
+        """A number said in words is one the tools returned. A decimal must be there as said:
+        its roundings are not it ("zero point seven one" is not a reading of 1)."""
+        if value != int(value):
+            return f"{value:g}" in self.allowed
+        return bool(numbers.collect(value) & self.allowed)
+
     def offending(self, said: str) -> str | None:
         """The first number in `said` that no tool result or the person's words hold (a number
         only, never other text: it is shown to the person as "X isn't in your readings")."""
@@ -206,7 +213,7 @@ class Guard:
         if found:
             return found
         for value in spoken_numbers(said):
-            if not numbers.collect(value) & self.allowed:
+            if not self._known(value):
                 return str(int(value)) if value == int(value) else str(value)
         return numbers.unknown_fraction(said, self.allowed)
 
@@ -222,7 +229,7 @@ class Guard:
         if not numbers.only_known(text, self.allowed):
             return "number"
         for value in spoken_numbers(text, open_end=not final):
-            if not numbers.collect(value) & self.allowed:
+            if not self._known(value):
                 return "number"
         if numbers.unknown_fraction(text, self.allowed):  # "by half", "doubled": numbers in words
             return "number"
@@ -258,15 +265,47 @@ _RUN = re.compile(
 )
 
 
+# A decimal said aloud: "zero point five two" is 0.52 (Dec 2: Gemini wrote a real reading that
+# way and the guard stopped it, reading "five" and "two" as two numbers that were not hers).
+_DIGIT = "(?:zero|oh|one|two|three|four|five|six|seven|eight|nine)"
+_POINT = re.compile(
+    rf"\b(?:(?P<whole>{_RUN.pattern})\s+)?point(?P<digits>(?:\s+{_DIGIT}\b)+)", re.I
+)
+
+
+def _decimals(text: str, open_end: bool) -> tuple[list[float], str]:
+    """The decimals said in words, and the text with them blanked (so their digit words are not
+    read again as whole numbers)."""
+    values: list[float] = []
+
+    def take(m: re.Match[str]) -> str:
+        if open_end and not text[m.end() :].strip(" -"):
+            return " " * len(m.group(0))  # "point five" may yet become "point five two"
+        whole = _value(
+            [
+                w
+                for w in re.findall(r"[a-z]+", (m["whole"] or "").lower())
+                if w not in ("a", "an", "and")
+            ]
+        )
+        digits = "".join(str(_UNITS.get(w, 0)) for w in m["digits"].lower().split())
+        values.append(float(f"{int(whole[-1]) if whole else 0}.{digits}"))
+        return " " * len(m.group(0))
+
+    return values, _POINT.sub(take, text)
+
+
 def spoken_numbers(text: str, open_end: bool = False) -> list[float]:
     """The values of the English number words in `text` ("twenty-one" 21, "a dozen" 12, "one
-    hundred and five" 105; "sixty percent" is 60, checked like "60%"). A lone "one" is left out:
+    hundred and five" 105; "sixty percent" is 60, checked like "60%"; "zero point five two" 0.52).
+    A lone "one" is left out:
     it is far more often a pronoun ("this one", "one of them") than a quantity. `open_end`: a run
     at the very end of a still-streaming transcript is skipped ("twenty" may yet become
     "twenty-one")."""
-    values: list[float] = []
+    values, text = _decimals(text, open_end)
     for m in _RUN.finditer(text):
-        if open_end and not text[m.end() :].strip(" -"):
+        # at the end of a transcript still arriving, a run (or "zero point") is not finished yet
+        if open_end and not re.sub(r"\bpoint\b", "", text[m.end() :], flags=re.I).strip(" -"):
             continue
         words = [
             w for w in re.findall(r"[a-z]+", m.group(0).lower()) if w not in ("a", "an", "and")
