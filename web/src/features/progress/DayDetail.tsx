@@ -15,7 +15,7 @@ import { useCheckin } from '../../data/useCheckin'
 import { nextScheduled } from '../../lib/schedule'
 import { SITE_ORDER, stalled } from '../../data/live'
 import type { Metric, MetricId, RoutineEntry, Session } from '../../data/types'
-import { useData } from '../../data/useData'
+import { enterDemo, useData } from '../../data/useData'
 import { ApiError, api } from '../../lib/api'
 import { clockOf, fmtDate, parseDate } from '../../lib/format'
 import { METRIC_META, SITE_LABEL } from '../../lib/metrics'
@@ -179,7 +179,25 @@ export function DayDetail({ day, byDay, entries }: { day: string; byDay: Map<str
     return (
       <Page label="Day detail">
         {nav()}
-        <EmptyState title="No check-in on this day" body="Pick a coloured day in the calendar." action={<ButtonLink to="/progress">Back to the calendar</ButtonLink>} />
+        {params.get('session') && data.mode !== 'demo' ? (
+          // a shared or bookmarked result link opened outside the account (or the demo) it came from (Dec 2 juror)
+          <EmptyState
+            title="This check-in isn’t in this account"
+            body="Check-ins are private: a result link opens only for the account that took it. Links from the guided tour are Mei’s, a simulated person, and open in her demo journey."
+            action={
+              <span className="flex flex-wrap gap-2">
+                <Button size="sm" onClick={enterDemo}>
+                  Open it in Mei’s journey
+                </Button>
+                <ButtonLink to="/progress" variant="outline" size="sm">
+                  Your calendar
+                </ButtonLink>
+              </span>
+            }
+          />
+        ) : (
+          <EmptyState title="No check-in on this day" body="Pick a coloured day in the calendar." action={<ButtonLink to="/progress">Back to the calendar</ButtonLink>} />
+        )}
       </Page>
     )
 
@@ -456,56 +474,58 @@ export function DayDetail({ day, byDay, entries }: { day: string; byDay: Map<str
           return null
         })}
 
-        {readings.map(({ s, st, read, unread }, g) => (
-          <section key={s.id} aria-label={multi ? `${placeOf(s)} readings` : 'Readings'} data-place={s.site} className="flex flex-col gap-3">
-            {multi ? (
-              <h2 className={`m-0 flex items-baseline gap-2 self-start text-[17px] font-normal ${g ? 'pt-3' : ''}`}>
-                {placeOf(s)}
-                <span className="text-[13px] text-ink-2">
-                  {read.length} {read.length === 1 ? 'reading' : 'readings'}
-                </span>
-              </h2>
-            ) : null}
-            {read.length ? (
-              <div className="@container">
-              <div className={`grid grid-cols-1 gap-3 @min-[460px]:grid-cols-2 ${tileGrid(read.length).cols}`}>
-                {read.map(({ m }, i) => {
-                  // counts of a check-in with (or without) cheek photos compare with one taken the same way
-                  const ref = referenceFor(m.id, s, baseOf(s), seriesOf(s))
-                  return (
-                    <MetricTile
-                      className={i === read.length - 1 ? tileGrid(read.length).last : ''}
-                      key={`${s.id}:${m.id}`}
-                      metric={m}
-                      session={s}
-                      onOpen={() => showMetric(s, m.id)}
-                      band={s.is_baseline || st === 'former' ? m.mdc95 : st === 'compared' ? bandOf(ref, m.id, s) : null}
-                      delay={(g * 6 + i) * 60}
-                    />
-                  )
-                })}
-              </div>
-              </div>
-            ) : null}
-            {unread.length ? <p className="m-0 text-[14px] leading-[1.45] text-ink-2">{unreadLine(s, unread)}</p> : null}
-          </section>
-        ))}
-
-        {states.map(({ s, st }) => (
-          <PlaceSection
-            key={s.id}
-            session={s}
-            st={st}
-            sessions={seriesOf(s)}
-            baseline={baseOf(s)}
-            order={ordered.filter((i) => i.s === s).map((i) => i.m.id)}
-            live={data.mode === 'live'}
-            withTime={list.filter((x) => x.site === s.site).length > 1}
-            onCheckIn={checkIn}
-            onBaseline={() => setAsking(s)}
-            onOpenMetric={(id) => showMetric(s, id)}
-          />
-        ))}
+        {states.map(({ s, st }) => {
+          const r = readings.find((x) => x.s === s)
+          return (
+            <PlaceSection
+              key={s.id}
+              session={s}
+              st={st}
+              title={multi ? placeOf(s) : 'Your readings'}
+              sessions={seriesOf(s)}
+              baseline={baseOf(s)}
+              order={ordered.filter((i) => i.s === s).map((i) => i.m.id)}
+              live={data.mode === 'live'}
+              withTime={list.filter((x) => x.site === s.site).length > 1}
+              onCheckIn={checkIn}
+              onBaseline={() => setAsking(s)}
+              onOpenMetric={(id) => showMetric(s, id)}
+              count={r?.read.length ?? 0}
+              readings={
+                r
+                  ? (onFocus) => (
+                      <>
+                        {r.read.length ? (
+                          <div className="@container">
+                            <div className={`grid grid-cols-1 gap-3 @min-[420px]:grid-cols-2 ${tileGrid(r.read.length).cols}`}>
+                              {r.read.map(({ m }, i) => {
+                                // counts of a check-in with (or without) cheek photos compare with one taken the same way
+                                const ref = referenceFor(m.id, s, baseOf(s), seriesOf(s))
+                                return (
+                                  // Pointing at a tile lights the areas it is measured in on the photo beside it.
+                                  <div key={`${s.id}:${m.id}`} className={`flex ${i === r.read.length - 1 ? tileGrid(r.read.length).last : ''}`} onMouseEnter={() => onFocus(m.id)} onMouseLeave={() => onFocus(null)} onFocusCapture={() => onFocus(m.id)} onBlurCapture={() => onFocus(null)}>
+                                    <MetricTile
+                                      className="flex-1"
+                                      metric={m}
+                                      session={s}
+                                      onOpen={() => showMetric(s, m.id)}
+                                      band={s.is_baseline || st === 'former' ? m.mdc95 : st === 'compared' ? bandOf(ref, m.id, s) : null}
+                                      delay={i * 50}
+                                    />
+                                  </div>
+                                )
+                              })}
+                            </div>
+                          </div>
+                        ) : null}
+                        {r.unread.length ? <p className="m-0 text-[14px] leading-[1.45] text-ink-2">{unreadLine(s, r.unread)}</p> : null}
+                      </>
+                    )
+                  : null
+              }
+            />
+          )
+        })}
 
         <p className="m-0 pt-2 text-caption text-ink-2">Photos delete 30 days after upload; measurements stay in your account until you delete them.</p>
         <Disclaimer />
@@ -545,9 +565,11 @@ function tileGrid(n: number): { cols: string; last: string } {
 
 /** One place's part of the day below the readings: its photo (spots, redness, areas; hold to compare with the
  * baseline) with Compare photos and the baseline button, or why nothing was measured. */
-function PlaceSection({ session, st, sessions, baseline, order, live, withTime, onCheckIn, onBaseline, onOpenMetric }: { session: Session; st: string; sessions: Session[]; baseline: Session | null; order: MetricId[]; live: boolean; withTime: boolean; onCheckIn: () => void; onBaseline: () => void; onOpenMetric: (id: MetricId) => void }) {
+function PlaceSection({ session, st, title, count, readings, sessions, baseline, order, live, withTime, onCheckIn, onBaseline, onOpenMetric }: { session: Session; st: string; title: string; count: number; readings: ((onFocus: (id: MetricId | null) => void) => ReactNode) | null; sessions: Session[]; baseline: Session | null; order: MetricId[]; live: boolean; withTime: boolean; onCheckIn: () => void; onBaseline: () => void; onOpenMetric: (id: MetricId) => void }) {
   // The single-session view signs what the list does not: the redness overlay, every frame, the spot crops.
   const view = useSessionView(st !== 'pending' ? session.id : null)
+  // The reading tile pointed at: its areas light up on the photo beside it.
+  const [focus, setFocus] = useState<MetricId | null>(null)
   if (st === 'rejected')
     return (
       <>
@@ -566,9 +588,16 @@ function PlaceSection({ session, st, sessions, baseline, order, live, withTime, 
   if (st === 'unmeasured') return <UnmeasuredPhotos session={session} frameUrls={view?.session.frame_urls} />
   if (!isMeasured(st)) return null
   return (
-    <section aria-label={SITE_LABEL[session.site]} className="flex flex-col">
-      <div className="-mb-2 flex flex-wrap items-center justify-between gap-2 pt-6">
-        <h2 className="m-0 text-[20px] font-normal">{SITE_LABEL[session.site]}</h2>
+    <section aria-label={SITE_LABEL[session.site]} data-place={session.site} className="flex flex-col gap-3 pt-2">
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+        <h2 className="m-0 flex items-baseline gap-2 text-[20px] font-normal">
+          {title}
+          {count ? (
+            <span className="text-[13px] text-ink-2">
+              {count} {count === 1 ? 'reading' : 'readings'}
+            </span>
+          ) : null}
+        </h2>
         <div className="flex flex-wrap gap-2">
           <CompareButton key={session.id} session={session} sessions={sessions} baseline={baseline} />
           {live ? (
@@ -578,7 +607,14 @@ function PlaceSection({ session, st, sessions, baseline, order, live, withTime, 
           ) : null}
         </div>
       </div>
-      <PhotoPanel session={session} baseline={st === 'compared' ? baseline : null} view={view} order={order} onOpenMetric={onOpenMetric} />
+      {/* The photo and the readings side by side on wide screens (the photo stays in view while the readings
+          scroll); on phones the readings come first, the photo under them. */}
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)]">
+        <div className="min-w-0 lg:sticky lg:top-4">
+          <PhotoPanel session={session} baseline={st === 'compared' ? baseline : null} view={view} order={order} onOpenMetric={onOpenMetric} focusMetric={focus} />
+        </div>
+        {readings ? <div className="order-first flex min-w-0 flex-col gap-3 lg:order-none">{readings(setFocus)}</div> : null}
+      </div>
     </section>
   )
 }

@@ -243,6 +243,10 @@ def build(path: Path) -> dict[str, Any]:
         for job, s in m["jobs"].items():
             if not s["cases"]:
                 continue
+            # a refusal code must make (one person, sales) is the right answer, not a fixed reply
+            mine = [c for c in run["cases"] if c["job"] == job and c["model"] == model]
+            refused = sum(c["source"] == "refusal" and c["behaviour_ok"] for c in mine)
+            refused = round(refused / len(mine), 3) if mine else 0.0
             rows.append(
                 {
                     "job": job,
@@ -262,6 +266,8 @@ def build(path: Path) -> dict[str, Any]:
                             "p95_s",
                         )
                     },
+                    "refused": refused,
+                    "fallback": round(max(s["fallback"] - refused, 0.0), 3),
                 }
             )
     cases = run["cases"]

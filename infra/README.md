@@ -29,6 +29,11 @@ gcloud scheduler jobs create http willow-proof-warm --location us-central1 --sch
   --http-method POST --uri https://willow-api-hrlt7lqdwa-uc.a.run.app/v1/retailer/internal/warm \
   --oidc-service-account-email sa-scheduler@$PROJECT_ID.iam.gserviceaccount.com \
   --oidc-token-audience https://willow-api-hrlt7lqdwa-uc.a.run.app/v1/internal/reminders --attempt-deadline 300s
+# After every api deploy, run it once by hand (Dec 2). A new instance's startup warm-up stops waiting
+# at 150 s on 1 vCPU with Proof's heaviest views still building, and after startup Cloud Run throttles
+# that CPU, so the first person to open Proof waited ~17 s ("Try as" seeds sample campaigns from those
+# views). As a request, the job holds full CPU until the views are built.
+gcloud scheduler jobs run willow-proof-warm --location us-central1
 
 # web (VITE_API_URL is the api's Cloud Run URL). The Firebase web config (VITE_FIREBASE_*) is not in the repo:
 # put web/.env.local (from the team) in place first, or the build ships without it and sign-in fails

@@ -7,7 +7,7 @@ import { fmtInt } from '../../lib/format'
  * `retest` by api/scripts/retest_report.py (volunteers' repeat check-ins).
  * A section whose key is missing is left out of the page; nothing on it is typed in by hand.
  */
-export type EvalRow = { job: string; job_name: string; model: string; cases: number; adversarial: number; first_try_pass: number; final_pass: number; fallback: number; behaviour_ok: number; adversarial_ok: number; p50_s: number | null; p95_s: number | null }
+export type EvalRow = { job: string; job_name: string; model: string; cases: number; adversarial: number; first_try_pass: number; final_pass: number; fallback: number; behaviour_ok: number; adversarial_ok: number; /** Share refused by code as required (one person, sales): right, not a fixed reply. */ refused?: number; p50_s: number | null; p95_s: number | null }
 export type EvalModel = { model: string; available: boolean; error?: string; cases?: number; invented_shown?: number; wording_shown?: number; errors?: number; calls?: number }
 export type FailureKind = 'fallback' | 'slipped' | 'fixed'
 export type Failure = { kind: FailureKind; job: string; job_name: string; model: string; case_id: string; adversarial: boolean; asked: string; check: string; check_path: string; answers_asked: number; shown: string; shown_cut: boolean }
