@@ -1,22 +1,29 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { useShell } from '../../components/shell/ShellContext'
 import { Button } from '../../components/ui/Button'
+import { Sheet } from '../../components/ui/Sheet'
 import { WillowLoader } from '../../components/willow/WillowLoader'
-import { useOwner, useSpotCheckIns } from '../../data/hooks'
+import { useOwner, useRoutine, useSpotCheckIns } from '../../data/hooks'
 import type { ViewName } from '../../data/types'
+import { useData } from '../../data/useData'
 import type { SpotCheckIn, SpotCheckInView } from '../../lib/api'
 import { MOLE_NOTE } from '../../lib/spotLabels'
-import { AREA_LABEL, SPOT_CLOSE_UP, SPOT_NEAR, VIEW_LABEL, areaBox, areaCounts, areaFrame, areaPhoto, areasOf, boxAround, carry, countLine, dayLabel, fromAreaPoint, markNear, shownWeeks, startPoint, toAreaPoint, viewOf, viewsOf, type Box } from '../../lib/spotDiary'
+import { AREA_LABEL, VIEW_LABEL, areaBox, countLine, dayLabel, markNear, shownWeeks, viewOf, viewsOf, type Box } from '../../lib/spotDiary'
+import { GONE_AFTER, alignPlace, closeUp, episode, followSpot, pxPerMm, whileThere, type Sighting } from '../../lib/spotFollow'
+import { entryName } from '../routine/routineModel'
 import { Crumb, Page, StatusCard } from './parts'
 
 const RING = { blemish: 'var(--willow-400)', spot: 'var(--aura-apricot)' } as const
 
+/** The mark being followed: the one tapped (photo pixels of that check-in's view). */
+type Pick = { id: string; view: ViewName; x: number; y: number }
+
 /**
  * The spot diary (`/spots`, api GET /v1/spots/check-ins): your check-ins, in order. Pick one (or two to compare),
- * look at each photo (front, left cheek, right cheek) with every blemish and dark spot it counted, and follow one
- * area across the weeks. Counts are the check-in's own, as Progress shows them; nothing is matched across weeks, so
- * there are no "appeared" or "faded" totals to trust or doubt. Live accounts only.
+ * look at each photo (front, left cheek, right cheek) with every blemish and dark spot it counted, and tap one to
+ * follow that mark across the check-ins. Counts are the check-in's own, as Progress shows them; following a mark
+ * adds no "appeared" or "faded" totals. Live accounts only.
  */
 export default function SpotsPage() {
   return <SpotDiaryBody />
@@ -30,12 +37,14 @@ export function SpotDiaryBody({ embedded = false }: { embedded?: boolean }) {
   const owner = useOwner()
   const shell = useShell()
   const q = useSpotCheckIns()
-  const weeks = useMemo(() => q.data?.check_ins ?? [], [q.data])
+  const listed = useMemo(() => q.data?.check_ins ?? [], [q.data])
   const [picked, setPicked] = useState<string[]>([])
   const [comparing, setComparing] = useState(true) // opens on the last two check-ins side by side
   const [all, setAll] = useState(false)
   const [view, setView] = useState<ViewName>('front')
-  const [area, setArea] = useState<string | null | undefined>(undefined) // undefined: the forehead, until picked
+  const weeks = useHeldPhotos(listed, view)
+  const [spot, setSpot] = useState<Pick | null>(null) // the tapped mark, while its sheet is open
+  const [missed, setMissed] = useState(false) // the last tap was not on a ring
 
   const crumb = <Crumb to="/progress" back="Progress" here="Spot diary" />
   const frame = (children: ReactNode) =>
@@ -82,8 +91,12 @@ export function SpotDiaryBody({ embedded = false }: { embedded?: boolean }) {
   const selected = weeks.filter((w) => chosen.includes(w.id)).slice(0, comparing ? 2 : 1)
   const views = viewsOf(selected[selected.length - 1])
   const v = views.includes(view) ? view : (views[0] ?? 'front')
-  const areas = areasOf(viewOf(selected[selected.length - 1], v))
-  const shownArea = area === undefined ? (areas.includes('forehead') ? 'forehead' : (areas[0] ?? null)) : area
+  const follow = (w: SpotCheckIn, x: number, y: number, reach: number) => {
+    const photo = viewOf(w, v)
+    const m = photo && markNear(photo, x, y, Math.max(reach, pxPerMm(photo) * 3))
+    setMissed(!m)
+    if (m) setSpot({ id: w.id, view: v, x: m.x, y: m.y })
+  }
 
   const pick = (id: string) => {
     if (!comparing) return setPicked([id])
@@ -153,26 +166,18 @@ export function SpotDiaryBody({ embedded = false }: { embedded?: boolean }) {
         </div>
       ) : null}
 
+      <p aria-live="polite" className="m-0 text-[14px]">
+        {missed ? 'No counted spot just there. Tap on one of the rings.' : 'Tap any ringed blemish or dark spot to track that one across your check-ins.'}
+      </p>
+
       <div className={`grid w-full gap-4 ${selected.length > 1 ? 'max-w-[980px] grid-cols-2' : 'max-w-[520px] grid-cols-1'}`}>
         {selected.map((w) => (
-          <CheckInPhoto key={w.id} week={w} view={viewOf(w, v)} viewName={v} area={null} compact={selected.length > 1} />
+          <CheckInPhoto key={w.id} week={w} view={viewOf(w, v)} viewName={v} compact={selected.length > 1} onPick={(x, y, reach) => follow(w, x, y, reach)} />
         ))}
       </div>
       {selected.length > 1 ? <CompareLine a={selected[0]} b={selected[1]} view={v} /> : null}
 
-      {areas.length ? (
-        <section aria-label="Areas" className="flex flex-col gap-2">
-          <span className="text-[13px] text-ink-2">Follow an area across your check-ins</span>
-          <div className="flex flex-wrap gap-2">
-            {areas.map((a) => (
-              <button key={a} type="button" aria-pressed={shownArea === a} onClick={() => setArea(shownArea === a ? null : a)} className={`min-h-10 rounded-pill px-3.5 text-[13.5px] ${shownArea === a ? 'bg-selected text-inverse' : 'bg-white/80 shadow-[inset_0_0_0_1px_var(--line-subtle)]'}`}>
-                {AREA_LABEL[a]}
-              </button>
-            ))}
-          </div>
-        </section>
-      ) : null}
-      {shownArea ? <AreaTimeline key={shownArea} weeks={weeks} area={shownArea} prefer={v} current={selected[selected.length - 1]?.id} /> : null}
+      {spot && spot.view === v ? <SpotFollow key={`${spot.id}-${spot.x}-${spot.y}`} weeks={weeks} pick={spot} onClose={() => setSpot(null)} /> : null}
 
       <p className="max-w-[640px] text-[13px] leading-normal text-ink-2">
         Rings show what the engine counted: <span style={{ color: RING.blemish }}>●</span> blemishes, <span style={{ color: RING.spot }}>●</span> dark spots. Moles are never ringed or counted here. {MOLE_NOTE}
@@ -181,12 +186,50 @@ export function SpotDiaryBody({ embedded = false }: { embedded?: boolean }) {
   )
 }
 
-/** One photo of a check-in with every mark it counted, and its counts; with an area picked, that area's outline. */
-function CheckInPhoto({ week, view, viewName, area, compact }: { week: SpotCheckIn; view: SpotCheckInView | undefined; viewName: ViewName; area: string | null; compact: boolean }) {
+/**
+ * The check-ins with this view's photos held in memory: each is fetched once as the diary opens, and every ring,
+ * close-up and strip draws from that copy, so a tapped spot shows at once. A photo that cannot be fetched keeps its
+ * own address.
+ */
+function useHeldPhotos(weeks: SpotCheckIn[], view: ViewName): SpotCheckIn[] {
+  const [held, setHeld] = useState<Record<string, string>>({})
+  const asked = useRef(new Set<string>())
+  const made = useRef<string[]>([])
+  useEffect(() => {
+    const urls = asked.current
+    const copies = made.current
+    return () => {
+      copies.splice(0).forEach((u) => URL.revokeObjectURL(u))
+      urls.clear()
+    }
+  }, [])
+  useEffect(() => {
+    for (const w of [...weeks].reverse()) {
+      const url = viewOf(w, view)?.photo.url
+      if (!url || asked.current.has(url)) continue
+      asked.current.add(url)
+      void fetch(url, { cache: 'reload' })
+        .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`photo ${r.status}`))))
+        .then(async (blob) => {
+          const copy = URL.createObjectURL(blob)
+          made.current.push(copy)
+          const img = new Image()
+          img.src = copy
+          await img.decode().catch(() => {})
+          setHeld((h) => ({ ...h, [url]: copy }))
+        })
+        .catch(() => asked.current.delete(url))
+    }
+  }, [weeks, view])
+  return useMemo(() => weeks.map((w) => ({ ...w, views: w.views.map((v) => (held[v.photo.url] ? { ...v, photo: { ...v.photo, url: held[v.photo.url] } } : v)) })), [weeks, held])
+}
+
+/** One photo of a check-in with every mark it counted, and its counts; tap a ring to follow that mark. */
+function CheckInPhoto({ week, view, viewName, compact, onPick }: { week: SpotCheckIn; view: SpotCheckInView | undefined; viewName: ViewName; compact: boolean; onPick: (x: number, y: number, reach: number) => void }) {
   return (
     <figure className="m-0 flex flex-col gap-2">
       {view ? (
-        <MarkedPhoto view={view} area={area} label={`${VIEW_LABEL[viewName]}, ${dayLabel(week.created_at, { day: 'numeric', month: 'long' })}`} />
+        <MarkedPhoto view={view} label={`${VIEW_LABEL[viewName]}, ${dayLabel(week.created_at, { day: 'numeric', month: 'long' })}. Tap a ring to track it.`} onPick={onPick} />
       ) : (
         <div className="grid aspect-[4/5] place-items-center rounded-[28px] bg-sunken p-6 text-center text-[14px] text-ink-2">No {VIEW_LABEL[viewName].toLowerCase()} photo at this check-in</div>
       )}
@@ -219,13 +262,12 @@ function CompareLine({ a, b, view }: { a: SpotCheckIn; b: SpotCheckIn; view: Vie
   )
 }
 
-/** A photo (or the `box` part of it) with its marks ringed, in photo pixels; an area's outline when given. `target`:
+/** A photo (or the `box` part of it) with its marks ringed, in photo pixels. `bare`: no rings of its own. `target`:
  * a place to circle (the spot being followed); `onPick`: tap anywhere to pick a place (photo pixels). */
-function MarkedPhoto({ view, area, box, label, rounded = 'rounded-[28px]', target, onPick, dim }: { view: SpotCheckInView; area?: string | null; box?: Box | null; label: string; rounded?: string; target?: { x: number; y: number; r: number } | null; onPick?: (x: number, y: number) => void; dim?: boolean }) {
+function MarkedPhoto({ view, box, label, rounded = 'rounded-[28px]', target, onPick, bare }: { view: SpotCheckInView; box?: Box | null; label: string; rounded?: string; target?: { x: number; y: number; r: number } | null; onPick?: (x: number, y: number, reach: number) => void; bare?: boolean }) {
   const W = view.photo.width ?? 1
   const H = view.photo.height ?? 1
   const b = box ?? { x: 0, y: 0, w: W, h: H }
-  const roi = area ? view.rois.find((r) => r.name === area) : null
   const unit = Math.max(b.w, b.h) / 300 // stroke widths that read the same on a whole photo and a crop
   const pick = (e: React.MouseEvent<SVGSVGElement>) => {
     if (!onPick) return
@@ -233,20 +275,44 @@ function MarkedPhoto({ view, area, box, label, rounded = 'rounded-[28px]', targe
     const m = svg.getScreenCTM()
     if (!m) return
     const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse())
-    onPick(pt.x, pt.y)
+    onPick(pt.x, pt.y, 22 / m.a) // a fingertip: 22 screen pixels, in photo pixels
   }
   return (
     <div className={`relative overflow-hidden bg-sunken squircle ${rounded} ${box ? 'aspect-square' : 'aspect-[4/5]'}`}>
-      <svg viewBox={`${b.x} ${b.y} ${b.w} ${b.h}`} preserveAspectRatio="xMidYMid slice" role="img" aria-label={label} onClick={pick} className={`absolute inset-0 size-full ${onPick ? 'cursor-crosshair' : ''}`}>
+      <svg viewBox={`${b.x} ${b.y} ${b.w} ${b.h}`} preserveAspectRatio="xMidYMid slice" role={onPick ? 'group' : 'img'} aria-label={label} onClick={pick} className={`absolute inset-0 size-full ${onPick ? 'cursor-crosshair' : ''}`}>
         <image href={view.photo.url} width={W} height={H} preserveAspectRatio="xMidYMid slice" />
-        {roi ? <polygon points={roi.polygon.map((p) => p.join(',')).join(' ')} fill="none" stroke="#fff" strokeWidth={unit * 1.4} strokeLinejoin="round" opacity={0.9} /> : null}
-        {view.marks.map((m, i) => (
-          <circle key={i} cx={m.x} cy={m.y} r={Math.max(m.r * 1.6, unit * 3)} fill="none" stroke={RING[m.kind]} strokeWidth={unit * 1.1} opacity={dim ? 0.55 : 1} />
+        {(bare ? [] : view.marks).map((m, i) => (
+          <circle
+            key={i}
+            cx={m.x}
+            cy={m.y}
+            r={Math.max(m.r * 1.6, unit * 3)}
+            fill={onPick ? 'transparent' : 'none'}
+            stroke={RING[m.kind]}
+            strokeWidth={unit * 1.1}
+            {...(onPick
+              ? {
+                  role: 'button',
+                  tabIndex: 0,
+                  'aria-label': `Track this ${KIND_WORD[m.kind].toLowerCase()}${m.zone ? `, ${(AREA_LABEL[m.zone] ?? '').toLowerCase()}` : ''}`,
+                  className: 'cursor-pointer outline-none hover:[stroke:#fff] focus-visible:[stroke:#fff]',
+                  onClick: (e: React.MouseEvent) => {
+                    e.stopPropagation()
+                    onPick(m.x, m.y, 0)
+                  },
+                  onKeyDown: (e: React.KeyboardEvent) => {
+                    if (e.key !== 'Enter' && e.key !== ' ') return
+                    e.preventDefault()
+                    onPick(m.x, m.y, 0)
+                  },
+                }
+              : {})}
+          />
         ))}
         {target ? (
           <g>
+            <circle cx={target.x} cy={target.y} r={target.r} fill="none" stroke="var(--text-primary)" strokeWidth={unit * 5} opacity={0.35} />
             <circle cx={target.x} cy={target.y} r={target.r} fill="none" stroke="#fff" strokeWidth={unit * 2.6} />
-            <circle cx={target.x} cy={target.y} r={target.r} fill="none" stroke="var(--text-primary)" strokeWidth={unit * 1.2} strokeDasharray={`${unit * 3} ${unit * 2}`} />
           </g>
         ) : null}
       </svg>
@@ -254,110 +320,160 @@ function MarkedPhoto({ view, area, box, label, rounded = 'rounded-[28px]', targe
   )
 }
 
-/**
- * One area across the check-ins: the same patch of skin from each check-in's photo (the area's outline follows the face,
- * so the crop does too), large for the check-in on the slider and as a strip, with that area's counts from Progress.
- * Tap a spot to follow that place: a close-up of it from every check-in, and whether a mark was counted there, so a
- * spot that is fading, staying, or keeps coming back in the same place shows check-in by check-in. A place is followed by
- * where it sits in the area (its share across and down), not by matching marks, so nothing is claimed to be "the
- * same spot": the close-ups show it.
- */
-function AreaTimeline({ weeks, area, prefer, current }: { weeks: SpotCheckIn[]; area: string; prefer: ViewName; current: string | undefined }) {
-  const rows = weeks
-    .map((w) => {
-      const view = areaPhoto(w, area, prefer)
-      const frame = view && areaFrame(view, area)
-      return view && frame ? { w, view, box: areaBox(view, area)!, frame, counts: areaCounts(w, area) } : null
-    })
-    .filter((r): r is NonNullable<typeof r> => r !== null)
-  const start = Math.max(0, rows.findIndex((r) => r.w.id === current))
-  const [at, setAt] = useState<number | null>(null)
-  // the place followed, at photo pixels of the check-in it was picked on
-  const [picked, setPicked] = useState<{ id: string; x: number; y: number } | null>(null)
-  const i = Math.min(at ?? start, Math.max(rows.length - 1, 0))
-  if (!rows.length) return null
-  const row = rows[i]
-  // the place followed: the person's pick, else the biggest mark in the area on the latest check-in shown
-  const latest = rows[Math.min(start, rows.length - 1)]
-  type Row = (typeof rows)[number]
-  const src = (picked && rows.find((r) => r.w.id === picked.id)) || latest
-  const at0 = picked && src.w.id === picked.id ? picked : { ...fromAreaPoint(latest.frame, startPoint(latest.view, area, latest.frame)) }
-  // where that place is on each check-in's photo: through the face landmarks around it (same view), else the area
-  const placeOn = (r: Row) => {
-    if (r === src) return { x: at0.x, y: at0.y }
-    const viaFace = r.view.view === src.view.view ? carry(src.view.landmarks, r.view.landmarks, at0.x, at0.y) : null
-    return viaFace ?? fromAreaPoint(r.frame, toAreaPoint(src.frame, at0.x, at0.y))
-  }
-  const near = (r: Row) => {
-    const q = placeOn(r)
-    return markNear(r.view, q.x, q.y, r.frame.s * SPOT_NEAR)
-  }
-  const ring = (r: Row) => ({ ...placeOn(r), r: r.frame.s * SPOT_NEAR * 1.4 })
-  const closeUp = (r: Row) => {
-    const q = placeOn(r)
-    return boxAround(r.view, q.x, q.y, r.frame.s * SPOT_CLOSE_UP)
-  }
-  const marked = rows.filter((r) => near(r)).length
+/** One counted mark as a close-up, drawn turned and scaled like the photo it was picked on. */
+function CloseUp({ origin, from, view, at, label, className = '' }: { origin: SpotCheckInView; from: { x: number; y: number }; view: SpotCheckInView; at: Sighting; label: string; className?: string }) {
+  const c = closeUp(origin, from, view, at)
+  const unit = c.box.w / 300
+  const r = at.mark ? Math.min(Math.max((at.mark.r * 1.7) / c.scale, c.box.w * 0.08), c.box.w * 0.2) : c.box.w * 0.12
   return (
-    <section aria-label={`${AREA_LABEL[area]} across your check-ins`} className="flex flex-col gap-4 rounded-[32px] bg-surface/80 p-[clamp(16px,2.4vw,24px)] squircle">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="m-0 text-[20px] font-normal">{AREA_LABEL[area]} across your check-ins</h2>
-        <span className="text-[13px] text-ink-2">Counts for this area, as in Progress</span>
-      </div>
-      <div className="grid items-center gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <div className="flex flex-col gap-1.5">
-          <MarkedPhoto view={row.view} area={area} box={row.box} label={`${AREA_LABEL[area]}, ${dayLabel(row.w.created_at, { day: 'numeric', month: 'long' })}. Tap a spot to follow it.`} rounded="rounded-[24px]" target={ring(row)} onPick={(x, y) => setPicked({ id: row.w.id, x, y })} dim />
-          <span className="text-[12.5px] text-ink-2">Tap any spot on this photo to follow it across your check-ins.</span>
+    <svg viewBox={`${c.box.x} ${c.box.y} ${c.box.w} ${c.box.h}`} role="img" aria-label={label} className={`block aspect-square w-full overflow-hidden bg-sunken ${className}`}>
+      <g transform={c.transform}>
+        <image href={view.photo.url} width={view.photo.width ?? 1} height={view.photo.height ?? 1} />
+      </g>
+      <circle cx={0} cy={0} r={r} fill="none" stroke={at.mark ? RING[at.mark.kind] : '#fff'} strokeWidth={unit * 3} strokeDasharray={at.mark ? undefined : `${unit * 8} ${unit * 7}`} />
+    </svg>
+  )
+}
+
+/** Every layer is drawn and only one shown, so moving the slider swaps photo and ring together, at once. */
+function Layers({ index, children, className = '' }: { index: number; children: ReactNode[]; className?: string }) {
+  return (
+    <div className={`grid overflow-hidden squircle ${className}`}>
+      {children.map((child, k) => (
+        <div key={k} aria-hidden={k !== index} className={`[grid-area:1/1] ${k === index ? '' : 'invisible'}`}>
+          {child}
         </div>
-        <div className="flex flex-col gap-3">
-          <span className="text-[22px]">{dayLabel(row.w.created_at, { day: 'numeric', month: 'long' })}</span>
-          <span className="text-[16px]">{countLine(row.counts.blemishes, row.counts.darkSpots) || 'Not counted at this check-in'}</span>
-          <label className="flex flex-col gap-1.5 text-[13px] text-ink-2">
-            Move through your check-ins
-            <input type="range" min={0} max={rows.length - 1} step={1} value={i} onChange={(e) => setAt(Number(e.target.value))} aria-valuetext={dayLabel(row.w.created_at, { day: 'numeric', month: 'long' })} className="w-full accent-[var(--text-primary)]" />
-          </label>
-          <span className="flex justify-between text-[12px] text-ink-2">
-            <span>{dayLabel(rows[0].w.created_at)}</span>
-            <span>{dayLabel(rows[rows.length - 1].w.created_at)}</span>
-          </span>
-        </div>
+      ))}
+    </div>
+  )
+}
+
+const KIND_WORD = { blemish: 'Blemish', spot: 'Dark spot' } as const
+/** A check-in's label for the followed spot: what was counted, else (`quiet`) how a check-in without it reads. */
+const seenWords = (s: Sighting | null, quiet = 'Less visible') => (s?.mark ? KIND_WORD[s.mark.kind] : quiet)
+
+/**
+ * One blemish or dark spot, for as long as it was there: when it started, when it was last detected, its close-up
+ * at each check-in of that stretch (with one before and the ones that show it gone), and what the person recorded
+ * meanwhile. The place is found with lib/spotFollow; the stretch ends once it is missed GONE_AFTER times in a row.
+ */
+function SpotFollow({ weeks, pick, onClose }: { weeks: SpotCheckIn[]; pick: Pick; onClose: () => void }) {
+  const { rows, start, end, gone, origin, anchor, zone, kind } = useMemo(() => {
+    const all = weeks.flatMap((w) => {
+      const view = viewOf(w, pick.view)
+      return view ? [{ w, view }] : []
+    })
+    const from = Math.max(0, all.findIndex((r) => r.w.id === pick.id))
+    const found = followSpot(all.map((r) => r.view), from, pick.x, pick.y)
+    const kept = all.flatMap((r, k) => (found[k] ? [{ ...r, s: found[k]!, tapped: k === from }] : []))
+    const tapped = kept.findIndex((r) => r.tapped)
+    const life = episode(kept.map((r) => (r.s.mark ? true : r.w.complete ? false : null)), tapped)
+    const here = found[from]!
+    const place = { x: here.x, y: here.y }
+    // one check-in before it started, and enough after its last day to see that it has gone
+    const lo = Math.max(0, life.first - 1)
+    const shown = kept.slice(lo, life.last + 1 + GONE_AFTER).map((r, k) => {
+      const inside = k + lo >= life.first && k + lo <= life.last
+      // outside its stretch nothing is taken to be it: the photo is shown at the same place, unmatched
+      return inside ? r : { ...r, s: { ...(alignPlace(all[from].view, r.view, place.x, place.y) ?? r.s), mark: null } }
+    })
+    return { rows: shown, start: life.first - lo, end: life.last - lo, gone: life.gone, origin: all[from].view, anchor: place, zone: here.mark?.zone ?? null, kind: here.mark?.kind ?? 'blemish' }
+  }, [weeks, pick])
+  const { all: sessions } = useData()
+  const routine = useRoutine()
+  const [at, setAt] = useState(() => {
+    const tapped = rows.findIndex((r) => r.w.id === pick.id)
+    return tapped === start ? end : tapped // beside its start: the check-in tapped, or the last that had it
+  })
+  const i = Math.min(Math.max(at, 0), rows.length - 1)
+  const row = rows[i]
+  const strip = useRef<HTMLOListElement>(null)
+  useEffect(() => {
+    const list = strip.current
+    const item = list?.children[i] as HTMLElement | undefined
+    if (!list || !item) return
+    const by = item.getBoundingClientRect().left - list.getBoundingClientRect().left - (list.clientWidth - item.clientWidth) / 2
+    list.scrollTo({ left: list.scrollLeft + by })
+  }, [i])
+  if (!row) return null
+  const long = (w: SpotCheckIn) => dayLabel(w.created_at, { day: 'numeric', month: 'long' })
+  const stretch = rows.slice(start, end + 1)
+  const counted = stretch.filter((r) => r.s.mark).length
+  const words = (k: number) => seenWords(rows[k].s, k < start ? 'Not there yet' : 'Less visible')
+  const where = zone ? (AREA_LABEL[zone] ?? '').toLowerCase() : VIEW_LABEL[pick.view].toLowerCase()
+  const title = `${KIND_WORD[kind]}, ${where}`
+  const began = long(rows[start].w)
+  const ended = long(rows[end].w)
+  const fromFirst = rows[start].w.id === weeks.find((w) => viewOf(w, pick.view))?.id
+  const after = gone ? `Less visible after ${ended}.` : end === rows.length - 1 ? 'Still showing at your latest check-in.' : `Less visible since ${ended}. One check-in isn’t enough to tell yet.`
+  const notes = whileThere(sessions, (routine.data ?? []).map((e) => ({ name: entryName(e), started_at: e.started_at, ended_at: e.ended_at })), stretch.map((r) => r.w.id), rows[start].w.created_at.slice(0, 10), rows[end].w.created_at.slice(0, 10))
+  const crop = (k: number, className?: string) => <CloseUp origin={origin} from={anchor} view={rows[k].view} at={rows[k].s} label={`This spot on ${long(rows[k].w)}: ${words(k).toLowerCase()}`} className={className} />
+  const area = (r: (typeof rows)[number]) => (zone ? areaBox(r.view, zone, 0.12) : null)
+  return (
+    <Sheet open onClose={onClose} title={title} size="lg">
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-0.5">
+        <span className="text-[17px]">
+          Started {began}. {after}
+        </span>
+        <span className="text-[13px] text-ink-2">
+          Picked up at {counted} of the {stretch.length} {stretch.length === 1 ? 'check-in' : 'check-ins'} in that time.{fromFirst ? ' It was already there at your first check-in, so it may have started earlier.' : ''}
+        </span>
       </div>
-      <ol aria-label="The area at every check-in" className="m-0 flex list-none gap-2 overflow-x-auto p-0 pb-1">
+      <div className="grid max-w-[760px] grid-cols-2 gap-3 sm:grid-cols-3">
+        <figure className="col-span-2 m-0 flex w-full max-w-[280px] flex-col gap-1.5 justify-self-center sm:col-span-1 sm:max-w-none">
+          <Layers index={i} className="rounded-[24px]">
+            {rows.map((r) => (
+              <MarkedPhoto key={r.w.id} view={r.view} box={area(r)} label={`Where the spot is on ${long(r.w)}`} rounded="rounded-[24px]" target={{ x: r.s.x, y: r.s.y, r: pxPerMm(r.view) * 4.5 }} bare />
+            ))}
+          </Layers>
+          <figcaption className="text-[14px] leading-tight">
+            Where it is
+            <span className="block text-[13px] text-ink-2">{long(row.w)}</span>
+          </figcaption>
+        </figure>
+        <figure className="m-0 flex flex-col gap-1.5">
+          <div className="overflow-hidden rounded-[24px] squircle">{crop(start)}</div>
+          <figcaption className="text-[14px] leading-tight">
+            Started {began}
+            <span className="block text-[13px] text-ink-2">{words(start)}</span>
+          </figcaption>
+        </figure>
+        <figure className="m-0 flex flex-col gap-1.5">
+          <Layers index={i} className="rounded-[24px]">{rows.map((r, k) => <div key={r.w.id}>{crop(k)}</div>)}</Layers>
+          <figcaption aria-live="polite" className="text-[14px] leading-tight">
+            {long(row.w)}
+            <span className="block text-[13px] text-ink-2">{words(i)}</span>
+          </figcaption>
+        </figure>
+      </div>
+      <label className="flex max-w-[760px] flex-col gap-1.5 text-[13px] text-ink-2">
+        Move through your check-ins
+        <input type="range" min={0} max={rows.length - 1} step={1} value={i} onChange={(e) => setAt(Number(e.target.value))} aria-valuetext={long(row.w)} className="w-full accent-[var(--text-primary)]" />
+      </label>
+      <ol ref={strip} aria-label="This spot from start to end" className="m-0 flex list-none gap-2 overflow-x-auto p-0 pb-1">
         {rows.map((r, k) => (
-          <li key={r.w.id} className="w-[92px] shrink-0">
+          <li key={r.w.id} className="w-[104px] shrink-0">
             <button type="button" onClick={() => setAt(k)} aria-pressed={k === i} className={`flex w-full flex-col gap-1 rounded-[18px] p-1 text-left ${k === i ? 'bg-selected text-inverse' : ''}`}>
-              <MarkedPhoto view={r.view} area={area} box={r.box} label={`${AREA_LABEL[area]}, ${dayLabel(r.w.created_at)}`} rounded="rounded-[14px]" />
+              {crop(k, 'rounded-[14px]')}
               <span className="px-1 text-[12px] leading-tight">{dayLabel(r.w.created_at)}</span>
-              <span className={`px-1 text-[11px] leading-tight ${k === i ? 'text-inverse/75' : 'text-ink-2'}`}>{r.counts.blemishes ?? '–'} blem.</span>
+              <span className={`flex items-center gap-1 px-1 text-[11px] leading-tight ${k === i ? 'text-inverse/75' : 'text-ink-2'}`}>
+                <span aria-hidden style={{ color: r.s.mark ? RING[r.s.mark.kind] : 'currentColor' }}>{r.s.mark ? '●' : '○'}</span>
+                {words(k)}
+              </span>
             </button>
           </li>
         ))}
       </ol>
-
-      <div className="flex flex-col gap-2 border-t border-ink/10 pt-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="m-0 text-[17px] font-normal">This spot at each check-in</h3>
-          <span className="text-[13px] text-ink-2">A mark was counted here at {marked} of {rows.length} check-ins</span>
-        </div>
-        <ol aria-label="The spot at every check-in" className="m-0 flex list-none gap-2 overflow-x-auto p-0 pb-1">
-          {rows.map((r, k) => {
-            const m = near(r)
-            return (
-              <li key={r.w.id} className="w-[104px] shrink-0">
-                <button type="button" onClick={() => setAt(k)} className="flex w-full flex-col gap-1 rounded-[16px] p-1 text-left">
-                  <MarkedPhoto view={r.view} box={closeUp(r)} label={`The spot on ${dayLabel(r.w.created_at)}: ${m ? (m.kind === 'spot' ? 'a dark spot counted' : 'a blemish counted') : 'nothing counted'}`} rounded="rounded-[14px]" target={ring(r)} />
-                  <span className="px-1 text-[12px] leading-tight">{dayLabel(r.w.created_at)}</span>
-                  <span className="flex items-center gap-1 px-1 text-[11px] leading-tight text-ink-2">
-                    <span aria-hidden style={{ color: m ? RING[m.kind] : 'var(--line-strong, #bbb)' }}>{m ? '●' : '○'}</span>
-                    {m ? (m.kind === 'spot' ? 'Dark spot' : 'Blemish') : 'Nothing counted'}
-                  </span>
-                </button>
-              </li>
-            )
-          })}
-        </ol>
-        <p className="m-0 text-[12.5px] leading-snug text-ink-2">The same place on your face at each check-in, found from the face points around it (brows, nose, hairline…), so it stays put when your head turns or the photo is framed differently. Whether it is the very same spot, the close-ups show; Willow does not decide that.</p>
+      <p className="m-0 text-[12.5px] leading-snug text-ink-2">In a crowded patch Willow can land on a neighbouring spot, so trust your eyes on the close-ups.</p>
+      <div className="flex flex-col gap-1 border-t border-ink/10 pt-4">
+        <h3 className="m-0 text-[17px] font-normal">While it was there</h3>
+        {notes.map((line) => (
+          <p key={line} className="m-0 text-[14px] leading-snug">{line}</p>
+        ))}
+        <p className="m-0 text-[12.5px] leading-snug text-ink-2">From your own records between {began} and {ended}. Happening at the same time isn’t proof of a cause.</p>
       </div>
-    </section>
+    </div>
+    </Sheet>
   )
 }
