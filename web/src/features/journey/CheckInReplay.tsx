@@ -12,7 +12,8 @@ import { counts } from '../progress/model'
  * /replay/:day: Mei's check-in of that day, replayed quickly for the journey walkthrough (demo only). Her real photo
  * is in the viewfinder, the shutter fires, the photos upload and the four stages tick with what the engine really
  * found for that check-in, then her result opens. Nothing is uploaded or measured again: it is a replay, and says so.
- * ?full=1 plays the slower first-time version (week 1).
+ * ?full=1 plays the slower first-time version (week 1). ?speed=2 plays it twice as fast (1 to 4; the presenter's
+ * "Setting her baseline" card).
  */
 type Phase = 'camera' | 'closeup' | 'upload' | 'measure' | 'done'
 
@@ -20,6 +21,7 @@ export default function CheckInReplay() {
   const { day = '' } = useParams()
   const [params] = useSearchParams()
   const full = params.get('full') === '1'
+  const speed = Math.min(4, Math.max(1, Number(params.get('speed')) || 1))
   const navigate = useNavigate()
   const data = useData()
   const ofDay = useMemo(() => data.all.filter((s) => s.created_at.slice(0, 10) === day && s.status === 'done' && s.result), [data.all, day])
@@ -39,7 +41,7 @@ export default function CheckInReplay() {
     if (missing) navigate(`/progress/${day}`, { replace: true })
   }, [missing, day, navigate])
 
-  // The whole replay runs on one timeline (about 9 s, or 14 s the first time).
+  // The whole replay runs on one timeline (about 9 s, or 14 s the first time), divided by the speed.
   useEffect(() => {
     if (!faceId) return
     const k = full ? 1.5 : 1
@@ -60,16 +62,16 @@ export default function CheckInReplay() {
     t += 4 * 650 * k + 900
     plan.push([t, () => setPhase('done')])
     plan.push([t + 500, () => navigate(`/progress/${day}`, { replace: true })])
-    const timers = plan.map(([at, fn]) => window.setTimeout(fn, at))
+    const timers = plan.map(([at, fn]) => window.setTimeout(fn, at / speed))
     return () => timers.forEach(clearTimeout)
-  }, [faceId, hasClose, full, n, day, navigate])
+  }, [faceId, hasClose, full, speed, n, day, navigate])
 
   if (!face) return createPortal(<div className="fixed inset-0 z-[70] grid place-items-center bg-[#0c0c0e] text-white/70">Loading her check-in…</div>, document.body)
   const url = face.preview?.url ?? null
   // Portalled to body: the app page wrapper animates with a transform, which would trap a fixed layer inside it.
   return createPortal(
     <main className="fixed inset-0 z-[70] overflow-hidden">
-      {phase === 'camera' || phase === 'closeup' ? <Camera url={phase === 'closeup' ? (close?.preview?.url ?? url) : url} closeup={phase === 'closeup'} shots={phase === 'closeup' ? 1 : shots} n={phase === 'closeup' ? 1 : Math.min(n, 5)} /> : <Measuring face={face} close={close} phase={phase} ticks={ticks} />}
+      {phase === 'camera' || phase === 'closeup' ? <Camera url={phase === 'closeup' ? (close?.preview?.url ?? url) : url} closeup={phase === 'closeup'} shots={phase === 'closeup' ? 1 : shots} n={phase === 'closeup' ? 1 : Math.min(n, 5)} /> : <Measuring face={face} close={close} phase={phase} ticks={ticks} speed={speed} />}
       <span className="absolute top-4 left-1/2 z-[3] -translate-x-1/2 rounded-pill bg-black/55 px-3.5 py-1.5 text-[12.5px] text-white/85 backdrop-blur">Replay of Mei’s check-in · {new Date(face.created_at).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })}</span>
     </main>,
     document.body,
@@ -111,7 +113,7 @@ function Camera({ url, closeup, shots, n }: { url: string | null; closeup: boole
   )
 }
 
-function Measuring({ face, close, phase, ticks }: { face: Session; close: Session | null; phase: Phase; ticks: number }) {
+function Measuring({ face, close, phase, ticks, speed }: { face: Session; close: Session | null; phase: Phase; ticks: number; speed: number }) {
   const c = counts(face)
   const r = face.result!
   const photos = face.n_frames + (close?.n_frames ?? 0)
@@ -130,7 +132,7 @@ function Measuring({ face, close, phase, ticks }: { face: Session; close: Sessio
             <span className="text-[20px]">Uploading {photos} photos</span>
             {Array.from({ length: Math.min(photos, 6) }, (_, i) => (
               <span key={i} className="h-1.5 overflow-hidden rounded-full bg-ink/10">
-                <span className="block h-full origin-left rounded-full bg-ink" style={{ animation: `wFill ${700 + i * 160}ms ease-out forwards` }} />
+                <span className="block h-full origin-left rounded-full bg-ink" style={{ animation: `wFill ${(700 + i * 160) / speed}ms ease-out forwards` }} />
               </span>
             ))}
             <span className="text-[13px] text-ink-2">To her private space · photos are deleted after 30 days</span>
